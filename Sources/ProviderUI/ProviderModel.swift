@@ -145,8 +145,6 @@ public final class ProviderModel {
     /// Touch ID was asked for from this window. The window asks by itself only once, and not
     /// after the user did.
     private var hasAskedForTouchID = false
-    /// The last look found a locked vault whose account wants Touch ID asked for at once.
-    private var wantsTouchIDAtOnce = false
     private var isFinished = false
     private var looks = 0
     /// A look at the vault is on its way. It never keeps the user from acting.
@@ -205,8 +203,7 @@ public final class ProviderModel {
                 isBusy = true
                 await settle(answer)
                 isBusy = false
-                if wantsTouchIDAtOnce {
-                    wantsTouchIDAtOnce = false
+                if !hasAskedForTouchID, case .status(let status) = answer, status.vault == .locked {
                     unlockWithTouchID()
                 }
             }
@@ -230,8 +227,6 @@ public final class ProviderModel {
         case .locked:
             hasUnlockedHere = false
             screen = .locked(account: status.account, withPin: status.canUnlockWithPin, withTouchID: status.canUnlockWithTouchID)
-            // "Ask for Touch ID on app start" of the account: the window asks once by itself.
-            wantsTouchIDAtOnce = status.canUnlockWithTouchID && status.asksForTouchIDAtOnce && !hasAskedForTouchID
         case .loggedOut:
             hasUnlockedHere = false
             screen = .loggedOut

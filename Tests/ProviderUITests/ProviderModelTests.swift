@@ -67,7 +67,7 @@ private actor FakeApp: AutoFillAsking {
     }
 
     /// An app whose vault is locked and can be opened with Touch ID.
-    private func lockedAppWithTouchID(asksAtOnce: Bool = false, withPasskey: Bool = false) async throws -> (app: FakeApp, biometrics: FakeBiometricKeys) {
+    private func lockedAppWithTouchID(withPasskey: Bool = false) async throws -> (app: FakeApp, biometrics: FakeBiometricKeys) {
         let (ports, handles) = EnginePorts.fake(.demo)
         let engine = Engine(ports: ports)
         await engine.start()
@@ -76,11 +76,6 @@ private actor FakeApp: AutoFillAsking {
         await handles.biometrics.setSensorAvailable(true)
         await engine.refreshBiometrics()
         try await engine.setBiometricUnlock(true)
-        if asksAtOnce {
-            var settings = await engine.state.settings
-            settings.asksForBiometricsOnStart = true
-            try await engine.setSettings(settings)
-        }
         let app = FakeApp(engine: engine)
         if withPasskey { _ = try await makePasskey(in: app) }
         await engine.lock()
@@ -221,20 +216,16 @@ private actor FakeApp: AutoFillAsking {
         #expect(recorder.outcomes.isEmpty)
     }
 
-    @Test func touchIDOpensTheVaultFromTheWindow() async throws {
+    @Test func theWindowAsksForTouchIDOnceAndAllowsManualRetry() async throws {
         let (app, biometrics) = try await lockedAppWithTouchID()
+        await biometrics.setAnswer(.cancel)
         let recorder = Recorder()
         let model = model(.chooseLogin(services: []), app, recorder)
         model.start()
-        #expect(await eventually { model.screen == .locked(account: "demo@passvault.test", withPin: false, withTouchID: true) })
-        // The window does not ask by itself: the account has no "ask at the start".
-        try await Task.sleep(for: .milliseconds(60))
-        #expect(await biometrics.reasons.isEmpty)
-
-        // A question that the user closes leaves the window as it is, without a problem.
-        await biometrics.setAnswer(.cancel)
-        model.unlockWithTouchID()
-        #expect(await eventually { !model.isBusy })
+        for _ in 0..<200 where await biometrics.reasons.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        // Give the window several chances to poll after cancellation.
+        try await Task.sleep(for: .milliseconds(100))
+        try #require(await biometrics.reasons == ["unlock your vault"])
         #expect(model.screen == .locked(account: "demo@passvault.test", withPin: false, withTouchID: true) && model.problem == nil)
 
         // One that fails is told.
@@ -247,24 +238,6 @@ private actor FakeApp: AutoFillAsking {
         #expect(await eventually { model.screen == .list })
         #expect(model.problem == nil)
         #expect(await biometrics.reasons.last == "unlock your vault")
-    }
-
-    @Test func theWindowAsksForTouchIDByItselfOnceWhenTheAccountWantsIt() async throws {
-        let (app, biometrics) = try await lockedAppWithTouchID(asksAtOnce: true)
-        await biometrics.setAnswer(.cancel)
-        let recorder = Recorder()
-        let model = model(.chooseLogin(services: []), app, recorder)
-        model.start()
-        #expect(await eventually { model.screen == .locked(account: "demo@passvault.test", withPin: false, withTouchID: true) })
-        for _ in 0..<200 where await biometrics.reasons.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        // The user closed the question: the window goes on looking and does not ask again.
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(await biometrics.reasons.count == 1)
-        #expect(model.screen == .locked(account: "demo@passvault.test", withPin: false, withTouchID: true))
-
-        await biometrics.setAnswer(.accept)
-        model.unlockWithTouchID()
-        #expect(await eventually { model.screen == .list })
     }
 
     @Test func withoutAPinTheAppUnlocksAndTheExtensionGoesOnByItself() async throws {
@@ -531,9 +504,8 @@ private actor FakeApp: AutoFillAsking {
         let model = model(.choosePasskey(question("passkey.example", .required)), app, recorder)
         model.start()
 
-        try #require(await eventually { model.screen == .locked(account: "demo@passvault.test", withPin: false, withTouchID: true) })
-        model.unlockWithTouchID()
         #expect(await eventually { !recorder.outcomes.isEmpty })
+        #expect(await biometrics.reasons == ["unlock your vault"])
         #expect(recorder.verifications.isEmpty)
         guard case .assertion(let assertion) = recorder.outcomes.first else {
             Issue.record("expected a signature after unlocking")

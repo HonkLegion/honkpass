@@ -1346,29 +1346,25 @@ struct SmokeTest {
                 check(model.state.session.isUnlocked && showsItemList && asked.count == 2 && asked.last == reason,
                       "Touch ID unlocks the vault and the window shows the items")
 
-                // Quick access on the locked vault: Return is "unlock with Touch ID", and the
-                // panel stays open for the question of the system.
+                // Opening quick access on the locked vault asks for Touch ID.
                 await model.lock()
                 await wait { !model.state.session.isUnlocked }
-                quickAccess.show()
-                await wait { quickAccess.isShown }
-                await settle()
                 await fakeBiometrics.setAnswer(.cancel)
-                quickAccess.window.press(.return)
+                quickAccess.show()
                 for _ in 0..<100 where await fakeBiometrics.reasons.count < 3 {
                     try? await Task.sleep(for: .milliseconds(20))
                 }
                 await settle()
                 var askedInPanel = await fakeBiometrics.reasons.count
                 check(askedInPanel == 3 && quickAccess.isShown && !model.state.session.isUnlocked,
-                      "in quick access a question for Touch ID that the user closes leaves the panel open and the vault locked")
+                      "quick access asks for Touch ID once on open and stays open and locked on cancellation")
                 await fakeBiometrics.setAnswer(.accept)
                 quickAccess.window.press(.return)
                 await wait { model.state.session.isUnlocked }
                 await settle()
                 askedInPanel = await fakeBiometrics.reasons.count
                 check(askedInPanel == 4 && quickAccess.isShown && model.state.session.isUnlocked,
-                      "Touch ID opens the vault from quick access, which stays open")
+                      "Return retries Touch ID and opens the vault in quick access")
                 quickAccess.close()
                 await settle()
 
@@ -1381,10 +1377,15 @@ struct SmokeTest {
                 await settle()
                 check(model.state.biometrics.isEnabled && !model.state.biometrics.canUnlock && showsPasswordField,
                       "without the sensor the locked window asks for the master password")
-                try? await model.unlock(masterPassword: account.masterPassword)
-                await wait { model.state.session.isUnlocked }
+                // Reopening the panel discovers a sensor that was just connected.
                 await fakeBiometrics.setSensorAvailable(true)
-                await model.refreshBiometrics()
+                quickAccess.show()
+                await wait { model.state.session.isUnlocked }
+                await settle()
+                askedInPanel = await fakeBiometrics.reasons.count
+                check(askedInPanel == 5 && quickAccess.isShown && model.state.session.isUnlocked,
+                      "reopening quick access detects Touch ID and unlocks the vault")
+                quickAccess.close()
                 try? await model.setBiometricUnlock(false)
                 await wait { !model.state.biometrics.isEnabled }
                 kept = await fakeBiometrics.kept.count

@@ -267,8 +267,7 @@ public struct AutoFillStatus: Sendable, Codable, Equatable {
     public var canUnlockWithPin: Bool
     /// Touch ID opens the locked vault now: it is on for the account, and the Mac can ask.
     public var canUnlockWithTouchID: Bool
-    /// The account has "ask for Touch ID on app start": a window that opens on the locked
-    /// vault asks at once.
+    /// The account's "ask for Touch ID on app start" setting, used by older AutoFill clients.
     public var asksForTouchIDAtOnce: Bool
     /// The email of the account, to show whose vault is locked.
     public var account: String?

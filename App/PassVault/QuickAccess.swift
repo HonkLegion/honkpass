@@ -183,6 +183,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
     private let openItem: @MainActor (String) -> Void
     private let openItemWindow: @MainActor (String) -> Void
     private var resizeTask: Task<Void, Never>?
+    private var automaticTouchIDTask: Task<Void, Never>?
     /// When a click elsewhere closed the panel. A click on the menu bar item may close the panel
     /// this way a moment before it asks to toggle it; it must not open it again then.
     private var closedByClickElsewhere: Date?
@@ -351,24 +352,29 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         askForTouchIDWhenLocked()
     }
 
-    /// A panel that opens on a locked vault looks whether Touch ID can open it now, since a
-    /// sensor comes and goes with a keyboard, and asks at once when the account has "ask for
-    /// Touch ID on app start": the panel starts each time it opens, as the popup of the
-    /// browser extension does.
+    /// Refresh Touch ID availability each time the locked panel opens.
     private func askForTouchIDWhenLocked() {
         guard case .locked = model.state.session else { return }
-        Task { @MainActor in
-            await model.refreshBiometrics()
-            guard panel.isVisible, model.state.settings.asksForBiometricsOnStart else { return }
-            unlockWithTouchID()
+        automaticTouchIDTask = Task { @MainActor in
+            let canUnlock = await model.refreshBiometrics()
+            guard !Task.isCancelled else { return }
+            automaticTouchIDTask = nil
+            if canUnlock { beginTouchIDUnlock() }
         }
+    }
+
+    private func unlockWithTouchID() {
+        guard model.state.biometrics.canUnlock else { return }
+        automaticTouchIDTask?.cancel()
+        automaticTouchIDTask = nil
+        beginTouchIDUnlock()
     }
 
     /// Touch ID opens the vault from the panel. The question of the system takes the keyboard;
     /// the panel stays where it is and has the keyboard again afterwards, on the search field
     /// of the open vault. A question that the user closed leaves the panel as it is.
-    func unlockWithTouchID() {
-        guard !state.isAskingForTouchID, case .locked = model.state.session, model.state.biometrics.canUnlock else { return }
+    private func beginTouchIDUnlock() {
+        guard panel.isVisible, !state.isAskingForTouchID, case .locked = model.state.session else { return }
         state.isAskingForTouchID = true
         Task { @MainActor in
             do {
@@ -406,6 +412,8 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
 
     func close() {
         resizeTask?.cancel()
+        automaticTouchIDTask?.cancel()
+        automaticTouchIDTask = nil
         isOpening = false
         state.isPresented = false
         state.hasKeyboard = false

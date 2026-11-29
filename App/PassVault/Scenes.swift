@@ -425,6 +425,7 @@ struct SceneDriver {
                 if scene == "quick-access-touch-id" {
                     // The sensor of a picture run is none: no finger is asked for.
                     guard await turnTouchIDOn() else { return }
+                    await fakeBiometrics?.setAnswer(.cancel)
                 }
                 if scene == "quick-access-locked" || scene == "quick-access-touch-id" { await model.lock() }
             case "provider-list", "provider-search", "provider-keyboard", "provider-pin", "provider-locked",
@@ -443,6 +444,7 @@ struct SceneDriver {
                 }
                 if scene == "provider-touch-id" || scene == "provider-touch-id-pin" {
                     guard await turnTouchIDOn() else { return }
+                    await fakeBiometrics?.setAnswer(.cancel)
                 }
                 if scene == "provider-pin" || scene == "provider-touch-id-pin" {
                     try? await model.setPin("4812", asksForMasterPasswordAfterRestart: false)

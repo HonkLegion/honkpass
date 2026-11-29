@@ -85,8 +85,10 @@ final class AppModel {
     var hasAskedForTouchIDAtStart = false
 
     /// Looks again whether the Mac can ask for Touch ID now: a sensor comes and goes.
-    func refreshBiometrics() async {
+    @discardableResult
+    func refreshBiometrics() async -> Bool {
         await engine.refreshBiometrics()
+        return await engine.state.biometrics.canUnlock
     }
 
     func setBiometricUnlock(_ isOn: Bool) async throws {
