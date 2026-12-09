@@ -1,5 +1,5 @@
 {
-  "build": "24",
+  "build": "25",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -1495,7 +1495,7 @@
     },
     "Sources/DesignKit/Illustration.swift": {
       "executable": false,
-      "sha256": "45cb1e98f7855139ae1966481adba9c5c751f0bb33d5a96703ef6e7367d3753d"
+      "sha256": "51a671a6441555f6a2b53151a754a3b8a5292115d46d3c8f3e638b20a6584eb4"
     },
     "Sources/DesignKit/Item.swift": {
       "executable": false,
@@ -2531,7 +2531,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "63abb7da587b29f45042e5c1b6dc03a8ac5b053bf0b9b4f7a6f248117da8524c"
+      "sha256": "565ba563057c1394da206da061786472df5e286b7a794009dc4c4f708880b0b3"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2748,7 +2748,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "683e9dbcbc8f53039bd15b5fccd2f7d2a9d51aad",
-  "tag": "v0.4.0",
-  "version": "0.4.0"
+  "source_revision": "f1e682a91bc7b2706c66de2baced043126de6e60",
+  "tag": "v0.4.1",
+  "version": "0.4.1"
 }

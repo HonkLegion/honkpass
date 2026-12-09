@@ -45,9 +45,8 @@ public struct Illustration: View {
     public static func menuBarGooseKey() -> NSImage? {
         guard let source = image(.gooseKey, dark: false) else { return nil }
         let edge = Metric.statusItemImageSize
-        let inset = edge * (1 - gooseKeyScale) / 2
         let icon = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
-            source.draw(in: rect.insetBy(dx: inset, dy: inset), from: .zero, operation: .sourceOver, fraction: 1,
+            source.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1,
                         respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
             return true
         }
