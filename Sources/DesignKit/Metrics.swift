@@ -5,6 +5,7 @@ import SwiftUI
 public enum Metric {
     public static let credentialWindowSize = CGSize(width: 480, height: 400)
     public static let compactLoginPickerSize = CGSize(width: 480, height: 280)
+    public static let autoFillHeaderHeight: CGFloat = 62
     public static let autoFillAccountRowHeight: CGFloat = 43
     public static let rem: CGFloat = 14
 

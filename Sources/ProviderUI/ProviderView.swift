@@ -7,9 +7,8 @@ public struct ProviderView: View {
     @Bindable private var model: ProviderModel
     private let sizeChanged: (CGSize) -> Void
     @State private var showsPin = false
-    @State private var isAtTop = true
-    @State private var headerHeight = Metric.panelHeaderHeight
     @FocusState private var isPinFocused: Bool
+    @FocusState private var isPasskeyListFocused: Bool
 
     public init(model: ProviderModel, sizeChanged: @escaping (CGSize) -> Void = { _ in }) {
         self.model = model
@@ -17,17 +16,23 @@ public struct ProviderView: View {
     }
 
     public var body: some View {
-        presentation
-            .onChange(of: model.screen) { isAtTop = true }
-        // "Overwrite passkey?", the question of fido2-create before a passkey is replaced.
-        .overlay {
-            if model.overwriting != nil {
-                BWSimpleDialog(kind: .warning, title: BWText["overwritePasskey2"], text: BWText["alreadyContainsPasskey"],
-                               onAnswer: model.answerOverwrite)
+        AutoFillPanel {
+            VStack(spacing: 0) {
+                if model.screen != .list {
+                    ProviderHeader(title: BWText[titleKey], close: dismiss)
+                }
+                Group {
+                    if model.overwriting != nil {
+                        overwriteConfirmation
+                    } else {
+                        content
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onKeyPress(.downArrow) { key { model.move(1) } }
-        .onKeyPress(.upArrow) { key { model.move(-1) } }
+        .onKeyPress(.downArrow) { movePasskeySelection(1) }
+        .onKeyPress(.upArrow) { movePasskeySelection(-1) }
         .onKeyPress(.return) {
             if model.screen == .list { model.chooseSelected(); return .handled }
             return key(model.chooseSelected)
@@ -42,40 +47,28 @@ public struct ProviderView: View {
     }
 
     private var preferredSize: CGSize {
-        guard model.screen == .list, !model.isSearching, !model.showsOtherAccounts,
-              model.sections.reduce(0, { $0 + $1.logins.count }) <= 2 else { return Metric.credentialWindowSize }
-        return Metric.compactLoginPickerSize
-    }
-
-    private func dismiss() {
-        if model.screen == .list, !model.search.isEmpty { model.search = "" }
-        else { model.cancel() }
-    }
-
-    @ViewBuilder private var presentation: some View {
-        if model.screen == .list {
-            content
-        } else {
-            content
-                .padding(.top, scrollsUnderHeader ? 0 : headerHeight)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.theme(.bgTertiary))
-                .overlay(alignment: .top) {
-                    VStack(spacing: 0) {
-                        ProviderHeader(title: BWText[titleKey], close: model.cancel)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                        Color.clear.frame(height: Metric.headerFadeHeight).allowsHitTesting(false)
-                    }
-                    .background { BWLayeredHeaderBackground(background: .bgTertiary, isAtTop: isAtTop, headerHeight: headerHeight) }
-                }
+        switch model.screen {
+        case .list where !model.isSearching && !model.showsOtherAccounts &&
+            model.sections.reduce(0, { $0 + $1.logins.count }) <= 2:
+            Metric.compactLoginPickerSize
+        case .passkeys where model.passkeys.count <= 3,
+             .passkeyTargets where model.overwriting != nil || (1...2).contains(model.targets.count):
+            Metric.compactLoginPickerSize
+        default:
+            Metric.credentialWindowSize
         }
     }
 
-    private var scrollsUnderHeader: Bool {
-        switch model.screen {
-        case .passkeys: true
-        case .passkeyTargets: !model.targets.isEmpty
-        default: false
+    private func dismiss() {
+        if model.overwriting != nil { model.answerOverwrite(false) }
+        else if model.screen == .list, !model.search.isEmpty { model.search = "" }
+        else { model.cancel() }
+    }
+
+    private func movePasskeySelection(_ step: Int) -> KeyPress.Result {
+        key {
+            model.move(step)
+            isPasskeyListFocused = true
         }
     }
 
@@ -108,13 +101,13 @@ public struct ProviderView: View {
         case .unavailable:
             StatusLockup(illustration: .brandMark, title: BWText["honkpassAutoFillUnavailable"],
                          description: BWText["honkpassAutoFillUnavailableDescription"]) {
-                BWButton(BWText["honkpassOpenMainWindow"], kind: .primary, isBlock: false, action: model.openApp)
+                primaryButton("honkpassOpenMainWindow", action: model.openApp)
             }
         case .loggedOut:
             StatusLockup(illustration: .brandMark, title: BWText["loggedOut"],
                          description: model.problem == .tooManyWrongPins ? BWText["tooManyInvalidPinEntryAttemptsLoggingOut"]
                              : BWText["loginPageEmailEntryScreenTitle"]) {
-                BWButton(BWText["logIn"], kind: .primary, isBlock: false, action: model.openApp)
+                primaryButton("logIn", action: model.openApp)
             }
         case .locked(let account, withPin: true, let withTouchID):
             pinForm(account: account, withTouchID: withTouchID)
@@ -122,14 +115,16 @@ public struct ProviderView: View {
             // Touch ID opens the vault from here; the other ways are in the app.
             StatusLockup(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
                 VStack(spacing: Metric.space(2)) {
-                    touchIDButton(kind: .primary, isBlock: false)
-                    BWButton(BWText["unlock"], isBlock: false, action: model.openApp)
+                    primaryButton("unlockWithTouchId", action: model.unlockWithTouchID)
+                        .disabled(model.isBusy)
+                    Button(BWText["unlock"], action: model.openApp)
+                        .buttonStyle(.glass)
                 }
             }
         case .locked(let account, withPin: false, withTouchID: false):
             // Without a PIN the app unlocks: the button brings it to the front.
             StatusLockup(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
-                BWButton(BWText["unlock"], kind: .primary, isBlock: false, action: model.openApp)
+                primaryButton("unlock", action: model.openApp)
             }
         case .list:
             list
@@ -137,7 +132,7 @@ public struct ProviderView: View {
             passkeyList
         case .noPasskeys:
             StatusLockup(illustration: .noResults, title: BWText["noPasskeysFoundForThisApplication"], description: "") {
-                BWButton(BWText["close"], kind: .primary, isBlock: false, action: model.closeNotice)
+                primaryButton("close", action: model.closeNotice)
             }
         case .passkeyTargets:
             targetList
@@ -145,31 +140,22 @@ public struct ProviderView: View {
             // fido2-excluded-ciphers.component.html
             StatusLockup(illustration: .noResults, title: BWText["passkeyAlreadyExists"],
                          description: BWText["applicationDoesNotSupportDuplicates"]) {
-                BWButton(BWText["close"], kind: .primary, isBlock: false, action: model.closeNotice)
+                primaryButton("close", action: model.closeNotice)
             }
         }
     }
 
     // MARK: Passkeys
 
-    /// fido2-vault.component.html: the logins that have a passkey of the website, each with the
-    /// badge "select".
     private var passkeyList: some View {
-        let selectedID = model.selectedRowID
-        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: headerHeight,
-                            onScroll: { isAtTop = $0.isAtTop }) {
-            LazyVStack(spacing: 0) {
-                // bit-section-header: h2 bitTypography="h6", while there is a passkey to choose.
-                if !model.passkeys.isEmpty { BWSectionHeader(BWText["chooseCipherForPasskeyAuth"]) }
-                ForEach(model.passkeys) { passkey in
-                    row(passkey.name, passkey.username, badge: "select", id: passkey.id,
-                        isProtected: passkey.asksForMasterPassword, selectedID: selectedID) {
-                        model.choose(passkey)
-                    }
+        passkeyRows(prompt: "chooseCipherForPasskeyAuth") {
+            ForEach(model.passkeys) { passkey in
+                AutoFillAccountRow(passkey.name, username: passkey.username, isSelected: passkey.id == model.selectedRowID,
+                                   isProtected: passkey.asksForMasterPassword, actionLabel: BWText["select"]) {
+                    model.choose(passkey)
                 }
+                .id(passkey.id)
             }
-            // bit-section "tw-p-4"
-            .padding(Metric.space(4))
         }
     }
 
@@ -179,7 +165,7 @@ public struct ProviderView: View {
     @ViewBuilder private var targetList: some View {
         if model.targets.isEmpty {
             StatusLockup(illustration: .brandMark, title: BWText["noMatchingLoginsForSite"], description: registrationContext) {
-                BWButton(BWText["savePasskeyNewLogin"], kind: .primary, isBlock: false) { model.save(into: nil) }
+                primaryButton("savePasskeyNewLogin") { model.save(into: nil) }
             }
         } else {
             targetRows
@@ -192,44 +178,65 @@ public struct ProviderView: View {
     }
 
     private var targetRows: some View {
-        let selectedID = model.selectedRowID
-        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: headerHeight,
-                            onScroll: { isAtTop = $0.isAtTop }) {
-            LazyVStack(spacing: 0) {
-                BWSectionHeader(BWText["chooseCipherForPasskeySave"])
-                ForEach(model.targets) { login in
-                    row(login.name, login.username, badge: "save", id: login.itemID,
-                        isProtected: login.asksForMasterPassword, selectedID: selectedID) {
-                        model.save(into: login)
-                    }
+        passkeyRows(prompt: "chooseCipherForPasskeySave") {
+            ForEach(model.targets) { login in
+                AutoFillAccountRow(login.name, username: login.username, isSelected: login.itemID == model.selectedRowID,
+                                   isProtected: login.asksForMasterPassword, actionLabel: BWText["save"]) {
+                    model.save(into: login)
                 }
-                BWItem(BWText["saveNewPasskey"], isFocused: selectedID == ProviderModel.newLoginRow, isBrand: true) {
-                    model.save(into: nil)
-                } start: {
-                    EmptyView()
-                }
-                .id(ProviderModel.newLoginRow)
+                .id(login.itemID)
             }
-            .padding(Metric.space(4))
+            Divider().padding(.vertical, 7)
+            AutoFillAccountRow(BWText["saveNewPasskey"], username: "", isSelected: model.selectedRowID == ProviderModel.newLoginRow,
+                               isProtected: false, icon: .add, actionLabel: BWText["save"]) {
+                model.save(into: nil)
+            }
+            .id(ProviderModel.newLoginRow)
         }
     }
 
-    /// bit-item with app-vault-icon, the name, the subtitle and a badge at the end. The
-    /// extension asks no server for the icon of a website: every login has the globe.
-    private func row(_ name: String, _ username: String, badge: String, id: String, isProtected: Bool,
-                     selectedID: String?,
-                     action: @escaping () -> Void) -> some View {
-        BWItem(name, secondary: username.isEmpty ? nil : username, height: 52, isFocused: id == selectedID,
-               truncates: true, action: action) {
-            IconView(.globe, size: TextStyle.body.size * 4 / 3)
-                .foregroundStyle(.theme(.textMuted))
-                .frame(width: Metric.space(7), alignment: .leading)
+    private func passkeyRows<Rows: View>(prompt: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(spacing: 0) {
+            sectionLabel(prompt)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 5)
+                .overlay(alignment: .bottom) { Divider() }
+                .padding(.horizontal, Metric.quickAccessInset)
+            BWScrollView(scrollTarget: model.selectedRowID.map { BWScrollTarget(id: $0) }) {
+                LazyVStack(alignment: .leading, spacing: 0, content: rows)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+            }
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isPasskeyListFocused)
+            .onAppear { isPasskeyListFocused = true }
+
+            AutoFillFooter(BWText["hpChooseAccount"])
         }
-        .contentEnd(badge: isProtected ? nil : BWText[badge])
-        // A login that asks for the master password again is used from the app only.
-        .disabled(isProtected)
-        .opacity(isProtected ? 0.5 : 1)
-        .id(id)
+    }
+
+    private var overwriteConfirmation: some View {
+        VStack(spacing: Metric.space(4)) {
+            IconView(.exclamationTriangle, size: 30)
+                .foregroundStyle(.theme(.warning600))
+                .accessibilityHidden(true)
+            Text(BWText["overwritePasskey"])
+                .textStyle(.h3)
+                .accessibilityAddTraits(.isHeader)
+            Text(BWText["alreadyContainsPasskey"])
+                .textStyle(.base)
+            HStack(spacing: Metric.space(3)) {
+                Button(BWText["cancel"]) { model.answerOverwrite(false) }
+                    .buttonStyle(.glass)
+                primaryButton("overwritePasskey2") { model.answerOverwrite(true) }
+            }
+            .padding(.top, Metric.space(2))
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(.theme(.textMain))
+        .padding(.horizontal, Metric.quickAccessInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: The locked vault
@@ -257,12 +264,14 @@ public struct ProviderView: View {
                     isPinFocused = true
                 }
             }
-            BWButton(BWText["unlock"], kind: .primary, action: model.submitPin)
+            primaryButton("unlock", action: model.submitPin)
                 .disabled(model.isBusy)
             if withTouchID {
                 // The form of the PIN on the lock screen: "or", then the button of Touch ID.
                 Text(BWText["or"]).textStyle(.body).padding(.vertical, Metric.space(3))
-                touchIDButton(kind: .secondary, isBlock: true)
+                Button(BWText["unlockWithTouchId"], action: model.unlockWithTouchID)
+                    .buttonStyle(.glass)
+                    .disabled(model.isBusy)
             }
             if let touchIDProblem {
                 Text(touchIDProblem).textStyle(.sm).foregroundStyle(.theme(.fgDanger)).padding(.top, Metric.space(3))
@@ -274,10 +283,9 @@ public struct ProviderView: View {
         .onAppear { isPinFocused = true }
     }
 
-    /// "Unlock with Touch ID": the app has the system ask.
-    private func touchIDButton(kind: BWButton.Kind, isBlock: Bool) -> some View {
-        BWButton(BWText["unlockWithTouchId"], kind: kind, isBlock: isBlock, action: model.unlockWithTouchID)
-            .disabled(model.isBusy)
+    private func primaryButton(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(BWText[key], action: action)
+            .buttonStyle(.glassProminent)
     }
 
     /// Touch ID did not open the vault: the text of the toast of the lock screen.
@@ -370,11 +378,11 @@ public struct ProviderHeader: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .allowsHitTesting(false)
-            BWIconButton(.close, label: BWText["close"], action: close)
+            AutoFillCloseButton(action: close)
         }
         .padding(.vertical, Metric.space(2))
-        .padding(.horizontal, Metric.space(4))
-        .frame(minHeight: Metric.panelHeaderHeight)
+        .padding(.horizontal, Metric.quickAccessInset)
+        .frame(minHeight: Metric.autoFillHeaderHeight)
     }
 }
 
@@ -384,10 +392,12 @@ public struct ProviderConfigurationView: View {
     public init() {}
 
     public var body: some View {
-        Text(BWText["autofillConfigurationMessage"])
-            .textStyle(.base)
-            .foregroundStyle(.theme(.textMain))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.theme(.bgTertiary))
+        AutoFillPanel {
+            Text(BWText["autofillConfigurationMessage"])
+                .textStyle(.base)
+                .foregroundStyle(.theme(.textMain))
+                .multilineTextAlignment(.center)
+                .padding(Metric.quickAccessInset)
+        }
     }
 }

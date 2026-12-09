@@ -487,8 +487,9 @@ struct SceneDriver {
                     }
                     switch scene {
                     case "provider-passkeys":
-                        _ = await made(passkey("example.com", user: "first@example.com"))
-                        _ = await made(passkey("example.com", user: "second@example.com"))
+                        for user in ["first@example.com", "second@example.com", "third@example.com"] {
+                            _ = await made(passkey("example.com", user: user))
+                        }
                         request = .choosePasskey(.init(rpID: "example.com", clientDataHash: hash, userVerification: .preferred))
                     case "provider-passkey-single":
                         _ = await made(passkey("example.com", user: "first@example.com"))

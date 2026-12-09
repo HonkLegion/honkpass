@@ -1,5 +1,28 @@
 import SwiftUI
 
+/// One background for the full system AutoFill request, including its state changes.
+public struct AutoFillPanel<Content: View>: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 22)
+                if reduceTransparency {
+                    shape.fill(Color(nsColor: .windowBackgroundColor))
+                } else {
+                    Color.clear.glassEffect(.regular, in: shape)
+                }
+            }
+    }
+}
+
 /// The credential provider supplies the accounts and the system supplies the window.
 public struct AutoFillPicker<Accounts: View>: View {
     private let host: String?
@@ -9,7 +32,6 @@ public struct AutoFillPicker<Accounts: View>: View {
     private let cancel: () -> Void
     private let accounts: Accounts
     @FocusState private var searchFocused: Bool
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init(host: String?, search: Binding<String>, move: @escaping (Int) -> Void,
                 fill: @escaping () -> Void, cancel: @escaping () -> Void, @ViewBuilder accounts: () -> Accounts) {
@@ -24,16 +46,8 @@ public struct AutoFillPicker<Accounts: View>: View {
     public var body: some View {
         VStack(spacing: 0) {
             PickerSearchField(text: $search, isFocused: $searchFocused, prompt: BWText["searchVault"],
-                              height: 62, iconStyle: .primary) {
-                Button(action: cancel) {
-                    Label(BWText["close"], systemImage: "xmark")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 32, height: 32)
-                }
-                .buttonStyle(QuickAccessButtonStyle())
-                .onKeyPress(.return) { cancel(); return .handled }
-                .help(BWText["close"])
+                              height: Metric.autoFillHeaderHeight, iconStyle: .primary) {
+                AutoFillCloseButton(action: cancel)
             }
             .onSubmit(fill)
 
@@ -57,30 +71,54 @@ public struct AutoFillPicker<Accounts: View>: View {
 
             accounts.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            HStack(spacing: 14) {
-                Label(BWText["hpChooseAccount"], systemImage: "arrow.up.arrow.down")
-                    .foregroundStyle(.primary.opacity(0.8))
-                    .accessibilityHidden(true)
-                Spacer()
-                Illustration(.brandMark)
-                    .foregroundStyle(.theme(.textMain).opacity(0.5))
-                    .frame(width: 12, height: 12)
-            }
-            .font(.system(size: 11))
-            .padding(.horizontal, 22)
-            .frame(height: 34)
-        }
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 22)
-            if reduceTransparency {
-                shape.fill(Color(nsColor: .windowBackgroundColor))
-            } else {
-                Color.clear.glassEffect(.regular, in: shape)
-            }
+            AutoFillFooter(BWText["hpChooseAccount"])
         }
         .onKeyPress(.upArrow) { move(-1); searchFocused = true; return .handled }
         .onKeyPress(.downArrow) { move(1); searchFocused = true; return .handled }
         .onAppear { searchFocused = true }
+    }
+}
+
+public struct AutoFillCloseButton: View {
+    private let action: () -> Void
+
+    public init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Label(BWText["close"], systemImage: "xmark")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 32, height: 32)
+        }
+        .buttonStyle(QuickAccessButtonStyle())
+        .onKeyPress(.return) { action(); return .handled }
+        .help(BWText["close"])
+    }
+}
+
+public struct AutoFillFooter: View {
+    private let instruction: String
+
+    public init(_ instruction: String) {
+        self.instruction = instruction
+    }
+
+    public var body: some View {
+        HStack(spacing: 14) {
+            Label(instruction, systemImage: "arrow.up.arrow.down")
+                .foregroundStyle(.primary.opacity(0.8))
+                .accessibilityHidden(true)
+            Spacer()
+            Illustration(.brandMark)
+                .foregroundStyle(.theme(.textMain).opacity(0.5))
+                .frame(width: 12, height: 12)
+        }
+        .font(.system(size: 11))
+        .padding(.horizontal, 22)
+        .frame(height: 34)
     }
 }
 
@@ -89,24 +127,29 @@ public struct AutoFillAccountRow: View {
     private let username: String
     private let isSelected: Bool
     private let isProtected: Bool
+    private let icon: BWIcon
+    private let actionLabel: String
     private let action: () -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var appearance
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
-    public init(_ title: String, username: String, isSelected: Bool, isProtected: Bool, action: @escaping () -> Void) {
+    public init(_ title: String, username: String, isSelected: Bool, isProtected: Bool,
+                icon: BWIcon = .globe, actionLabel: String = BWText["fill"], action: @escaping () -> Void) {
         self.title = title
         self.username = username
         self.isSelected = isSelected
         self.isProtected = isProtected
+        self.icon = icon
+        self.actionLabel = actionLabel
         self.action = action
     }
 
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                IconView(isProtected ? .lock : .globe, size: TextStyle.body.size * 4 / 3)
+                IconView(isProtected ? .lock : icon, size: TextStyle.body.size * 4 / 3)
                     .frame(width: 25, height: 25)
                     .foregroundStyle(.primary)
                 VStack(alignment: .leading, spacing: 2) {
@@ -117,7 +160,7 @@ public struct AutoFillAccountRow: View {
                 Spacer(minLength: 6)
                 if isSelected, !isProtected {
                     HStack(spacing: 5) {
-                        Text(BWText["fill"])
+                        Text(actionLabel)
                         Image(systemName: "return").font(.system(size: 10)).accessibilityHidden(true)
                     }
                     .font(.system(size: 12, weight: .semibold))

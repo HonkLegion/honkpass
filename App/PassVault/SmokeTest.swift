@@ -1451,6 +1451,9 @@ struct SmokeTest {
             check(await providerHandles(.name), "clicking another account's name returns that login immediately")
             check(await providerHandles(.keyboard), "Down and Return in the search field fill the second visible account")
             check(await providerHandles(.close), "the close button cancels AutoFill while the search contains text")
+            if model.prefill != nil {
+                check(await providerPasskeyHandlesKeyboard(), "Down and Return use the second passkey in the picker")
+            }
             print(failures == 0 ? "SMOKE TEST PASSED" : "SMOKE TEST FAILED (\(failures))")
             fflush(stdout)
             exit(failures == 0 ? 0 : 1)
@@ -1511,6 +1514,45 @@ struct SmokeTest {
         guard click(point, in: window) else { return false }
         await wait { outcome != nil }
         return outcome == .password(expected)
+    }
+
+    private func providerPasskeyHandlesKeyboard() async -> Bool {
+        let website = "passkey-picker.example"
+        let hash = Data("synthetic-passkey-picker".utf8)
+        for username in ["first@example.org", "second@example.org"] {
+            let request = PasskeyRegistrationRequest(rpID: website, userName: username, userHandle: Data(username.utf8),
+                                                     clientDataHash: hash, algorithms: [-7], userVerification: .preferred,
+                                                     isUserVerified: true)
+            guard case .passkeyRegistration = await autoFill.ask(.registerPasskey(request)) else { return false }
+        }
+
+        var outcome: ProviderModel.Outcome?
+        let provider = ProviderModel(request: .choosePasskey(.init(rpID: website, clientDataHash: hash, userVerification: .preferred)),
+                                     asking: autoFill,
+                                     actions: .init(openApp: { _ in }, finish: { outcome = $0 }, verifyUser: { _ in true }))
+        let host = NSHostingController(rootView: ProviderView(model: provider))
+        host.sizingOptions = []
+        let window = NSWindow(contentViewController: host)
+        window.isReleasedWhenClosed = false
+        window.setContentSize(Metric.compactLoginPickerSize)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        defer {
+            provider.cancel()
+            window.close()
+            mainWindow.show()
+        }
+        await wait { provider.screen == .passkeys && !provider.isBusy }
+        await settle()
+        guard let second = provider.passkeys.dropFirst().first, outcome == nil else { return false }
+
+        window.press(.down, givesContentTheKeyboard: false)
+        await wait { provider.selectedRowID == second.id }
+        guard provider.selectedRowID == second.id else { return false }
+        window.press(.return, givesContentTheKeyboard: false)
+        await wait { outcome != nil }
+        guard case .assertion(let assertion) = outcome else { return false }
+        return assertion.credentialID == second.credentialID
     }
 
     private func click(_ point: NSPoint, in window: NSWindow) -> Bool {

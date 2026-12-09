@@ -1,5 +1,5 @@
 {
-  "build": "26",
+  "build": "27",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -1199,7 +1199,7 @@
     },
     "App/PassVault/Scenes.swift": {
       "executable": false,
-      "sha256": "9fcd37933d671ef4e68d27e01a50808c4535740b10074d1f4cd94711c574991e"
+      "sha256": "e7bc3ae5064bc40e2865de8dc88899e7b1018d75f9e18fda56d22aa1b575d369"
     },
     "App/PassVault/Screens/AssignCollectionsDialog.swift": {
       "executable": false,
@@ -1315,7 +1315,7 @@
     },
     "App/PassVault/SmokeTest.swift": {
       "executable": false,
-      "sha256": "8c229f72797ae582fefc41271b57c91ad13170415d5573f9d047f214bf99ff8d"
+      "sha256": "f8b5651cf46c4886b18e143e436ab3deb45c636db61815dd975771e5aeaedb34"
     },
     "App/PassVault/StartGuard.swift": {
       "executable": false,
@@ -1443,7 +1443,7 @@
     },
     "Sources/DesignKit/AutoFillPicker.swift": {
       "executable": false,
-      "sha256": "70a2f739372177da5c2cec56c7c685c8894a67e8769741a3f6221052e3d8ca0e"
+      "sha256": "b6e8d167889bfd0581a50e289f71d4c0cf373acf66b22fb6399bc7450ae73f55"
     },
     "Sources/DesignKit/BWDate.swift": {
       "executable": false,
@@ -1527,7 +1527,7 @@
     },
     "Sources/DesignKit/Metrics.swift": {
       "executable": false,
-      "sha256": "04c10bfa76a9dfe0ff862e7fe97b0ad76e7a45fa7ce1fec39dafc04de9e8376d"
+      "sha256": "6187d1b4b7f8eb08b17f5389f2e37de4452d838dc03de927c81b876c550273aa"
     },
     "Sources/DesignKit/Popover.swift": {
       "executable": false,
@@ -2219,7 +2219,7 @@
     },
     "Sources/ProviderUI/ProviderView.swift": {
       "executable": false,
-      "sha256": "af234cfad704c7f93ee4cd36dc3c264e8d1e5d2b3b4b37c9330bee14563f520d"
+      "sha256": "acefa12c2967e7d3863748b2b2417ff3574afb67127da1690b5d7183f2bc4e24"
     },
     "Sources/SeedTool/main.swift": {
       "executable": false,
@@ -2551,7 +2551,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "ef0f64daf9c6f0db14ccf4704cf073e88e3318960ee6dbda5f956bee45a7acf3"
+      "sha256": "83eb8a2a69555ed30e667876fd7d7e9c153efc48a5e6d69c3c4846eeb56417ab"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2768,7 +2768,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "36c585ebff288a8b8c1ebbb15c9a636da30533e4",
-  "tag": "v0.4.2",
-  "version": "0.4.2"
+  "source_revision": "0f5a2e15d0f66d4303df3591ebf316cc44cd5bd1",
+  "tag": "v0.4.3",
+  "version": "0.4.3"
 }
