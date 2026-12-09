@@ -47,13 +47,16 @@
     "Sources/DesignKit/Resources/Cards/visa-light.png": "6d35379ada7d653fd7e12e11c99b1a984e639ac31a32d440cf9885e26f93c00f",
     "Sources/DesignKit/Resources/Fonts/Inter-LICENSE.txt": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
     "Sources/DesignKit/Resources/Fonts/inter.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+    "Sources/DesignKit/Resources/Illustrations/brand-lockup.svg": "6e5972fb900afcb9a6be7cba22539baaedf9da1cf830dd5fe5e2aec606960688",
+    "Sources/DesignKit/Resources/Illustrations/brand-mark.svg": "05bad8ccfef91c2f5d452510d8290157538613f96caa26104cda82b5514ab2f7",
+    "Sources/DesignKit/Resources/Illustrations/brand-menubar.svg": "4f6c0ae4da369f471f8d2561d7c4cbb85f6132be8ee92ec9518c7be6a733463a",
+    "Sources/DesignKit/Resources/Illustrations/brand-wordmark.svg": "210154ca0997628f233ed9d6771bfdf7c435aa9594cbc99bc136cdf253fb7000",
     "Sources/DesignKit/Resources/Illustrations/email-code-sent-dark.svg": "2d50c6a1a7ef6ca0ac898d9ebf24340fe145966bae54249de481ce7174ff728a",
     "Sources/DesignKit/Resources/Illustrations/email-code-sent-light.svg": "2e3fa17c3764f0e35879fbae46bada88b84f97177fd241e3f780095df2f70a56",
     "Sources/DesignKit/Resources/Illustrations/empty-trash-dark.svg": "e2246bf5b2651e81aacf245c510cacaebcdacc318f5401952ef1047722b50862",
     "Sources/DesignKit/Resources/Illustrations/empty-trash-light.svg": "5a6b95648d5306f9ae620696652b9c1530bc0f35589441fc57fd73fcf9744995",
     "Sources/DesignKit/Resources/Illustrations/favorites-dark.svg": "805eed25c938a9b25440392cf210e79fe5202abed94ec0d1d2d6271d5ceb1d3f",
     "Sources/DesignKit/Resources/Illustrations/favorites-light.svg": "61e6d3c4813fa89f8e00b0b72db891bcdf85e64337c5862ab1e46cb90b604ce1",
-    "Sources/DesignKit/Resources/Illustrations/goose-key.png": "63c5847b6cc0c16ee0bcacd33487a3780466ee8575799ad64bccea5d77190d1e",
     "Sources/DesignKit/Resources/Illustrations/item-types-dark.svg": "e96617551adc4e5692d81cc82997ab4821a1cb920f5f55e39a6bb5c5d1987c72",
     "Sources/DesignKit/Resources/Illustrations/item-types-light.svg": "8357b3bd7cf7763be422d8f770de9c2e9ed727b68be03a0af6e5481d96fabf96",
     "Sources/DesignKit/Resources/Illustrations/no-credentials-dark.svg": "ba8a5da5b643cbc40da20ac8109f6b635dcbc21de7a4606a4dbdc3c64ccb2c0f",
@@ -140,8 +143,10 @@
     "Sources/DesignKit/Resources/Locales/tr.json": "9855ee0cda871812335abf443fb66ffe30465a3749af8c5c056b216acd9ac0c2",
     "Sources/DesignKit/Resources/Locales/uk.json": "ea09d76a4a40a3105ef5a14be57e3c5ef0b3d431220c18ec7970b5bc5760222a",
     "Sources/VaultModel/Resources/public-suffixes.txt": "8def377e317703a6533b9cc388e86cbfca46374292b9f61fb8686205885a5e32",
-    "App/PassVault/AppIcon.icon/Assets/GooseKey.png": "63c5847b6cc0c16ee0bcacd33487a3780466ee8575799ad64bccea5d77190d1e",
-    "App/PassVault/AppIcon.icon/icon.json": "3daff21c43a42d935ca9e3807dc57a935452f0dabbf8d0fd7c1b3500142ec007"
+    "App/PassVault/AppIcon.icon/Assets/SealInner.svg": "a8cb6b82cf32e45ddde0fd2da56c01c3609ba1bb2a3f0662d9f4731ee4c2a2ea",
+    "App/PassVault/AppIcon.icon/Assets/SealMiddle.svg": "e34e2bf201e101d5572a794ffc24f997812b1350f1e2cf89505cfca985021fb9",
+    "App/PassVault/AppIcon.icon/Assets/SealOuter.svg": "c81d154a3cb5eda3e11b6cbe657b45304160aa336cc2803d8b4a2a45f512dda1",
+    "App/PassVault/AppIcon.icon/icon.json": "41160a46a3ea1588663fa3ba1b4f8051b58ea9de27a70a74b82c78b6aa77a274"
   },
   "components": [
     {

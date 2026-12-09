@@ -1,10 +1,10 @@
 import AppKit
 import DesignKit
 
-/// The system owns the menu's glass, placement and keyboard handling. Actions reuse the same
+/// AppKit draws and tracks the native menu. Actions reuse the same
 /// commands as the main window and global shortcuts.
 @MainActor
-final class StatusItemController: NSObject, NSMenuItemValidation {
+final class StatusItemController: NSObject {
     private let statusItem: NSStatusItem
     private let showMainWindow: () -> Void
     private let showQuickAccess: () -> Void
@@ -25,9 +25,10 @@ final class StatusItemController: NSObject, NSMenuItemValidation {
         self.isUnlocked = isUnlocked
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
+        menu.autoenablesItems = false
         statusItem.button?.imageScaling = .scaleNone
         statusItem.button?.imagePosition = .imageOnly
-        let icon = Illustration.menuBarGooseKey()
+        let icon = Illustration.menuBarBrandMark()
         icon?.accessibilityDescription = BWText.settings.productName
         statusItem.button?.image = icon
         statusItem.button?.toolTip = BWText.settings.productName
@@ -39,7 +40,11 @@ final class StatusItemController: NSObject, NSMenuItemValidation {
         add(.settings, "preferences", #selector(settings))
         menu.addItem(.separator())
         add(.exit, "exit", #selector(quit))
-        statusItem.menu = menu
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(showMenu(_:))
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        }
     }
 
     var isInstalled: Bool { statusItem.button?.window != nil }
@@ -59,7 +64,7 @@ final class StatusItemController: NSObject, NSMenuItemValidation {
 
     /// Does what a click on a menu item does. Returns false when the item is missing or disabled.
     func perform(_ item: Item) -> Bool {
-        menu.update()
+        updateMenuItems()
         guard let index = menu.items.firstIndex(where: { $0.tag == item.rawValue }), menu.items[index].isEnabled else {
             return false
         }
@@ -74,11 +79,21 @@ final class StatusItemController: NSObject, NSMenuItemValidation {
         menu.addItem(menuItem)
     }
 
-    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        switch Item(rawValue: menuItem.tag) {
-        case .lock, .settings: return isUnlocked()
-        default: return true
-        }
+    private func updateMenuItems() {
+        let unlocked = isUnlocked()
+        menu.item(withTag: Item.lock.rawValue)?.isEnabled = unlocked
+        menu.item(withTag: Item.settings.rawValue)?.isEnabled = unlocked
+    }
+
+    @objc private func showMenu(_ button: NSStatusBarButton) {
+        guard let window = button.window, let screen = window.screen else { return }
+        let origin = window.convertPoint(toScreen: button.convert(button.bounds.origin, to: nil))
+        // Keep the native leading inset and account for the rim above the menu's content frame.
+        let anchor = NSPoint(x: origin.x - 5, y: screen.visibleFrame.maxY - 7)
+        updateMenuItems()
+        button.highlight(true)
+        defer { button.highlight(false) }
+        menu.popUp(positioning: nil, at: anchor, in: nil)
     }
 
     @objc private func quickAccess() {

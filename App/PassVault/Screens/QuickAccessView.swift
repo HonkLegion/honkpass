@@ -63,7 +63,7 @@ struct QuickAccessView: View {
             case .locked(let account):
                 // Touch ID opens the vault here: it needs nothing typed. The master password and
                 // the PIN are on the lock screen of the main window.
-                StatusLockup(illustration: .gooseKey, title: BWText["yourVaultIsLockedV2"], description: account.email) {
+                StatusLockup(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], description: account.email) {
                     if model.state.biometrics.canUnlock {
                         VStack(spacing: Metric.space(2)) {
                             BWButton(BWText["unlockWithTouchId"], kind: .primary, isBlock: false, action: actions.unlockWithTouchID)
@@ -81,7 +81,7 @@ struct QuickAccessView: View {
                     }
                 }
             case .loggedOut:
-                StatusLockup(illustration: .gooseKey, title: BWText["loggedOut"], description: BWText["loginPageEmailEntryScreenTitle"]) {
+                StatusLockup(illustration: .brandMark, title: BWText["loggedOut"], description: BWText["loginPageEmailEntryScreenTitle"]) {
                     BWButton(BWText["logIn"], kind: .primary, isBlock: false, action: actions.showMainWindow)
                 }
                 .frame(maxHeight: .infinity)

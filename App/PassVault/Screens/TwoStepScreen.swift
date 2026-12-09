@@ -38,7 +38,7 @@ struct TwoStepScreen: View {
     }
 
     var body: some View {
-        AnonLayout(illustration: .gooseKey, title: BWText["verifyYourIdentity"], subtitle: BWText[subtitleKey],
+        AnonLayout(illustration: .brandMark, title: BWText["verifyYourIdentity"], subtitle: BWText[subtitleKey],
                    onHome: cancel) {
             AccountMenuButton(model: model)
         } content: {

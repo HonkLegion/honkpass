@@ -36,7 +36,7 @@ struct LogInScreen: View {
     // MARK: Step 1
 
     private var emailStep: some View {
-        AnonLayout(illustration: .gooseKey, title: BWText["loginPageEmailEntryScreenTitle"]) {
+        AnonLayout(illustration: .brandMark, title: BWText["loginPageEmailEntryScreenTitle"]) {
             accountMenuButton
         } content: {
             VStack(alignment: .leading, spacing: 0) {
@@ -74,7 +74,7 @@ struct LogInScreen: View {
     /// route: the server sends the hint to the address of the account. It answers the same for
     /// an address it does not know.
     private var hintStep: some View {
-        AnonLayout(illustration: .gooseKey, title: BWText["requestPasswordHint"],
+        AnonLayout(illustration: .brandMark, title: BWText["requestPasswordHint"],
                    subtitle: BWText["enterYourAccountEmailAddressAndYourPasswordHintWillBeSentToYou"]) {
             accountMenuButton
         } content: {
@@ -127,7 +127,7 @@ struct LogInScreen: View {
     // MARK: Step 2
 
     private var masterPasswordStep: some View {
-        AnonLayout(illustration: .gooseKey, title: BWText["loginPageMasterPasswordEntryScreenTitle"], subtitle: flow.email) {
+        AnonLayout(illustration: .brandMark, title: BWText["loginPageMasterPasswordEntryScreenTitle"], subtitle: flow.email) {
             accountMenuButton
         } content: {
             VStack(alignment: .leading, spacing: 0) {

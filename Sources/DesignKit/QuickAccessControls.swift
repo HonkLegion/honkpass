@@ -49,8 +49,8 @@ public struct QuickAccessSearchField: View {
     public var body: some View {
         PickerSearchField(text: $text, isFocused: $isFocused, prompt: BWText["honkpassQuickSearch"],
                           height: Metric.quickAccessSearchHeight, iconStyle: .secondary) {
-            Illustration(.gooseKey, isTemplate: true)
-                .foregroundStyle(.primary)
+            Illustration(.brandMark)
+                .foregroundStyle(.theme(.textMain))
                 .frame(width: 24, height: 24)
         }
             .onAppear { isFocused = true }

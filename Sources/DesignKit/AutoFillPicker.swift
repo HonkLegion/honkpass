@@ -62,8 +62,8 @@ public struct AutoFillPicker<Accounts: View>: View {
                     .foregroundStyle(.primary.opacity(0.8))
                     .accessibilityHidden(true)
                 Spacer()
-                Illustration(.gooseKey, isTemplate: true)
-                    .foregroundStyle(.secondary.opacity(0.5))
+                Illustration(.brandMark)
+                    .foregroundStyle(.theme(.textMain).opacity(0.5))
                     .frame(width: 12, height: 12)
             }
             .font(.system(size: 11))

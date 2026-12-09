@@ -191,7 +191,9 @@ public struct StatusLockup<Action: View>: View {
         // "tw-flex tw-flex-col tw-items-center tw-justify-center tw-p-6", inner "tw-gap-6 tw-max-w-[600px]"
         VStack(spacing: Metric.space(6)) {
             // graphic: "[&_bit-svg]:tw-size-20"
-            Illustration(illustration).frame(width: Metric.space(20), height: Metric.space(20))
+            Illustration(illustration)
+                .foregroundStyle(.theme(.fgHeading))
+                .frame(width: Metric.space(20), height: Metric.space(20))
             // texts: "tw-flex tw-flex-col tw-gap-2"
             VStack(spacing: Metric.space(2)) {
                 // h3 "tw-font-medium tw-text-center tw-text-fg-heading" "tw-text-base"

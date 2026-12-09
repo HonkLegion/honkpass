@@ -48,7 +48,7 @@ struct LockScreen: View {
     private var showsPinForm: Bool { option == .pin }
 
     var body: some View {
-        AnonLayout(illustration: .gooseKey, title: BWText["yourVaultIsLockedV2"], subtitle: account.email) {
+        AnonLayout(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], subtitle: account.email) {
             EmptyView()
         } content: {
             if option == .touchID { touchIDForm } else { secretForm }

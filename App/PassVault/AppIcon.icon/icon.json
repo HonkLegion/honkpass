@@ -8,7 +8,7 @@
     {
       "appearance" : "dark",
       "value" : {
-        "automatic-gradient" : "srgb:0.18000,0.19000,0.21000,1.00000"
+        "automatic-gradient" : "srgb:0.03922,0.18039,0.38039,1.00000"
       }
     }
   ],
@@ -16,11 +16,31 @@
     {
       "layers" : [
         {
-          "glass" : false,
-          "image-name" : "GooseKey.png",
-          "name" : "Goose key",
+          "glass" : true,
+          "image-name" : "SealInner.svg",
+          "name" : "Inner line",
+          "opacity" : 1
+        },
+        {
+          "glass" : true,
+          "image-name" : "SealMiddle.svg",
+          "name" : "Middle line",
+          "opacity" : 0.82,
           "position" : {
-            "scale" : 0.9,
+            "scale" : 1.1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : true,
+          "image-name" : "SealOuter.svg",
+          "name" : "Outer line",
+          "opacity" : 0.64,
+          "position" : {
+            "scale" : 1.2,
             "translation-in-points" : [
               0,
               0

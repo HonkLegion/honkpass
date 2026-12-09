@@ -17,7 +17,7 @@ struct LoginProgressScreen: View {
 
     var body: some View {
         VStack(spacing: Metric.space(5)) {
-            Illustration(.gooseKey)
+            Illustration(.brandMark)
                 .frame(width: Metric.space(24), height: Metric.space(24))
             Text(label)
                 .textStyle(.h3)

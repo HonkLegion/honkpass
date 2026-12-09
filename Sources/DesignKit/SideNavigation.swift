@@ -315,16 +315,15 @@ public struct SideNavigation<Items: View, Footer: View>: View {
         .background(.theme(.navBgPrimary))
     }
 
-    /// Compact home link approved in PLAN.md. The collapsed rail keeps only the goose key.
+    /// Compact home link approved in PLAN.md. The collapsed rail keeps only the brand mark.
     private var logo: some View {
         Button(action: onHome) {
-            HStack(spacing: Metric.space(3)) {
-                Illustration(.gooseKey, isTemplate: true)
-                    .frame(width: Metric.space(8), height: Metric.space(8))
-                if !isCollapsed {
-                    Text(BWText.settings.productName)
-                        .font(BWFont.inter(26, weight: 700))
-                        .lineLimit(1)
+            Group {
+                if isCollapsed {
+                    Illustration(.brandMark)
+                        .frame(width: Metric.space(8), height: Metric.space(8))
+                } else {
+                    Wordmark(colour: .navFgPrimary, includesMark: true)
                 }
             }
             .foregroundStyle(.theme(.navFgPrimary))

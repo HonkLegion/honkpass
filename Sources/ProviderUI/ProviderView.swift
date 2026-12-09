@@ -106,12 +106,12 @@ public struct ProviderView: View {
             // The reference draws nothing until its list is there.
             Color.clear
         case .unavailable:
-            StatusLockup(illustration: .gooseKey, title: BWText["honkpassAutoFillUnavailable"],
+            StatusLockup(illustration: .brandMark, title: BWText["honkpassAutoFillUnavailable"],
                          description: BWText["honkpassAutoFillUnavailableDescription"]) {
                 BWButton(BWText["honkpassOpenMainWindow"], kind: .primary, isBlock: false, action: model.openApp)
             }
         case .loggedOut:
-            StatusLockup(illustration: .gooseKey, title: BWText["loggedOut"],
+            StatusLockup(illustration: .brandMark, title: BWText["loggedOut"],
                          description: model.problem == .tooManyWrongPins ? BWText["tooManyInvalidPinEntryAttemptsLoggingOut"]
                              : BWText["loginPageEmailEntryScreenTitle"]) {
                 BWButton(BWText["logIn"], kind: .primary, isBlock: false, action: model.openApp)
@@ -120,7 +120,7 @@ public struct ProviderView: View {
             pinForm(account: account, withTouchID: withTouchID)
         case .locked(let account, withPin: false, withTouchID: true):
             // Touch ID opens the vault from here; the other ways are in the app.
-            StatusLockup(illustration: .gooseKey, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
+            StatusLockup(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
                 VStack(spacing: Metric.space(2)) {
                     touchIDButton(kind: .primary, isBlock: false)
                     BWButton(BWText["unlock"], isBlock: false, action: model.openApp)
@@ -128,7 +128,7 @@ public struct ProviderView: View {
             }
         case .locked(let account, withPin: false, withTouchID: false):
             // Without a PIN the app unlocks: the button brings it to the front.
-            StatusLockup(illustration: .gooseKey, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
+            StatusLockup(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], description: touchIDProblem ?? account ?? "") {
                 BWButton(BWText["unlock"], kind: .primary, isBlock: false, action: model.openApp)
             }
         case .list:
@@ -178,7 +178,7 @@ public struct ProviderView: View {
     /// so and has the one button that saves the passkey as a new login.
     @ViewBuilder private var targetList: some View {
         if model.targets.isEmpty {
-            StatusLockup(illustration: .gooseKey, title: BWText["noMatchingLoginsForSite"], description: registrationContext) {
+            StatusLockup(illustration: .brandMark, title: BWText["noMatchingLoginsForSite"], description: registrationContext) {
                 BWButton(BWText["savePasskeyNewLogin"], kind: .primary, isBlock: false) { model.save(into: nil) }
             }
         } else {

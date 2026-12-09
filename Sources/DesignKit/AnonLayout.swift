@@ -131,13 +131,28 @@ public struct AnonLayout<HeaderActions: View, Content: View, Secondary: View, Fo
 /// The HonkPass text wordmark in authentication headers.
 struct Wordmark: View {
     var colour = ThemeColor.marketingLogo
-    var width: CGFloat = 200
+    var includesMark = false
 
     var body: some View {
-        Text(BWText.settings.productName)
-            .font(BWFont.inter(26 * width / 200, weight: 700))
-            .foregroundStyle(.theme(colour))
-            .frame(height: width * 45 / 290, alignment: .center)
-            .accessibilityAddTraits(.isHeader)
+        Group {
+            if BWText.settings.productName == "HonkPass" {
+                Illustration(includesMark ? .brandLockup : .brandWordmark)
+            } else {
+                HStack(spacing: Metric.space(3)) {
+                    if includesMark {
+                        Illustration(.brandMark)
+                            .frame(width: Metric.space(8), height: Metric.space(8))
+                    }
+                    Text(BWText.settings.productName)
+                        .font(BWFont.inter(26, weight: 700))
+                        .lineLimit(1)
+                }
+            }
+        }
+        .foregroundStyle(.theme(colour))
+        .frame(height: includesMark ? Metric.space(8) : 31)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(BWText.settings.productName)
+        .accessibilityAddTraits(.isHeader)
     }
 }
