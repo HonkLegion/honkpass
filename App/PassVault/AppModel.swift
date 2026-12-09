@@ -255,8 +255,8 @@ final class AppModel {
         try await engine.clearGeneratorHistory()
     }
 
-    func newSSHKey() async throws -> SSHKeyContent {
-        try await engine.newSSHKey()
+    func newSSHKey(algorithm: SSHKeyAlgorithm = .ed25519) async throws -> SSHKeyContent {
+        try await engine.newSSHKey(algorithm: algorithm)
     }
 
     func importSSHKeyFromClipboard(password: String?) async throws -> SSHKeyContent {

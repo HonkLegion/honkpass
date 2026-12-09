@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Belépési adatok kitöltése" },
+  "hpOtherVaultAccounts": { "m": "További fiókok a széfben" },
+  "hpChooseAccount": { "m": "Fiók kiválasztása" },
   "hpWebsiteMatchSummary": { "m": "A HonkPass automatikus kitöltést ajánl, ha a cím megfelel ennek a szabálynak." },
   "hpVaultSyncInterval": { "m": "Háttérbeli szinkronizálás időköze" },
   "hpGravatarHint": { "m": "A HonkPass elküldi az e-mail-címed SHA-256 kivonatát a Gravatarnak a profilképed lekéréséhez." },

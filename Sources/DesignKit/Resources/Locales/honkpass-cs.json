@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Vyplnit přihlášení" },
+  "hpOtherVaultAccounts": { "m": "Další účty v trezoru" },
+  "hpChooseAccount": { "m": "Vybrat účet" },
   "hpWebsiteMatchSummary": { "m": "HonkPass nabídne vyplnění, když adresa odpovídá tomuto pravidlu." },
   "hpVaultSyncInterval": { "m": "Interval synchronizace na pozadí" },
   "hpGravatarHint": { "m": "HonkPass pošle službě Gravatar otisk (SHA-256) vaší e-mailové adresy a podle něj načte profilový obrázek." },

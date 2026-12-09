@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Izpolni podatke za prijavo" },
+  "hpOtherVaultAccounts": { "m": "Drugi računi v trezorju" },
+  "hpChooseAccount": { "m": "Izberi račun" },
   "hpWebsiteMatchSummary": { "m": "HonkPass ponudi samodejno izpolnjevanje, ko naslov ustreza temu pravilu." },
   "hpVaultSyncInterval": { "m": "Interval sinhronizacije v ozadju" },
   "hpGravatarHint": { "m": "HonkPass pošlje storitvi Gravatar zgoščeno vrednost SHA-256 vašega e-poštnega naslova, da poišče vašo profilno sliko." },

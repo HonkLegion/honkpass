@@ -125,6 +125,7 @@ public final class ProviderModel {
     }
     /// The login the keyboard is on. nil is the first one that can be filled.
     public var selectedID: String?
+    public private(set) var showsOtherAccounts = false
 
     public let request: Request
     private let asking: any AutoFillAsking
@@ -450,7 +451,8 @@ public final class ProviderModel {
     }
 
     public func choose(_ login: AutoFillLogin) {
-        guard !isBusy, !isFinished, screen == .list, !login.asksForMasterPassword else { return }
+        guard !isBusy, !isFinished, screen == .list, !login.asksForMasterPassword,
+              reachable.contains(where: { $0.itemID == login.itemID }) else { return }
         isBusy = true
         userActions += 1
         Task {
@@ -492,13 +494,38 @@ public final class ProviderModel {
 
     // MARK: The list
 
+    /// Only name a site when every service in this request identifies the same host.
+    public var loginHost: String? {
+        guard case .chooseLogin(let services) = request, let first = services.first,
+              let host = WebAddress.host(of: first),
+              services.dropFirst().allSatisfy({ WebAddress.host(of: $0) == host }) else { return nil }
+        return host
+    }
+
+    public var offersOtherAccounts: Bool {
+        guard case .chooseLogin(let services) = request else { return false }
+        return !services.isEmpty && !others.isEmpty && !isSearching
+    }
+
+    public func toggleOtherAccounts() {
+        guard screen == .list, offersOtherAccounts else { return }
+        showsOtherAccounts.toggle()
+        if !showsOtherAccounts, let selectedID, others.contains(where: { $0.itemID == selectedID }) {
+            self.selectedID = nil
+        }
+    }
+
     /// The logins of the websites the system named and the other logins; or, while the user
     /// searches, the logins whose name or user name contains what was typed.
     public var sections: [Section] {
         let typed = search.trimmingCharacters(in: .whitespaces)
         guard !typed.isEmpty else {
-            return [Section(kind: .suggestions, logins: suggestions), Section(kind: .allItems, logins: others)]
-                .filter { !$0.logins.isEmpty }
+            var visible: [Section] = []
+            if !suggestions.isEmpty { visible.append(Section(kind: .suggestions, logins: suggestions)) }
+            if !others.isEmpty, !offersOtherAccounts || showsOtherAccounts {
+                visible.append(Section(kind: .allItems, logins: others))
+            }
+            return visible
         }
         let found = (suggestions + others).filter { login in
             [login.name, login.username].contains { $0.range(of: typed, options: [.caseInsensitive, .diacriticInsensitive]) != nil }

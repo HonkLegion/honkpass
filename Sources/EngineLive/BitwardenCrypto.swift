@@ -64,9 +64,13 @@ public struct BitwardenCrypto: CryptoPort {
         }
     }
 
-    public func newSSHKey() async throws -> SSHKeyContent {
+    public func newSSHKey(algorithm: SSHKeyAlgorithm) async throws -> SSHKeyContent {
         do {
-            let key = try SDK.makeClient().ssh().generateSshKey(keyAlgorithm: .ed25519)
+            let sdkAlgorithm: KeyAlgorithm = switch algorithm {
+            case .ed25519: .ed25519
+            case .mlDSA44Ed25519: .mldsa44Ed25519
+            }
+            let key = try SDK.makeClient().ssh().generateSshKey(keyAlgorithm: sdkAlgorithm)
             return SSHKeyContent(privateKey: key.privateKey, publicKey: key.publicKey, fingerprint: key.fingerprint)
         } catch {
             throw EngineError.unexpected("The SDK could not generate an SSH key.")

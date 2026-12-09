@@ -96,7 +96,7 @@ def build_notices(destination):
         if Path(p["manifest_path"]).is_relative_to(SDK):
             component["selected_license"] = "GPL-3.0-only"
             component["note"] = ("HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. "
-                                 "The patch adds macOS vault bindings and disables SDK HTTP redirects. "
+                                 "The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. "
                                  "The source archive includes the original SDK and the exact patch.")
         if p["name"] == "pretty-lint":
             component["note"] = ("Upstream declares MIT and author tamasfe in Cargo.toml, but supplies no license file or copyright notice. "

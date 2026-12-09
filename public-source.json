@@ -1,5 +1,5 @@
 {
-  "build": "23",
+  "build": "24",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -19,7 +19,7 @@
     },
     "App/PassVault/AppDelegate.swift": {
       "executable": false,
-      "sha256": "d81a029c667737a3524ab9a92f887cf09903df49dc4677d9ce8948254f774630"
+      "sha256": "4789d031ea7d623eebb40bc1d0bc100df55d5aed65324095ef66e78975396d4d"
     },
     "App/PassVault/AppIcon.icon/Assets/GooseKey.png": {
       "executable": false,
@@ -31,7 +31,7 @@
     },
     "App/PassVault/AppModel.swift": {
       "executable": false,
-      "sha256": "a379c024208f158d51d1b5611bdc6831d1ac312d154d6f757368758a6a8fd162"
+      "sha256": "5f11632aa22d57a629ade6a81904b49e98cc3f1d809846f1273ed42ece86ec5a"
     },
     "App/PassVault/AppPreferences.swift": {
       "executable": false,
@@ -59,11 +59,11 @@
     },
     "App/PassVault/ItemActions.swift": {
       "executable": false,
-      "sha256": "0922c6d78f952e95a12cb2a74827dfa03be1ab2a06753dfc674f49c7fdc51b29"
+      "sha256": "b45be43550e7512376ce1e9ddf43af74bb85c3b1dbed37937526a6c91596d269"
     },
     "App/PassVault/ItemForm.swift": {
       "executable": false,
-      "sha256": "de2216443f6316489faaea9f65582dfffb06ea4c37effeeda1e6cfaa692a7201"
+      "sha256": "32ef67caa8c717b94c759d12b184e5f1ada2ba2f461da2b4131abf6c81ecd865"
     },
     "App/PassVault/LaunchOptions.swift": {
       "executable": false,
@@ -75,15 +75,15 @@
     },
     "App/PassVault/Legal/index-cs.html": {
       "executable": false,
-      "sha256": "7880c83d4b1a6db2e602b549f7f7b0678e993aca2f5a44b7db8f2076cd532b88"
+      "sha256": "eadcc206e77cae837ac8e472897a2c797fc9469503297dd1870196fb17e92f65"
     },
     "App/PassVault/Legal/index-en.html": {
       "executable": false,
-      "sha256": "14a68b19ad6c6b1440e6330b8cb78eae65c4cc3ab8e0eca33d8512de9b5564a4"
+      "sha256": "52a51b1ace0e4a8ccc6838396180dae052f8ce9f5bb68da55b775095b2771c8f"
     },
     "App/PassVault/Legal/inventory.json": {
       "executable": false,
-      "sha256": "3c1b3a0423a66c36911789f29e94058c44f537c258f2e5e8da6fc6baf88b4760"
+      "sha256": "09e745c6b3bad5b0d1b141aa96ca877b1d1de2ac4df34f6926445fd8b451a5f3"
     },
     "App/PassVault/Legal/texts/003736bc98408b53511b9cc8ff5d1af3bf0a8f17d53841cc39d8ab1b96a195b0.txt": {
       "executable": false,
@@ -373,10 +373,6 @@
       "executable": false,
       "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
     },
-    "App/PassVault/Legal/texts/403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4.txt": {
-      "executable": false,
-      "sha256": "403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4"
-    },
     "App/PassVault/Legal/texts/4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b.txt": {
       "executable": false,
       "sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b"
@@ -560,6 +556,10 @@
     "App/PassVault/Legal/texts/6bfc9e0412997fc00de5379aa3b2e919449d2adee1aee3b0cb9ee0a5fd367956.txt": {
       "executable": false,
       "sha256": "6bfc9e0412997fc00de5379aa3b2e919449d2adee1aee3b0cb9ee0a5fd367956"
+    },
+    "App/PassVault/Legal/texts/6c6f77d56753333c48cbbb59da063f43d18a4baed75a2a931974d2b5bcfc83be.txt": {
+      "executable": false,
+      "sha256": "6c6f77d56753333c48cbbb59da063f43d18a4baed75a2a931974d2b5bcfc83be"
     },
     "App/PassVault/Legal/texts/6d6da4c40195ecbd22595195acd91e1b50bf61bfe0275fa57f8c4d0290f72674.txt": {
       "executable": false,
@@ -792,6 +792,10 @@
     "App/PassVault/Legal/texts/9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d.txt": {
       "executable": false,
       "sha256": "9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d"
+    },
+    "App/PassVault/Legal/texts/9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077.txt": {
+      "executable": false,
+      "sha256": "9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077"
     },
     "App/PassVault/Legal/texts/9aa4f92bfcde293ebeca9e2379fa18d1d61f000977da144c7b74c2986c9b6466.txt": {
       "executable": false,
@@ -1171,7 +1175,7 @@
     },
     "App/PassVault/QuickAccess.swift": {
       "executable": false,
-      "sha256": "dd03560104f6ff7971b37d05822e3a30e79f5f6d5f5b77ba2141b581d8d38b50"
+      "sha256": "27a6a6062e5270d41c38f85f8013331823ab93e50114af04234eebca316fc6c6"
     },
     "App/PassVault/RootView.swift": {
       "executable": false,
@@ -1187,7 +1191,7 @@
     },
     "App/PassVault/Scenes.swift": {
       "executable": false,
-      "sha256": "79c6a0eec92e0b410652e8ddfe3b0d785497bf8b519fe7e0d6c5c6097add08a7"
+      "sha256": "9fcd37933d671ef4e68d27e01a50808c4535740b10074d1f4cd94711c574991e"
     },
     "App/PassVault/Screens/AssignCollectionsDialog.swift": {
       "executable": false,
@@ -1219,7 +1223,7 @@
     },
     "App/PassVault/Screens/ItemFormPanel.swift": {
       "executable": false,
-      "sha256": "fe18c05e2b5a669c7c2dc0f8e3a2e00e8ba2a561a31fd9841d93a37278f0e3c2"
+      "sha256": "79f7c7a10b5eb14786dfbd58321993727ea8d55f17fc96303128994cde4df0ac"
     },
     "App/PassVault/Screens/ItemPanel.swift": {
       "executable": false,
@@ -1303,7 +1307,7 @@
     },
     "App/PassVault/SmokeTest.swift": {
       "executable": false,
-      "sha256": "ea33458388f15dc8a387b2433028883c1d3f56250d7322779e6a88672867e2ab"
+      "sha256": "8c229f72797ae582fefc41271b57c91ad13170415d5573f9d047f214bf99ff8d"
     },
     "App/PassVault/StartGuard.swift": {
       "executable": false,
@@ -1311,7 +1315,7 @@
     },
     "App/PassVault/StatusItemController.swift": {
       "executable": false,
-      "sha256": "a3ab97604c647045c25498a9c749aac3a5ab8a5f8d29c12d526869c41e880b57"
+      "sha256": "23ad90bbd9b6a3993372d3e244ac76b327d74fd6e20dc2282830efcacb492f94"
     },
     "App/PassVault/Toasts.swift": {
       "executable": false,
@@ -1347,7 +1351,7 @@
     },
     "App/Provider/CredentialProviderViewController.swift": {
       "executable": false,
-      "sha256": "4cbd5151d7a1bd3afb431008b9da274eb0c35f44349dd5daf369c05b93b21072"
+      "sha256": "0108c3a95b6479e80772e33bd1b17acaa9e4117084c5b7e68dd23d0cc16d7fe9"
     },
     "App/Provider/Info.plist": {
       "executable": false,
@@ -1399,7 +1403,7 @@
     },
     "README.md": {
       "executable": false,
-      "sha256": "4bc9c37ec9d928f144d5dd1939617b996f59c81b3a28bb02f2577680f626b7d4"
+      "sha256": "a722d8d3a563dc8a5d579362ad49805b007b234328dd7d2835f1cd80291ac5d4"
     },
     "Sources/AutoFillBridge/AutoFillClient.swift": {
       "executable": false,
@@ -1428,6 +1432,10 @@
     "Sources/DesignKit/AnonLayout.swift": {
       "executable": false,
       "sha256": "0e0adae88b09da83df03bbfaa8afb77c2b1d283ff067ffc36bc8e562416ce34b"
+    },
+    "Sources/DesignKit/AutoFillPicker.swift": {
+      "executable": false,
+      "sha256": "e4f3087b79cf63758eb7b24227d4cede65dd4db122d214333fb26ecd944bb362"
     },
     "Sources/DesignKit/BWDate.swift": {
       "executable": false,
@@ -1487,11 +1495,11 @@
     },
     "Sources/DesignKit/Illustration.swift": {
       "executable": false,
-      "sha256": "3cd175fcc058414656795e57dd3c76587d8460927f5522c09c6c83f98e518623"
+      "sha256": "45cb1e98f7855139ae1966481adba9c5c751f0bb33d5a96703ef6e7367d3753d"
     },
     "Sources/DesignKit/Item.swift": {
       "executable": false,
-      "sha256": "957826460906c980c18eb6642cc08e9bf09d43ce4fc220b41794edb9de1b5d61"
+      "sha256": "aa4ea92810bc595fa3ba4cd540958bb44c00e52b155b51043c63314891e1e88f"
     },
     "Sources/DesignKit/KeyShortcut.swift": {
       "executable": false,
@@ -1511,7 +1519,7 @@
     },
     "Sources/DesignKit/Metrics.swift": {
       "executable": false,
-      "sha256": "b50d6cd4a62c82e917b0ef7ebcb9270b182350ebcee2a0eb398b26edd28287a3"
+      "sha256": "04c10bfa76a9dfe0ff862e7fe97b0ad76e7a45fa7ce1fec39dafc04de9e8376d"
     },
     "Sources/DesignKit/Popover.swift": {
       "executable": false,
@@ -1523,7 +1531,7 @@
     },
     "Sources/DesignKit/QuickAccessControls.swift": {
       "executable": false,
-      "sha256": "c71fc417f77382b1815791c7ae2cf740093b32818291f90f0530d8ad60af02c3"
+      "sha256": "6cdb1a2c913a779f3523329b5ee1450fdcf3666c23bbe4013c2e505916e6776f"
     },
     "Sources/DesignKit/Radio.swift": {
       "executable": false,
@@ -1763,143 +1771,143 @@
     },
     "Sources/DesignKit/Resources/Locales/honkpass-az.json": {
       "executable": false,
-      "sha256": "d52027d0dfa2167ac8eb2a1c180d429937c30f4c00c9fb50389a454490287085"
+      "sha256": "5a00fc7ee466ec5f0cbc882905df4fd25a862dcd73980e7750a69917b28f3fdd"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-bg.json": {
       "executable": false,
-      "sha256": "d7eb46e9b2911340fcd95c11edf973d32d707972bb91a01861c6e3d06750be01"
+      "sha256": "cab74efaf0f3ca85955eec60e86569b1302a689a31e5d6b10e78aa52c84da9a3"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-bs.json": {
       "executable": false,
-      "sha256": "817e1cb0b1cd1db05fc2d92c8bf675c8b050c7ccc232566f2104a5836c67dbc3"
+      "sha256": "2e3579f4cf275be8e2c98a148033d3c7cbc74575d67703585e32dcd05bd1ad7d"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-ca.json": {
       "executable": false,
-      "sha256": "4441d4521c97abb7df77b8d814c3003d64cb1e05915adae49ed774742c880a48"
+      "sha256": "446e0003824ccc88a20f379197290f9baca04bd7a30c2618e8fb093a36dde8d1"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-cs.json": {
       "executable": false,
-      "sha256": "07b2d3cd5d7c57e7402d0255668168cfab746ee5cefecc3cc18c302d0654e3e9"
+      "sha256": "5137700fc83885ea25f7291978bcfda2a0ff9a9ea163017194ff70ff87392543"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-cy.json": {
       "executable": false,
-      "sha256": "60f5838f042ff54befe158d4a9f6cefea41554541c9d5ff5bda8aab15bda27e2"
+      "sha256": "6ada90cd80996f983ea57f92eee59903dd7f6d0313a7861e547db6e960e98458"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-da.json": {
       "executable": false,
-      "sha256": "7c08f9831c4be81ab1dfadbeb714c305e3c7d196434ad3acbef8ab5374f9f7e1"
+      "sha256": "cfbd304e0ebc36ec507875f1c32f84c4df271792486e39050bceb6a8639fa426"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-de.json": {
       "executable": false,
-      "sha256": "7ff14e663b6ba1b5a2cd4359e1b35f4997b18a2aa6a84ba438e2bdbc23c993a0"
+      "sha256": "e885bdd216372c87d09f3ad9f390bdc295d26cda75bc3d52ad0c6ae94d913ca0"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-el.json": {
       "executable": false,
-      "sha256": "749ef352603bafbdfb7b2360e070ad77baa0f5e62b167e0baf7fad2dc66245c1"
+      "sha256": "7d87f899142e12d80d98afee2ec6c653d60f21b5e5ee76ded6a3a52068defba5"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-en-GB.json": {
       "executable": false,
-      "sha256": "b033bedc07bb229a326761ec34788f776c5ae4bd2a01c121d82751c8d2adc5a3"
+      "sha256": "5c2de370e1a653ccba4ab943b1cbbbf24e22f470718f8add248a2aa7da231baf"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-en.json": {
       "executable": false,
-      "sha256": "2455b9c3d45d076b5c050a15fc692bceb0f4fc69c3cc61751fe4d59da44643c9"
+      "sha256": "dbd5e2c4d111fa18dc2d438a54704daf68164d2f4b8f7c8a472aed85613c6ee0"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-es.json": {
       "executable": false,
-      "sha256": "550092ff5883ba9bee01c9c1f49eebbf405a9cc394374400a6a2eed1973ba290"
+      "sha256": "60f35d68e0ff37aeb54992a9862211fe1ccafdc0ee53198a788425ca280656ec"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-et.json": {
       "executable": false,
-      "sha256": "c10c65a5ecdcd49d40fcc6439417c249c3fd0374b63e9deefee0d539d3e28419"
+      "sha256": "767614b14c76b0528c13d47cf03d36b294538b486a08f285eac504c544ce82d1"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-eu.json": {
       "executable": false,
-      "sha256": "42dc8b372acbf2da3fa7f8c13559779fcff428c1b7fb1f7ef2cacd4d175f734f"
+      "sha256": "d9c07ba6219a25d0a74784ae60f9dd5816216b49b6cc66d16c419e8add7d76b3"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-fi.json": {
       "executable": false,
-      "sha256": "90fc8ac3ebaa48fc692af84f048ee23ac4989dae1a49c0b228e9f489bbadbef8"
+      "sha256": "03be1a56050176a92b8d68584667c61f9f52abd20548872a26b444ae142edc31"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-fr.json": {
       "executable": false,
-      "sha256": "9366942b361ae185ea63fcbb00d42a5bac2ab331ea57aace79586d70119faba1"
+      "sha256": "c3a9b9c1638571119ac6bc9f5544d29924d799bfa71fcb462afdc781bb8c097e"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-gl.json": {
       "executable": false,
-      "sha256": "8a8350f9d1e97a9bbf19b4d0d379b7eac86bd2efeacdc1edcb7d554d31448a38"
+      "sha256": "fab1488813ee457482c4e7f0288e04c00c6de97117cf5b5c74909633f15fd7a5"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-hr.json": {
       "executable": false,
-      "sha256": "cfc031b2d7672645a91c85071078a8f5dec9fefed8009756e752ecd639e19202"
+      "sha256": "11247004e182302e70743ab55cac3db24d2187b11d8ab998ddad3155cac729f6"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-hu.json": {
       "executable": false,
-      "sha256": "0f68ab236766b6678426aa3ba2738a848882550bd2b0364aee58c284727ebd88"
+      "sha256": "0778c4da7ab804cbe10d28840bb0ae49bf5906e0351fbe6fe00799620673734a"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-it.json": {
       "executable": false,
-      "sha256": "960421d46815d1f716247a0889f322db89cd973820de8107e658dbd0a08f6908"
+      "sha256": "4509228aac6cca36abb98ce679a50136ddbffb60f089daab865cce497d0c7b23"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-ka.json": {
       "executable": false,
-      "sha256": "8e6cd92e2ff1f2f0b5d3a9edfef6a9e1a0dedf51759a1e42935eb10467e08a9e"
+      "sha256": "14af50fb51dd93f2c3c479effb1dd93d9ce17f9b0ca2af88d9db690087aabeab"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-lt.json": {
       "executable": false,
-      "sha256": "0a8152582b89def154a3613724827497ffbd0b9dafc3cb5da92031e1c87d42a8"
+      "sha256": "8c5cf673491fb947e3d88d22a91e46ac4672d5a9746c59449ff13138c6e29d8f"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-lv.json": {
       "executable": false,
-      "sha256": "7fb93f117c671537337172d3bf90638077aa876a72a7f1e19ca180590de0570e"
+      "sha256": "a90f18f5234132281e77c92fbb3eafec3acb8b52b394267123a09efb967a67bb"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-nb.json": {
       "executable": false,
-      "sha256": "f6219d36d84c44c38dea6eb4bdef7fb7b9df10021ceb835b5ced94cb44d5ff92"
+      "sha256": "bbd4b898e1cd62837b4e968ba2843f2be432c231070a5ad226a414af5a925437"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-nl.json": {
       "executable": false,
-      "sha256": "e9ad3003012aa1b13d9bad5655cc1e1ecf35946e299b35ef4d581ea05c227e11"
+      "sha256": "b469884e9922079d00fb7c3dc09b1562800319e5dda01530cc9a7bac9fded1c1"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-nn.json": {
       "executable": false,
-      "sha256": "bd3cce5c79f96b57f7338abb3ee1f70181af4285e66d0767f6115780b9805bf6"
+      "sha256": "f9a9da45e37a40dbbca65b8dc669b8d63c98b97b73c49845911135ea4d45c353"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-pl.json": {
       "executable": false,
-      "sha256": "d36f52de0555273a2201983c0c162f01c84b1c0840ddf01a1b58b87e1dcb6c4d"
+      "sha256": "8c421808158700d08db5f2010d222ce8afe877e74dfffa08aa28b16843d848ab"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-pt-PT.json": {
       "executable": false,
-      "sha256": "e3cd1a37ef48496de846a96c2f598eb17fb2e5195667a037a450b4b5260c66b9"
+      "sha256": "29bc581a79fb6c24683af3aa6f86d7295b1c541cf43f274cef9038d101bd0bec"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-ro.json": {
       "executable": false,
-      "sha256": "8c1d5acf64862dbe4c91ff0ad90662b0faf714a0f2d55086aee2f375899f8e06"
+      "sha256": "d23f9fed18648d566b698d726e3472a963c809a9dc135f79f19651210d5c62b5"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-sk.json": {
       "executable": false,
-      "sha256": "a81c710d27470ef06a6039c5090ee4a6a51bc6f20733d495c07a294bdb7fb01d"
+      "sha256": "47b0cd5419184375bf3fe39ba292e0ba2ec81ac60735795a40ea77e27d781f89"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-sl.json": {
       "executable": false,
-      "sha256": "1d3b60b7bff8fdfa2abbf86abb83c28c517b8971c3ba53650dff6b4561830683"
+      "sha256": "330efe7adcc319c8c4441b1abb0258a830dfc99765d2a02df9b607413fc8689a"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-sr.json": {
       "executable": false,
-      "sha256": "bb808e5f6fa4469fe796c9f59ba8886d18e79c552f7aad62d7c3c4d25de153cb"
+      "sha256": "d5473bb09c4085540ba1b0921e3747d2949344a35cc8a5b31276358f5c7b990d"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-sv.json": {
       "executable": false,
-      "sha256": "e93f72d7598688b78e56a315f5deaa62c6e906a24bb818751d3e06f0a886e458"
+      "sha256": "cc1a8b522874ffe77c7ed9fa86f8d77ebd6fa564334b1ec376b3cbd39abaf886"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-tr.json": {
       "executable": false,
-      "sha256": "b253d132cee41eb19f711971a62c9cb86433c1ba453deedf635f4f9d2dabbb99"
+      "sha256": "e71978b9c9bf41e7244b9eb75c1467435735d48df9199f639bcaadf96da4d484"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-uk.json": {
       "executable": false,
-      "sha256": "7d3e29461fe3a093f3175ef44a11fa7f57d7b9c195447a5abafe8674de368edc"
+      "sha256": "7ec83e103c0b244887023cb159b9b548d72d5fdb440db6506eba2264f548a281"
     },
     "Sources/DesignKit/Resources/Locales/hr.json": {
       "executable": false,
@@ -2035,7 +2043,7 @@
     },
     "Sources/Engine/Engine.swift": {
       "executable": false,
-      "sha256": "72b88f69dfd29ba7bec966793378537f4bd8855c3822e5a4e4fe774f338a617f"
+      "sha256": "a2f341400d9d43fb5fc9be68b10253462476b065fe4261d84c6d59a00e5745ba"
     },
     "Sources/Engine/EngineSettings.swift": {
       "executable": false,
@@ -2059,7 +2067,7 @@
     },
     "Sources/Engine/Ports.swift": {
       "executable": false,
-      "sha256": "caf6455f0585cdbfe8b09a37aba1268bfafd1e5004cd3b6fe2540632c271718f"
+      "sha256": "9aba58dfe0e79acd8bda92da915564bfdb7d1282e38da4d2c527b5cfa4a0b95f"
     },
     "Sources/Engine/SSHAgent.swift": {
       "executable": false,
@@ -2075,7 +2083,7 @@
     },
     "Sources/EngineFakes/FakeBackend.swift": {
       "executable": false,
-      "sha256": "f20c01e028acd3c8c60083297e02b5f4e122ffe54fec77c2bd4835e2fc9e6eae"
+      "sha256": "da92dec54d365726c190980ab8f0313e2b96c1592622ebba8e1847acef19e25b"
     },
     "Sources/EngineFakes/FakeServerRouter.swift": {
       "executable": false,
@@ -2091,7 +2099,7 @@
     },
     "Sources/EngineLive/BitwardenCrypto.swift": {
       "executable": false,
-      "sha256": "adbae766ff5ae6b233ffbe8c4822fa0fcc31440f17782318c008c9bdf3617365"
+      "sha256": "40726832dc090578c7cedafbedf7a3d549b4734600573da04576ba46ca36d061"
     },
     "Sources/EngineLive/BrowserInputText.swift": {
       "executable": false,
@@ -2155,11 +2163,11 @@
     },
     "Sources/EngineLive/SSHAgentWire.swift": {
       "executable": false,
-      "sha256": "9b3d87d16bb0d89b94a81fb461c4b10ee9af41d30ddc5c42b435490a3f29574b"
+      "sha256": "13a02dc33e3db6e554fe2c51b0f2004b2e76798b5c0e45e218bdbbc5db446b90"
     },
     "Sources/EngineLive/SSHKeys.swift": {
       "executable": false,
-      "sha256": "3e2d626568606c962ed6a37be5e3d9c53a99e80bf9e7b8d4326f25e1a7854437"
+      "sha256": "1699f84b26fe1c2936d6b0fb0fc19bf18151d3c14f3999a5181f838631ab30b6"
     },
     "Sources/EngineLive/Sends.swift": {
       "executable": false,
@@ -2187,11 +2195,11 @@
     },
     "Sources/ProviderUI/ProviderModel.swift": {
       "executable": false,
-      "sha256": "91c6c5cdc9116acc4a49ecd4aecfaede9275f4986a7ba1d3a1a69f24bcfe6a23"
+      "sha256": "7db61acec5bbb68c92763ed2e4bc1e3f9adb6b5e9f8ff6474fb95541855c96bf"
     },
     "Sources/ProviderUI/ProviderView.swift": {
       "executable": false,
-      "sha256": "15fa37342f6de74d76b47b60f517ab7627a9bb3bea3eb71acd4b56b5be200234"
+      "sha256": "013fb6278add4c0401164fba3c6e4b0c59cbd349f834406c25fb53721489d1be"
     },
     "Sources/SeedTool/main.swift": {
       "executable": false,
@@ -2259,7 +2267,7 @@
     },
     "Sources/VaultModel/VaultItem.swift": {
       "executable": false,
-      "sha256": "c83b8a28b1a3efe2d25d4e71d75eeff13385c133de2ed540f6249f6f9aaf7e55"
+      "sha256": "c568e580e381335f937b10977078febe302c36c514adbdf4c91f0470a576039a"
     },
     "Sources/VaultModel/WebsiteMatching.swift": {
       "executable": false,
@@ -2272,6 +2280,10 @@
     "Tests/AutoFillBridgeTests/AutoFillServiceLifecycleTests.swift": {
       "executable": false,
       "sha256": "0136943ce95003445b68691d89924206c4c11398447205ccc6b810683b21c182"
+    },
+    "Tests/DesignKitTests/AutoFillContrastTests.swift": {
+      "executable": false,
+      "sha256": "7a70e043f502167bb12f238191f936dbf4e5f6cc3c0b15c23e6252a9a42ac679"
     },
     "Tests/DesignKitTests/DateTests.swift": {
       "executable": false,
@@ -2319,7 +2331,7 @@
     },
     "Tests/EngineLiveTests/GeneratorTests.swift": {
       "executable": false,
-      "sha256": "40180c623a9e9c24cbef0f0d46e0766af141c037ee2b9fe80eafe8f4859b4a1f"
+      "sha256": "99f06f91119373ee2638d43a5647a0b92f918687e69e805053c76cd8b1f36659"
     },
     "Tests/EngineLiveTests/GravatarTests.swift": {
       "executable": false,
@@ -2331,7 +2343,7 @@
     },
     "Tests/EngineLiveTests/LocalServerTests.swift": {
       "executable": false,
-      "sha256": "36c182156b6434bf848783eb0f3df3dd32750efbdfc286dde940f67e8a413d3b"
+      "sha256": "9cb056111e7fe49f78c5ee0b9cfb79b9fc65cd447f198f45e6574362d7f161b9"
     },
     "Tests/EngineLiveTests/OrganizationServerTests.swift": {
       "executable": false,
@@ -2343,7 +2355,7 @@
     },
     "Tests/EngineLiveTests/SSHAgentTests.swift": {
       "executable": false,
-      "sha256": "1433dde63f28ff9451c2a87c04afdf0535bf7ae829d9cb3439a56294d22f31d1"
+      "sha256": "f13b185777f313c96e918e726df1b644bb4737a6eefa5d9542f1dca7ab10d3bf"
     },
     "Tests/EngineLiveTests/TokenResponseTests.swift": {
       "executable": false,
@@ -2479,7 +2491,7 @@
     },
     "Tests/ProviderUITests/ProviderModelTests.swift": {
       "executable": false,
-      "sha256": "ad9ad5e11ae9329d3f0f73b593790b1fd1c841ac2c158e7b0ee7621be6932e9a"
+      "sha256": "1d5647702736e40790359ac9e41abe8ec2318363f56c2cdfaf9a8daf0e83b5fb"
     },
     "Tests/VaultModelTests/AppAddressTests.swift": {
       "executable": false,
@@ -2519,7 +2531,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "575daf9182e320826d81fc04d2d59736964f6dac044f2a941213591cb3d912dc"
+      "sha256": "63abb7da587b29f45042e5c1b6dc03a8ac5b053bf0b9b4f7a6f248117da8524c"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2679,19 +2691,19 @@
     },
     "support/legal.py": {
       "executable": false,
-      "sha256": "8e76259b70e99b5c0ae1f055440208d3d9115ee91f05d23a58cddee499aa389a"
+      "sha256": "3c210098222e4b9fd6077f5f87833a433f8170e1651320f10cf17f7290a786ec"
     },
     "support/patches/bitwarden-sdk-macos.patch": {
       "executable": false,
-      "sha256": "41fcbffa51dcf7512fed17fb1f56cb2517f4e8f40f6b06265a12074a6bf4e99a"
+      "sha256": "2ef9932be07547fe630172f9f771838641fe849fe326dd7bac35e0ae8da1dc58"
     },
     "support/prepare-bitwarden-sdk.fish": {
       "executable": false,
-      "sha256": "f35d2d11953530e386948c5257cfaa060a887387896c1944293607d8e830f3c2"
+      "sha256": "a4ce4e9ccc1ef3356e2b31f7b6ff40bdb8f3ec609a50784ca71890a5640c695c"
     },
     "support/public-source-files.txt": {
       "executable": false,
-      "sha256": "d43c46d82ea897bd45c632172afdf0bf0889d091f3d448aba6f6e18d3f78a34c"
+      "sha256": "24cfd11de58773c54c75eef9db567a971492189097ba0a269c0be3406f397191"
     },
     "support/public_source.py": {
       "executable": false,
@@ -2736,7 +2748,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "477b90882eb79aece2ee7162812af079ec85e694",
-  "tag": "v0.3.1",
-  "version": "0.3.1"
+  "source_revision": "683e9dbcbc8f53039bd15b5fccd2f7d2a9d51aad",
+  "tag": "v0.4.0",
+  "version": "0.4.0"
 }

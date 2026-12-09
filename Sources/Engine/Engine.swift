@@ -1805,11 +1805,12 @@ public actor Engine {
     }
 
     /// A new SSH key for the form of a new item.
-    public func newSSHKey() async throws -> SSHKeyContent {
+    public func newSSHKey(algorithm: SSHKeyAlgorithm = .ed25519) async throws -> SSHKeyContent {
         guard current.session.isUnlocked else { throw EngineError.invalidState }
+        let token = epoch
         do {
-            let key = try await ports.crypto.newSSHKey()
-            guard current.session.isUnlocked else { throw EngineError.cancelled }
+            let key = try await ports.crypto.newSSHKey(algorithm: algorithm)
+            guard token == epoch, current.session.isUnlocked else { throw EngineError.cancelled }
             return key
         } catch {
             throw EngineError(error)

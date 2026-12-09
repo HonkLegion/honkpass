@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Aizpildīt pieteikšanās datus" },
+  "hpOtherVaultAccounts": { "m": "Citi konti glabātavā" },
+  "hpChooseAccount": { "m": "Izvēlēties kontu" },
   "hpWebsiteMatchSummary": { "m": "Automātiskā aizpilde tiek piedāvāta, ja adrese atbilst šim noteikumam." },
   "hpVaultSyncInterval": { "m": "Fona sinhronizācijas intervāls" },
   "hpGravatarHint": { "m": "HonkPass nosūta pakalpojumam Gravatar jūsu e-pasta adreses SHA-256 jaucējvērtību, lai iegūtu jūsu profila attēlu." },

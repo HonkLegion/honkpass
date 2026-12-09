@@ -161,10 +161,21 @@ public struct IdentityContent: Sendable, Codable, Equatable {
     public init() {}
 }
 
+/// Key types HonkPass can generate and offer to an SSH client.
+public enum SSHKeyAlgorithm: String, Sendable, CaseIterable {
+    case ed25519 = "ssh-ed25519"
+    case mlDSA44Ed25519 = "ssh-mldsa44-ed25519"
+}
+
 public struct SSHKeyContent: Sendable, Codable, Equatable {
     public var privateKey: String
     public var publicKey: String
     public var fingerprint: String
+
+    public var algorithm: SSHKeyAlgorithm? {
+        guard let name = publicKey.split(separator: " ", maxSplits: 1).first else { return nil }
+        return SSHKeyAlgorithm(rawValue: String(name))
+    }
 
     public init(privateKey: String, publicKey: String, fingerprint: String) {
         self.privateKey = privateKey

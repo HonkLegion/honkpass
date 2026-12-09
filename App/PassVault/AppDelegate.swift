@@ -311,8 +311,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             FillCheck(model: model).run()
         } else if launch.runsSmokeTest {
             SmokeTest(model: model, navigation: navigation, mainWindow: mainWindow, statusItem: statusItem,
-                      quickAccess: quickAccess, preferences: preferences, fakeActiveField: fakeActiveField,
-                      fakeSSHAgent: fakeSSHAgent, fakeBiometrics: fakeBiometrics, fakeServer: fakeServer,
+                      quickAccess: quickAccess, autoFill: EngineAnswers(engine: engine), preferences: preferences,
+                      fakeActiveField: fakeActiveField, fakeSSHAgent: fakeSSHAgent, fakeBiometrics: fakeBiometrics, fakeServer: fakeServer,
                       sshApprovalWindow: sshApprovalWindow).run()
         } else if let scene = launch.scene {
             SceneDriver(model: model, flow: flow, navigation: navigation, mainWindow: mainWindow, quickAccess: quickAccess,

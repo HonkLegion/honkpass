@@ -71,6 +71,15 @@ make run
 Normal builds use the committed interface resources.
 Workflow logs are stored under `.build/logs/`.
 
+If you built the SDK with an older patch, move its package and source into a temporary directory.
+Then build the SDK with the current patch.
+
+```fish
+set sdk_backup (mktemp -d)
+mv .local-dependencies/BitwardenSdk .local-dependencies/bitwarden-sdk-source $sdk_backup/
+make prepare-sdk
+```
+
 ## AutoFill and Quick Access
 
 Enable system AutoFill in HonkPass.
@@ -107,7 +116,10 @@ With the vault unlocked, list its SSH public keys:
 ssh-add -L
 ```
 
-The agent signs with Ed25519 keys.
+HonkPass creates Ed25519 keys by default. A hybrid key combines an ML-DSA-44 signature with an Ed25519 signature.
+To create one, select ML-DSA-44 + Ed25519 under Key type. You can also import a hybrid key in OpenSSH format.
+Your SSH client and the service must support `ssh-mldsa44-ed25519`. OpenSSH 10.6 and later support this key type.
+Your SSH client and server negotiate the key exchange for the connection independently of this choice.
 The approval window identifies the requesting application and the requested key.
 
 ## Updates
@@ -143,6 +155,8 @@ make smoke
 Both commands must end with `OK`.
 Runs with `OFFLINE=1` cover only part of the tests and end with `PARTIAL`.
 `make check` also runs the workflow and updater tests.
+
+For hybrid signature tests, use OpenSSH 10.6 or later. Set `HONKPASS_TEST_OPENSSH_DIR` to its binary directory before you run `make test`.
 
 After a Debug build, test shortcut filling with synthetic AppKit and WebKit forms:
 

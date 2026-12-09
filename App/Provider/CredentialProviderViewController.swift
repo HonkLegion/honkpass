@@ -199,7 +199,10 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             },
             verifyUser: { purpose in await Self.verifyUser(purpose) }))
         self.model = model
-        mount(NSHostingController(rootView: ProviderView(model: model)))
+        mount(NSHostingController(rootView: ProviderView(model: model) { [weak self] size in
+            guard let self, self.model === model else { return }
+            self.preferredContentSize = size
+        }))
     }
 
     /// The system keeps the process for the next request: what the last one showed goes first.
@@ -210,7 +213,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         model = nil
     }
 
-    /// The system owns the size of its window. The content fills it and never sets it.
+    /// macOS owns the window. It can honor the picker's preferred content size.
     private func mount<Content: View>(_ host: NSHostingController<Content>) {
         host.sizingOptions = []
         addChild(host)
@@ -222,7 +225,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-        preferredContentSize = NSSize(width: 480, height: 400)
+        preferredContentSize = Metric.credentialWindowSize
         hosting = host
     }
 

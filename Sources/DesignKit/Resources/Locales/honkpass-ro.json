@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Completează datele de conectare" },
+  "hpOtherVaultAccounts": { "m": "Alte conturi din seif" },
+  "hpChooseAccount": { "m": "Alege contul" },
   "hpWebsiteMatchSummary": { "m": "HonkPass propune completarea automată când adresa respectă această regulă." },
   "hpVaultSyncInterval": { "m": "Interval de sincronizare în fundal" },
   "hpGravatarHint": { "m": "HonkPass trimite către Gravatar amprenta SHA-256 a adresei tale de e-mail pentru a găsi imaginea ta de profil." },

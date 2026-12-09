@@ -102,20 +102,30 @@ private actor FakeApp: AutoFillAsking {
         model.start()
 
         #expect(await eventually { model.screen == .list })
-        #expect(model.sections.map(\.kind) == [.suggestions, .allItems])
+        #expect(model.loginHost == "item-2.example")
+        #expect(model.offersOtherAccounts && !model.showsOtherAccounts)
+        #expect(model.sections.map(\.kind) == [.suggestions])
+        #expect(model.sections.flatMap(\.logins).map(\.name) == ["Example Shop"])
+        model.toggleOtherAccounts()
         #expect(model.sections.map { $0.logins.map(\.name) } == [["Example Shop"], ["Example Mail"]])
-        // No login of the trash, and nothing that is no login.
-        #expect(model.sections.flatMap(\.logins).count == 2)
-        #expect(model.selected?.name == "Example Shop")
+        model.move(1)
+        #expect(model.selected?.name == "Example Mail")
+        let otherLogin = try #require(model.selected)
+        model.toggleOtherAccounts()
+        #expect(model.selected?.name == "Example Shop" && model.selectedID == nil)
+        model.choose(otherLogin)
+        #expect(!model.isBusy && recorder.outcomes.isEmpty)
 
         model.search = "máil"
-        #expect(model.isSearching)
+        #expect(model.isSearching && !model.offersOtherAccounts)
         #expect(model.sections.map(\.kind) == [.searchResults])
         #expect(model.sections.first?.logins.map(\.name) == ["Example Mail"])
         model.search = "SHOPPER"
         #expect(model.sections.first?.logins.map(\.name) == ["Example Shop"])
         model.search = "no such login"
         #expect(model.sections.isEmpty && model.selected == nil)
+        model.search = ""
+        #expect(model.sections.map(\.kind) == [.suggestions] && !model.showsOtherAccounts)
         #expect(recorder.outcomes.isEmpty && recorder.opens.isEmpty)
     }
 
@@ -128,6 +138,29 @@ private actor FakeApp: AutoFillAsking {
         #expect(await eventually { model.screen == .list })
         #expect(model.sections.map(\.kind) == [.allItems])
         #expect(model.sections.first?.logins.count == 2)
+        #expect(!model.offersOtherAccounts && model.loginHost == nil)
+    }
+
+    @Test func aSiteWithoutMatchesCannotFillAHiddenAccountWithReturn() async throws {
+        let app = try await unlockedApp()
+        let recorder = Recorder()
+        let model = model(.chooseLogin(services: ["https://unknown.example:8443/path?q=example"]), app, recorder)
+        model.start()
+        #expect(await eventually { model.screen == .list })
+        #expect(model.loginHost == "unknown.example:8443" && model.offersOtherAccounts)
+        #expect(model.sections.isEmpty && model.selected == nil)
+        model.move(1)
+        model.chooseSelected()
+        #expect(!model.isBusy && recorder.outcomes.isEmpty)
+        model.toggleOtherAccounts()
+        #expect(model.sections.map(\.kind) == [.allItems] && model.selected != nil)
+    }
+
+    @Test func thePickerOnlyNamesAnUnambiguousDestination() async throws {
+        let app = try await unlockedApp()
+        let recorder = Recorder()
+        #expect(model(.chooseLogin(services: ["https://one.example/path", "one.example"]), app, recorder).loginHost == "one.example")
+        #expect(model(.chooseLogin(services: ["one.example", "two.example"]), app, recorder).loginHost == nil)
     }
 
     @Test func theKeysMoveOverTheLoginsAndTheChosenOneGoesToTheSystem() async throws {
@@ -139,6 +172,9 @@ private actor FakeApp: AutoFillAsking {
 
         model.move(-1)
         #expect(model.selected?.itemID == "item-2")
+        model.move(1)
+        #expect(model.selected?.itemID == "item-2")
+        model.toggleOtherAccounts()
         model.move(1)
         #expect(model.selected?.itemID == "item-1")
         model.move(1)
@@ -293,9 +329,11 @@ private actor FakeApp: AutoFillAsking {
         let protected = try #require(list.sections.flatMap(\.logins).first { $0.itemID == "item-2" })
         #expect(protected.asksForMasterPassword)
         // The keyboard passes it over, and a click does nothing.
-        #expect(list.selected?.itemID == "item-1")
+        #expect(list.selected == nil)
         list.choose(protected)
         #expect(!list.isBusy && recorder.outcomes.isEmpty)
+        list.toggleOtherAccounts()
+        #expect(list.selected?.itemID == "item-1")
 
         // The system does not have it among its entries; an old entry finds nothing.
         #expect(await !app.engine.state.vault.passwordIdentities.contains { $0.itemID == "item-2" })

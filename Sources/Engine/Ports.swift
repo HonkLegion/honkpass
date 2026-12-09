@@ -459,11 +459,17 @@ public protocol CryptoPort: Sendable {
     func unlock(_ request: KeyUnlockRequest) async throws -> any UnlockedCrypto
     /// A new password, passphrase or user name. The options are normalized already.
     func generate(_ request: GeneratorRequest) async throws -> String
-    /// A new SSH key pair (Ed25519) with its fingerprint.
-    func newSSHKey() async throws -> SSHKeyContent
+    /// A new SSH key pair with its fingerprint.
+    func newSSHKey(algorithm: SSHKeyAlgorithm) async throws -> SSHKeyContent
     /// The SSH key of a private key text, with the password of an encrypted one.
     /// Throws `EngineError.sshKeyImport`.
     func importSSHKey(_ text: String, password: String?) async throws -> SSHKeyContent
+}
+
+public extension CryptoPort {
+    func newSSHKey() async throws -> SSHKeyContent {
+        try await newSSHKey(algorithm: .ed25519)
+    }
 }
 
 /// The keys of one unlocked vault. Dropping the last reference removes them from memory.

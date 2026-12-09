@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Bete saioa hasteko datuak" },
+  "hpOtherVaultAccounts": { "m": "Kutxa gotorreko beste kontuak" },
+  "hpChooseAccount": { "m": "Aukeratu kontua" },
   "hpWebsiteMatchSummary": { "m": "Helbidea arau honekin bat datorrenean eskaintzen da betetze automatikoa." },
   "hpVaultSyncInterval": { "m": "Atzeko planoko sinkronizazioaren tartea" },
   "hpGravatarHint": { "m": "HonkPass-ek zure helbide elektronikoaren SHA-256 laburpena bidaltzen dio Gravatarri zure profileko irudia lortzeko." },

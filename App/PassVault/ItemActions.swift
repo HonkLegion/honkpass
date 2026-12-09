@@ -150,14 +150,39 @@ struct ItemActions {
 
     // MARK: SSH key
 
-    /// `importSshKeyFromClipboard` of default-ssh-import-prompt.service.ts: the private key on the
-    /// clipboard becomes the key of the form. An encrypted key opens the dialog that asks for its
-    /// password, and a wrong password leaves it open.
-    func importSSHKey(into form: ItemForm, password: String? = nil) {
+    /// Only a new, generated key can change algorithm. Imported and saved keys keep their material.
+    func generateSSHKey(_ algorithm: SSHKeyAlgorithm, in form: ItemForm) {
+        guard navigation.itemForm === form, form.mode == .new, !form.hasImportedSSHKey,
+              !form.isSaving, !form.isUpdatingSSHKey, case .sshKey(let key) = form.draft.content,
+              key.algorithm != algorithm else { return }
+        form.isUpdatingSSHKey = true
         Task {
+            defer { form.isUpdatingSSHKey = false }
+            do {
+                let generated = try await model.newSSHKey(algorithm: algorithm)
+                guard navigation.itemForm === form else { return }
+                form.draft.content = .sshKey(generated)
+                navigation.toasts.show(.success, message: BWText["sshKeyGenerated"])
+            } catch EngineError.invalidState, EngineError.cancelled {
+                // Locking the vault dismisses the form.
+            } catch {
+                guard navigation.itemForm === form else { return }
+                navigation.toasts.show(.error, message: BWText["errorOccurred"])
+            }
+        }
+    }
+
+    /// An encrypted key opens the password dialog. A wrong password leaves it open.
+    func importSSHKey(into form: ItemForm, password: String? = nil) {
+        guard navigation.itemForm === form, !form.isSaving, !form.isUpdatingSSHKey else { return }
+        form.isUpdatingSSHKey = true
+        Task {
+            defer { form.isUpdatingSSHKey = false }
             do {
                 let key = try await model.importSSHKeyFromClipboard(password: password)
+                guard navigation.itemForm === form else { return }
                 form.draft.content = .sshKey(key)
+                form.hasImportedSSHKey = true
                 form.asksForSSHKeyPassword = false
                 navigation.toasts.show(.success, message: BWText["sshKeyImported"])
             } catch EngineError.sshKeyImport(.passwordRequired) {
@@ -351,7 +376,7 @@ struct ItemActions {
     /// Saves the form. An item needs a name; the form says so and nothing is sent. The saved
     /// item then shows in its view, as in the reference.
     func save(_ form: ItemForm) {
-        guard !form.isSaving else { return }
+        guard !form.isSaving, !form.isUpdatingSSHKey else { return }
         guard !form.draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             form.showsNameError = true
             return

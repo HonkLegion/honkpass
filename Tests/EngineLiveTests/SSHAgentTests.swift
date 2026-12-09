@@ -134,7 +134,7 @@ import Testing
     @Test func aVerifiedHostAuthorizesOnlyItsCompleteAuthenticationPayload() throws {
         let host = Curve25519.Signing.PrivateKey(), session = Data(repeating: 7, count: 32)
         let proof = try hostProof(host, session: session)
-        let key = Data("synthetic-client-key".utf8)
+        let key = try hostProof(Curve25519.Signing.PrivateKey(), session: session).key
         var bindings = SSHSessionBindings()
         let accepted = bindings.bind(hostKey: proof.key, sessionID: session, signature: proof.signature, forwarding: false)
         #expect(accepted)
@@ -159,7 +159,8 @@ import Testing
     @Test func forgedUnsupportedAndReboundSessionsNeverSupplyACachedScope() throws {
         let host = Curve25519.Signing.PrivateKey(), session = Data(repeating: 7, count: 32)
         let proof = try hostProof(host, session: session)
-        let key = Data("synthetic-client-key".utf8), payload = authentication(session: session, key: Data("synthetic-client-key".utf8))
+        let key = try hostProof(Curve25519.Signing.PrivateKey(), session: session).key
+        let payload = authentication(session: session, key: key)
         let other = try hostProof(Curve25519.Signing.PrivateKey(), session: session)
         let cases: [(Data, Data, Data)] = [
             (proof.key, session, Data()), (proof.key, session, other.signature), (proof.key, Data(), proof.signature),

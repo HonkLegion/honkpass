@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "შესვლის მონაცემების შევსება" },
+  "hpOtherVaultAccounts": { "m": "სხვა ანგარიშები საცავში" },
+  "hpChooseAccount": { "m": "ანგარიშის არჩევა" },
   "hpWebsiteMatchSummary": { "m": "HonkPass ავტომატურ შევსებას გთავაზობთ, როცა მისამართი ამ წესს შეესაბამება." },
   "hpVaultSyncInterval": { "m": "ფონური სინქრონიზაციის ინტერვალი" },
   "hpGravatarHint": { "m": "პროფილის სურათის მოსაძებნად HonkPass Gravatar-ს თქვენი ელფოსტის მისამართის SHA-256 ჰეშს უგზავნის." },

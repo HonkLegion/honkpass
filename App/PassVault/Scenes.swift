@@ -452,8 +452,17 @@ struct SceneDriver {
                         try? await Task.sleep(for: .milliseconds(50))
                     }
                 }
-                let website = model.state.vault.items.first { $0.type == .login && !$0.isInTrash && !$0.websites.isEmpty }?
+                var website = model.state.vault.items.first { $0.type == .login && !$0.isInTrash && !$0.websites.isEmpty }?
                     .websites.first?.address
+                let isLoginPicker = ["provider-list", "provider-keyboard", "provider-search"].contains(scene)
+                if model.prefill != nil, isLoginPicker {
+                    let site = "https://atlas.example"
+                    for (name, username) in [("Atlas · Jana", "jana@example.org"), ("Atlas · Studio", "studio@example.org")] {
+                        _ = try? await model.save(ItemDraft(name: name, content: .login(.init(
+                            username: username, password: "synthetic-preview", websites: [.init(address: site)]))))
+                    }
+                    website = site
+                }
                 if ["provider-pin", "provider-locked", "provider-touch-id", "provider-touch-id-pin"].contains(scene) {
                     await model.lock()
                 }
@@ -499,18 +508,24 @@ struct SceneDriver {
                         request = .choosePasskey(.init(rpID: "nothing.example", clientDataHash: hash, userVerification: .preferred))
                     }
                 }
+                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 400), styleMask: [.titled, .fullSizeContentView],
+                                      backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                window.titlebarAppearsTransparent = true
+                window.titleVisibility = .hidden
                 let asking: any AutoFillAsking = scene == "provider-unavailable" ? UnavailableAutoFillPreview() : autoFill
                 let provider = ProviderModel(request: request, asking: asking,
                                              pause: scene == "provider-unavailable" ? .milliseconds(50) : .seconds(1),
-                                             actions: ProviderModel.Actions(
-                    openApp: { _ in }, finish: { _ in }, verifyUser: { _ in true }))
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 400), styleMask: [.titled, .fullSizeContentView],
-                                      backing: .buffered, defer: false)
-                window.titlebarAppearsTransparent = true
-                window.titleVisibility = .hidden
-                // As in the extension, the window has its size and the content fills it.
+                                             actions: ProviderModel.Actions(openApp: { _ in }, finish: { [weak window] _ in
+                                                 if isLoginPicker { window?.close() }
+                                             }, verifyUser: { _ in true }))
+                // Honor the same preferred content size that the extension requests from macOS.
                 let host = NSHostingController(rootView: AnyView((scene == "provider-setup" ? AnyView(ProviderConfigurationView())
-                    : AnyView(ProviderView(model: provider))).ignoresSafeArea(.container, edges: .top)))
+                    : AnyView(ProviderView(model: provider) { [weak window] size in
+                        window?.setContentSize(size)
+                    })).ignoresSafeArea(.container, edges: .top)))
                 host.sizingOptions = []
                 window.contentViewController = host
                 window.setContentSize(NSSize(width: 480, height: 400))

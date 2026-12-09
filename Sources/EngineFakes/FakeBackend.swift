@@ -1022,8 +1022,8 @@ public struct FakeCrypto: CryptoPort {
         }
     }
 
-    public func newSSHKey() async throws -> SSHKeyContent {
-        SSHKeyContent(privateKey: "fake-new-private-key", publicKey: "ssh-ed25519 fake-new-public-key", fingerprint: "SHA256:fake-new")
+    public func newSSHKey(algorithm: SSHKeyAlgorithm) async throws -> SSHKeyContent {
+        SSHKeyContent(privateKey: "fake-new-private-key", publicKey: algorithm.rawValue + " fake-new-public-key", fingerprint: "SHA256:fake-new")
     }
 
     /// A fake key text is "fake-ssh-key:" and a name, or "fake-encrypted-ssh-key:", its password,

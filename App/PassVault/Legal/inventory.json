@@ -2,8 +2,8 @@
   "schema": 1,
   "target": "aarch64-apple-darwin",
   "sdk_revision": "ca53f727655ae58acc278fa8bea3894636445286",
-  "sdk_patch_sha256": "41fcbffa51dcf7512fed17fb1f56cb2517f4e8f40f6b06265a12074a6bf4e99a",
-  "cargo_lock_sha256": "4a647542e969d5b67457fdbaf1bc0f2acdfc20ccb83b1a985d4a94de76ca8d7e",
+  "sdk_patch_sha256": "2ef9932be07547fe630172f9f771838641fe849fe326dd7bac35e0ae8da1dc58",
+  "cargo_lock_sha256": "a5abb7478d0a56dbd211138843976399c25bbd98bae2f1a2817ebeef611589cd",
   "supplement_sources": {
     "blake2b_simd-MIT.txt": {
       "url": "https://raw.githubusercontent.com/oconnor663/blake2_simd/6a94ae2e18985c7c35bada8a4d438bfe9ab0d0c0/LICENSE",
@@ -85,41 +85,41 @@
     "Sources/DesignKit/Resources/Locales/fi.json": "32de11b901fd1e03b80519afb4db625558ac82de5e98adf07bcd3781026ff0e5",
     "Sources/DesignKit/Resources/Locales/fr.json": "71e0c9bd8e38230ced4955d78ad312d06dbd2b4c6775368d7231e4af73e0618f",
     "Sources/DesignKit/Resources/Locales/gl.json": "9ce752654a699303125214d160b015ed5ecb118a80dec48555e1b838bb4adda9",
-    "Sources/DesignKit/Resources/Locales/honkpass-az.json": "d52027d0dfa2167ac8eb2a1c180d429937c30f4c00c9fb50389a454490287085",
-    "Sources/DesignKit/Resources/Locales/honkpass-bg.json": "d7eb46e9b2911340fcd95c11edf973d32d707972bb91a01861c6e3d06750be01",
-    "Sources/DesignKit/Resources/Locales/honkpass-bs.json": "817e1cb0b1cd1db05fc2d92c8bf675c8b050c7ccc232566f2104a5836c67dbc3",
-    "Sources/DesignKit/Resources/Locales/honkpass-ca.json": "4441d4521c97abb7df77b8d814c3003d64cb1e05915adae49ed774742c880a48",
-    "Sources/DesignKit/Resources/Locales/honkpass-cs.json": "07b2d3cd5d7c57e7402d0255668168cfab746ee5cefecc3cc18c302d0654e3e9",
-    "Sources/DesignKit/Resources/Locales/honkpass-cy.json": "60f5838f042ff54befe158d4a9f6cefea41554541c9d5ff5bda8aab15bda27e2",
-    "Sources/DesignKit/Resources/Locales/honkpass-da.json": "7c08f9831c4be81ab1dfadbeb714c305e3c7d196434ad3acbef8ab5374f9f7e1",
-    "Sources/DesignKit/Resources/Locales/honkpass-de.json": "7ff14e663b6ba1b5a2cd4359e1b35f4997b18a2aa6a84ba438e2bdbc23c993a0",
-    "Sources/DesignKit/Resources/Locales/honkpass-el.json": "749ef352603bafbdfb7b2360e070ad77baa0f5e62b167e0baf7fad2dc66245c1",
-    "Sources/DesignKit/Resources/Locales/honkpass-en-GB.json": "b033bedc07bb229a326761ec34788f776c5ae4bd2a01c121d82751c8d2adc5a3",
-    "Sources/DesignKit/Resources/Locales/honkpass-en.json": "2455b9c3d45d076b5c050a15fc692bceb0f4fc69c3cc61751fe4d59da44643c9",
-    "Sources/DesignKit/Resources/Locales/honkpass-es.json": "550092ff5883ba9bee01c9c1f49eebbf405a9cc394374400a6a2eed1973ba290",
-    "Sources/DesignKit/Resources/Locales/honkpass-et.json": "c10c65a5ecdcd49d40fcc6439417c249c3fd0374b63e9deefee0d539d3e28419",
-    "Sources/DesignKit/Resources/Locales/honkpass-eu.json": "42dc8b372acbf2da3fa7f8c13559779fcff428c1b7fb1f7ef2cacd4d175f734f",
-    "Sources/DesignKit/Resources/Locales/honkpass-fi.json": "90fc8ac3ebaa48fc692af84f048ee23ac4989dae1a49c0b228e9f489bbadbef8",
-    "Sources/DesignKit/Resources/Locales/honkpass-fr.json": "9366942b361ae185ea63fcbb00d42a5bac2ab331ea57aace79586d70119faba1",
-    "Sources/DesignKit/Resources/Locales/honkpass-gl.json": "8a8350f9d1e97a9bbf19b4d0d379b7eac86bd2efeacdc1edcb7d554d31448a38",
-    "Sources/DesignKit/Resources/Locales/honkpass-hr.json": "cfc031b2d7672645a91c85071078a8f5dec9fefed8009756e752ecd639e19202",
-    "Sources/DesignKit/Resources/Locales/honkpass-hu.json": "0f68ab236766b6678426aa3ba2738a848882550bd2b0364aee58c284727ebd88",
-    "Sources/DesignKit/Resources/Locales/honkpass-it.json": "960421d46815d1f716247a0889f322db89cd973820de8107e658dbd0a08f6908",
-    "Sources/DesignKit/Resources/Locales/honkpass-ka.json": "8e6cd92e2ff1f2f0b5d3a9edfef6a9e1a0dedf51759a1e42935eb10467e08a9e",
-    "Sources/DesignKit/Resources/Locales/honkpass-lt.json": "0a8152582b89def154a3613724827497ffbd0b9dafc3cb5da92031e1c87d42a8",
-    "Sources/DesignKit/Resources/Locales/honkpass-lv.json": "7fb93f117c671537337172d3bf90638077aa876a72a7f1e19ca180590de0570e",
-    "Sources/DesignKit/Resources/Locales/honkpass-nb.json": "f6219d36d84c44c38dea6eb4bdef7fb7b9df10021ceb835b5ced94cb44d5ff92",
-    "Sources/DesignKit/Resources/Locales/honkpass-nl.json": "e9ad3003012aa1b13d9bad5655cc1e1ecf35946e299b35ef4d581ea05c227e11",
-    "Sources/DesignKit/Resources/Locales/honkpass-nn.json": "bd3cce5c79f96b57f7338abb3ee1f70181af4285e66d0767f6115780b9805bf6",
-    "Sources/DesignKit/Resources/Locales/honkpass-pl.json": "d36f52de0555273a2201983c0c162f01c84b1c0840ddf01a1b58b87e1dcb6c4d",
-    "Sources/DesignKit/Resources/Locales/honkpass-pt-PT.json": "e3cd1a37ef48496de846a96c2f598eb17fb2e5195667a037a450b4b5260c66b9",
-    "Sources/DesignKit/Resources/Locales/honkpass-ro.json": "8c1d5acf64862dbe4c91ff0ad90662b0faf714a0f2d55086aee2f375899f8e06",
-    "Sources/DesignKit/Resources/Locales/honkpass-sk.json": "a81c710d27470ef06a6039c5090ee4a6a51bc6f20733d495c07a294bdb7fb01d",
-    "Sources/DesignKit/Resources/Locales/honkpass-sl.json": "1d3b60b7bff8fdfa2abbf86abb83c28c517b8971c3ba53650dff6b4561830683",
-    "Sources/DesignKit/Resources/Locales/honkpass-sr.json": "bb808e5f6fa4469fe796c9f59ba8886d18e79c552f7aad62d7c3c4d25de153cb",
-    "Sources/DesignKit/Resources/Locales/honkpass-sv.json": "e93f72d7598688b78e56a315f5deaa62c6e906a24bb818751d3e06f0a886e458",
-    "Sources/DesignKit/Resources/Locales/honkpass-tr.json": "b253d132cee41eb19f711971a62c9cb86433c1ba453deedf635f4f9d2dabbb99",
-    "Sources/DesignKit/Resources/Locales/honkpass-uk.json": "7d3e29461fe3a093f3175ef44a11fa7f57d7b9c195447a5abafe8674de368edc",
+    "Sources/DesignKit/Resources/Locales/honkpass-az.json": "5a00fc7ee466ec5f0cbc882905df4fd25a862dcd73980e7750a69917b28f3fdd",
+    "Sources/DesignKit/Resources/Locales/honkpass-bg.json": "cab74efaf0f3ca85955eec60e86569b1302a689a31e5d6b10e78aa52c84da9a3",
+    "Sources/DesignKit/Resources/Locales/honkpass-bs.json": "2e3579f4cf275be8e2c98a148033d3c7cbc74575d67703585e32dcd05bd1ad7d",
+    "Sources/DesignKit/Resources/Locales/honkpass-ca.json": "446e0003824ccc88a20f379197290f9baca04bd7a30c2618e8fb093a36dde8d1",
+    "Sources/DesignKit/Resources/Locales/honkpass-cs.json": "5137700fc83885ea25f7291978bcfda2a0ff9a9ea163017194ff70ff87392543",
+    "Sources/DesignKit/Resources/Locales/honkpass-cy.json": "6ada90cd80996f983ea57f92eee59903dd7f6d0313a7861e547db6e960e98458",
+    "Sources/DesignKit/Resources/Locales/honkpass-da.json": "cfbd304e0ebc36ec507875f1c32f84c4df271792486e39050bceb6a8639fa426",
+    "Sources/DesignKit/Resources/Locales/honkpass-de.json": "e885bdd216372c87d09f3ad9f390bdc295d26cda75bc3d52ad0c6ae94d913ca0",
+    "Sources/DesignKit/Resources/Locales/honkpass-el.json": "7d87f899142e12d80d98afee2ec6c653d60f21b5e5ee76ded6a3a52068defba5",
+    "Sources/DesignKit/Resources/Locales/honkpass-en-GB.json": "5c2de370e1a653ccba4ab943b1cbbbf24e22f470718f8add248a2aa7da231baf",
+    "Sources/DesignKit/Resources/Locales/honkpass-en.json": "dbd5e2c4d111fa18dc2d438a54704daf68164d2f4b8f7c8a472aed85613c6ee0",
+    "Sources/DesignKit/Resources/Locales/honkpass-es.json": "60f35d68e0ff37aeb54992a9862211fe1ccafdc0ee53198a788425ca280656ec",
+    "Sources/DesignKit/Resources/Locales/honkpass-et.json": "767614b14c76b0528c13d47cf03d36b294538b486a08f285eac504c544ce82d1",
+    "Sources/DesignKit/Resources/Locales/honkpass-eu.json": "d9c07ba6219a25d0a74784ae60f9dd5816216b49b6cc66d16c419e8add7d76b3",
+    "Sources/DesignKit/Resources/Locales/honkpass-fi.json": "03be1a56050176a92b8d68584667c61f9f52abd20548872a26b444ae142edc31",
+    "Sources/DesignKit/Resources/Locales/honkpass-fr.json": "c3a9b9c1638571119ac6bc9f5544d29924d799bfa71fcb462afdc781bb8c097e",
+    "Sources/DesignKit/Resources/Locales/honkpass-gl.json": "fab1488813ee457482c4e7f0288e04c00c6de97117cf5b5c74909633f15fd7a5",
+    "Sources/DesignKit/Resources/Locales/honkpass-hr.json": "11247004e182302e70743ab55cac3db24d2187b11d8ab998ddad3155cac729f6",
+    "Sources/DesignKit/Resources/Locales/honkpass-hu.json": "0778c4da7ab804cbe10d28840bb0ae49bf5906e0351fbe6fe00799620673734a",
+    "Sources/DesignKit/Resources/Locales/honkpass-it.json": "4509228aac6cca36abb98ce679a50136ddbffb60f089daab865cce497d0c7b23",
+    "Sources/DesignKit/Resources/Locales/honkpass-ka.json": "14af50fb51dd93f2c3c479effb1dd93d9ce17f9b0ca2af88d9db690087aabeab",
+    "Sources/DesignKit/Resources/Locales/honkpass-lt.json": "8c5cf673491fb947e3d88d22a91e46ac4672d5a9746c59449ff13138c6e29d8f",
+    "Sources/DesignKit/Resources/Locales/honkpass-lv.json": "a90f18f5234132281e77c92fbb3eafec3acb8b52b394267123a09efb967a67bb",
+    "Sources/DesignKit/Resources/Locales/honkpass-nb.json": "bbd4b898e1cd62837b4e968ba2843f2be432c231070a5ad226a414af5a925437",
+    "Sources/DesignKit/Resources/Locales/honkpass-nl.json": "b469884e9922079d00fb7c3dc09b1562800319e5dda01530cc9a7bac9fded1c1",
+    "Sources/DesignKit/Resources/Locales/honkpass-nn.json": "f9a9da45e37a40dbbca65b8dc669b8d63c98b97b73c49845911135ea4d45c353",
+    "Sources/DesignKit/Resources/Locales/honkpass-pl.json": "8c421808158700d08db5f2010d222ce8afe877e74dfffa08aa28b16843d848ab",
+    "Sources/DesignKit/Resources/Locales/honkpass-pt-PT.json": "29bc581a79fb6c24683af3aa6f86d7295b1c541cf43f274cef9038d101bd0bec",
+    "Sources/DesignKit/Resources/Locales/honkpass-ro.json": "d23f9fed18648d566b698d726e3472a963c809a9dc135f79f19651210d5c62b5",
+    "Sources/DesignKit/Resources/Locales/honkpass-sk.json": "47b0cd5419184375bf3fe39ba292e0ba2ec81ac60735795a40ea77e27d781f89",
+    "Sources/DesignKit/Resources/Locales/honkpass-sl.json": "330efe7adcc319c8c4441b1abb0258a830dfc99765d2a02df9b607413fc8689a",
+    "Sources/DesignKit/Resources/Locales/honkpass-sr.json": "d5473bb09c4085540ba1b0921e3747d2949344a35cc8a5b31276358f5c7b990d",
+    "Sources/DesignKit/Resources/Locales/honkpass-sv.json": "cc1a8b522874ffe77c7ed9fa86f8d77ebd6fa564334b1ec376b3cbd39abaf886",
+    "Sources/DesignKit/Resources/Locales/honkpass-tr.json": "e71978b9c9bf41e7244b9eb75c1467435735d48df9199f639bcaadf96da4d484",
+    "Sources/DesignKit/Resources/Locales/honkpass-uk.json": "7ec83e103c0b244887023cb159b9b548d72d5fdb440db6506eba2264f548a281",
     "Sources/DesignKit/Resources/Locales/hr.json": "5c65685e6adf687396f341635c58a401bcc7d7160bc6bafaa6861f0400e58b45",
     "Sources/DesignKit/Resources/Locales/hu.json": "78406328aca7cc1fd46bde0346d3cdeafa3c5078a15114d833e8b5ced01c1307",
     "Sources/DesignKit/Resources/Locales/it.json": "8f298cf62f3dff3328c30e22fa4cc2f92e2107fc3cf494074fa7179db367b6d9",
@@ -854,7 +854,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-api-base",
@@ -878,7 +878,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-api-identity",
@@ -902,7 +902,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-api-key-connector",
@@ -926,7 +926,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-auth",
@@ -950,7 +950,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-collections",
@@ -974,7 +974,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-core",
@@ -998,7 +998,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-core-macro",
@@ -1022,7 +1022,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-crypto",
@@ -1046,7 +1046,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-crypto-cipher-suite",
@@ -1070,7 +1070,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-crypto-sync-handler",
@@ -1094,7 +1094,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-emergency-access",
@@ -1118,7 +1118,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-encoding",
@@ -1142,7 +1142,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-error",
@@ -1166,7 +1166,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-error-macro",
@@ -1190,7 +1190,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-exporters",
@@ -1214,7 +1214,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-ffi",
@@ -1238,7 +1238,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-ffi-macro",
@@ -1262,7 +1262,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-fido",
@@ -1286,7 +1286,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-generators",
@@ -1310,7 +1310,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-importers",
@@ -1334,7 +1334,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-logging",
@@ -1358,7 +1358,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-logging-macro",
@@ -1382,7 +1382,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-managed-settings",
@@ -1406,7 +1406,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-managed-settings-types",
@@ -1430,7 +1430,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-member-administration",
@@ -1454,7 +1454,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-organization-crypto",
@@ -1478,7 +1478,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-organization-domains",
@@ -1502,7 +1502,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-organization-invite-link",
@@ -1526,7 +1526,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-organizations",
@@ -1550,7 +1550,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-pm",
@@ -1574,7 +1574,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-policies",
@@ -1598,7 +1598,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-random",
@@ -1622,7 +1622,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-send",
@@ -1646,7 +1646,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-sensitive-value",
@@ -1670,7 +1670,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-server-communication-config",
@@ -1694,7 +1694,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-ssh",
@@ -1718,7 +1718,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-state",
@@ -1742,7 +1742,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-state-bridge-macro",
@@ -1766,7 +1766,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-sync",
@@ -1790,7 +1790,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-threading",
@@ -1814,7 +1814,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-uniffi",
@@ -1838,7 +1838,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-uniffi-error",
@@ -1862,7 +1862,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-unlock",
@@ -1886,7 +1886,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-user-crypto-management",
@@ -1910,7 +1910,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-uuid",
@@ -1934,7 +1934,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-uuid-macro",
@@ -1958,7 +1958,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "bitwarden-vault",
@@ -1982,7 +1982,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "blake2",
@@ -2876,7 +2876,7 @@
     },
     {
       "name": "crypto-bigint",
-      "version": "0.7.5",
+      "version": "0.7.12",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -3028,7 +3028,7 @@
     },
     {
       "name": "ctutils",
-      "version": "0.4.2",
+      "version": "0.4.9",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -3050,7 +3050,7 @@
     },
     {
       "name": "curve25519-dalek",
-      "version": "5.0.0",
+      "version": "5.1.0",
       "license": "BSD-3-Clause",
       "authors": [
         "Isis Lovecruft <isis@patternsinthevoid.net>",
@@ -3061,8 +3061,8 @@
       "notices": [
         {
           "name": "LICENSE",
-          "path": "texts/403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4.txt",
-          "sha256": "403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4"
+          "path": "texts/9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077.txt",
+          "sha256": "9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077"
         }
       ]
     },
@@ -3243,7 +3243,7 @@
     },
     {
       "name": "der",
-      "version": "0.8.1",
+      "version": "0.8.3",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -4966,28 +4966,6 @@
     },
     {
       "name": "itertools",
-      "version": "0.13.0",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "bluss"
-      ],
-      "repository": "https://github.com/rust-itertools/itertools",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "path": "texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "path": "texts/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545.txt",
-          "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
-        }
-      ]
-    },
-    {
-      "name": "itertools",
       "version": "0.14.0",
       "license": "MIT OR Apache-2.0",
       "authors": [
@@ -5937,7 +5915,7 @@
     },
     {
       "name": "pkcs1",
-      "version": "0.8.0-rc.4",
+      "version": "0.8.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -5952,8 +5930,8 @@
         },
         {
           "name": "LICENSE-MIT",
-          "path": "texts/4148e7b027fba018131f297b4fe27995386ba317018d6855e182fd0e86cd754f.txt",
-          "sha256": "4148e7b027fba018131f297b4fe27995386ba317018d6855e182fd0e86cd754f"
+          "path": "texts/57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88.txt",
+          "sha256": "57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88"
         }
       ]
     },
@@ -6878,7 +6856,7 @@
     },
     {
       "name": "rsa",
-      "version": "0.10.0-rc.18",
+      "version": "0.10.0",
       "license": "MIT OR Apache-2.0",
       "authors": [
         "RustCrypto Developers",
@@ -7967,7 +7945,7 @@
     },
     {
       "name": "spki",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -8011,7 +7989,7 @@
     },
     {
       "name": "ssh-cipher",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -8032,8 +8010,30 @@
       ]
     },
     {
+      "name": "ssh-derive",
+      "version": "0.4.1",
+      "license": "Apache-2.0 OR MIT",
+      "authors": [
+        "RustCrypto Developers"
+      ],
+      "repository": "https://github.com/RustCrypto/SSH",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "notices": [
+        {
+          "name": "LICENSE-APACHE",
+          "path": "texts/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
+          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "name": "LICENSE-MIT",
+          "path": "texts/6c6f77d56753333c48cbbb59da063f43d18a4baed75a2a931974d2b5bcfc83be.txt",
+          "sha256": "6c6f77d56753333c48cbbb59da063f43d18a4baed75a2a931974d2b5bcfc83be"
+        }
+      ]
+    },
+    {
       "name": "ssh-encoding",
-      "version": "0.3.0",
+      "version": "0.4.1",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -8055,7 +8055,7 @@
     },
     {
       "name": "ssh-key",
-      "version": "0.7.0-rc.11",
+      "version": "0.7.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "RustCrypto Developers"
@@ -8917,7 +8917,7 @@
         }
       ],
       "selected_license": "GPL-3.0-only",
-      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
+      "note": "HonkPass applies support/patches/bitwarden-sdk-macos.patch, introduced on 2026-11-12. The patch adds macOS vault bindings and hybrid SSH signatures and disables SDK HTTP redirects. The source archive includes the original SDK and the exact patch."
     },
     {
       "name": "uniffi_bindgen",

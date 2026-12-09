@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Užpildyti prisijungimo duomenis" },
+  "hpOtherVaultAccounts": { "m": "Kitos paskyros saugykloje" },
+  "hpChooseAccount": { "m": "Pasirinkti paskyrą" },
   "hpWebsiteMatchSummary": { "m": "Automatinis pildymas siūlomas, kai adresas atitinka šią taisyklę." },
   "hpVaultSyncInterval": { "m": "Foninio sinchronizavimo intervalas" },
   "hpGravatarHint": { "m": "„HonkPass“ siunčia jūsų el. pašto adreso SHA-256 maišos reikšmę į „Gravatar“, kad rastų jūsų profilio nuotrauką." },

@@ -33,9 +33,26 @@ public struct Illustration: View {
                 .renderingMode(isTemplate ? .template : .original)
                 .resizable()
                 .aspectRatio(image.size, contentMode: .fit)
-                .scaleEffect(name == .gooseKey ? 1.4 : 1)
+                .scaleEffect(name == .gooseKey ? Self.gooseKeyScale : 1)
                 .accessibilityHidden(true)
         }
+    }
+
+    private static let gooseKeyScale = 1.4
+
+    /// A plain template lets AppKit draw the same silhouette on all menu bar backgrounds.
+    @MainActor
+    public static func menuBarGooseKey() -> NSImage? {
+        guard let source = image(.gooseKey, dark: false) else { return nil }
+        let edge = Metric.statusItemImageSize
+        let inset = edge * (1 - gooseKeyScale) / 2
+        let icon = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            source.draw(in: rect.insetBy(dx: inset, dy: inset), from: .zero, operation: .sourceOver, fraction: 1,
+                        respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
+            return true
+        }
+        icon.isTemplate = true
+        return icon
     }
 
     /// Whether DesignKit has the drawing for an appearance.

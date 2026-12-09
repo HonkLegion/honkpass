@@ -1,6 +1,8 @@
+import BitwardenSdk
 import CryptoKit
 import Engine
 import Foundation
+import VaultModel
 
 // The protocol of the SSH agent (draft-ietf-sshm-ssh-agent), as far as the agent of the
 // reference speaks it: the list of keys, a signature, and the note of OpenSSH that says which
@@ -67,6 +69,12 @@ enum SSHWire {
         return blob
     }
 
+    static func keyAlgorithm(of blob: Data) -> SSHKeyAlgorithm? {
+        var reader = SSHReader(blob)
+        guard let name = reader.string(maximum: 64), let value = String(data: name, encoding: .utf8) else { return nil }
+        return SSHKeyAlgorithm(rawValue: value)
+    }
+
     /// "SHA256:" and the hash of a public key, as SSH shows a fingerprint.
     static func fingerprint(of publicKeyBlob: Data) -> String {
         let hash = Data(SHA256.hash(data: publicKeyBlob)).base64EncodedString()
@@ -122,7 +130,7 @@ enum SSHAgentMessage: Equatable {
     }
 }
 
-/// Connection-local OpenSSH session bindings. Only Ed25519 host proofs are supported.
+/// Connection-local OpenSSH session bindings for supported host signatures.
 /// Unsupported or invalid proofs leave signing available with fresh consent, but no cached
 /// authorization can be selected. The forwarding bit is a client claim, not a signed fact.
 struct SSHSessionBindings {
@@ -151,6 +159,9 @@ struct SSHSessionBindings {
     }
 
     private static func verifies(hostKey: Data, sessionID: Data, signature: Data) -> Bool {
+        if SSHWire.keyAlgorithm(of: hostKey) == .mlDSA44Ed25519 {
+            return sshVerifyHybrid(publicKey: hostKey, message: sessionID, signature: signature)
+        }
         var key = SSHReader(hostKey), signed = SSHReader(signature)
         let algorithm = Data("ssh-ed25519".utf8)
         guard key.string(maximum: 64) == algorithm, let rawKey = key.string(maximum: 32), rawKey.count == 32,
@@ -163,13 +174,13 @@ struct SSHSessionBindings {
     /// RFC 4252 userauth, including OpenSSH's hostbound variant. The entire payload must
     /// authenticate this key in this verified session; arbitrary data never inherits a host.
     func verifiedDestination(publicKey: Data, data: Data, flags: UInt32) -> SSHVerifiedDestination? {
-        guard !failed, let destination, flags == 0 else { return nil }
+        guard !failed, let destination, flags == 0, let algorithm = SSHWire.keyAlgorithm(of: publicKey) else { return nil }
         var reader = SSHReader(data)
         guard reader.string(maximum: 1_024) == destination.sessionID, reader.byte() == 50,
               let user = reader.string(maximum: 1_024), !user.isEmpty,
               reader.string(maximum: 64) == Data("ssh-connection".utf8),
               let method = reader.string(maximum: 128), reader.byte() == 1,
-              reader.string(maximum: 64) == Data("ssh-ed25519".utf8),
+              reader.string(maximum: 64) == Data(algorithm.rawValue.utf8),
               reader.string(maximum: SSHWire.maximumKeyBytes) == publicKey else { return nil }
         if method == Data("publickey-hostbound-v00@openssh.com".utf8) {
             guard reader.string(maximum: SSHWire.maximumKeyBytes) == destination.hostKey else { return nil }

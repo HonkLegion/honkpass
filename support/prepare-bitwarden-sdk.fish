@@ -21,7 +21,7 @@ set -gx RUSTFLAGS '--cfg bitwarden_ensure_non_commercial'
 set -q DEVELOPER_DIR; or set -gx DEVELOPER_DIR /Applications/Xcode.app/Contents/Developer
 
 if test -e "$package/BitwardenFFI.xcframework"
-    echo 'The SDK framework exists. Remove .local-dependencies/BitwardenSdk to rebuild it.' >&2
+    echo 'The SDK framework exists. To rebuild with a different patch, follow the SDK instructions in README.md.' >&2
     exit 1
 end
 for tool in git cargo xcodebuild

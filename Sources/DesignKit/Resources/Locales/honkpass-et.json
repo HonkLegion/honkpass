@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Täida sisselogimisandmed" },
+  "hpOtherVaultAccounts": { "m": "Muud kontod hoidlas" },
+  "hpChooseAccount": { "m": "Vali konto" },
   "hpWebsiteMatchSummary": { "m": "HonkPass pakub automaattäitmist, kui aadress vastab sellele reeglile." },
   "hpVaultSyncInterval": { "m": "Taustal sünkroonimise intervall" },
   "hpGravatarHint": { "m": "HonkPass saadab Gravatarile sinu e-posti aadressi SHA-256 räsi, et leida sinu profiilipilt." },

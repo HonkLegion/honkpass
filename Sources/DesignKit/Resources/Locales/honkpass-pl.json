@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Wypełnij dane logowania" },
+  "hpOtherVaultAccounts": { "m": "Inne konta w sejfie" },
+  "hpChooseAccount": { "m": "Wybierz konto" },
   "hpWebsiteMatchSummary": { "m": "HonkPass proponuje autouzupełnianie, gdy adres spełnia tę regułę." },
   "hpVaultSyncInterval": { "m": "Odstęp między synchronizacjami w tle" },
   "hpGravatarHint": { "m": "HonkPass wysyła do serwisu Gravatar skrót SHA-256 Twojego adresu e-mail, aby pobrać zdjęcie profilowe." },

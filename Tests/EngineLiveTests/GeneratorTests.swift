@@ -72,9 +72,12 @@ import VaultModel
 
     @Test func aPrivateKeyTextBecomesAnSSHKey() async throws {
         // A key the SDK has just made is the text to import: no key lies in the repository.
-        let made = try await crypto.newSSHKey()
-        let imported = try await crypto.importSSHKey(made.privateKey, password: nil)
-        #expect(imported.publicKey == made.publicKey && imported.fingerprint == made.fingerprint)
+        for algorithm in SSHKeyAlgorithm.allCases {
+            let made = try await crypto.newSSHKey(algorithm: algorithm)
+            let imported = try await crypto.importSSHKey(made.privateKey, password: nil)
+            #expect(imported.algorithm == algorithm)
+            #expect(imported.publicKey == made.publicKey && imported.fingerprint == made.fingerprint)
+        }
 
         await #expect(throws: EngineError.sshKeyImport(.notAKey)) {
             _ = try await crypto.importSSHKey("just some text", password: nil)

@@ -397,6 +397,15 @@ struct ItemFormPanel: View {
     private func sshKey(_ key: SSHKeyContent) -> some View {
         section(BWText["typeSshKey"]) {
             VStack(alignment: .leading, spacing: Metric.space(4)) {
+                if form.mode == .new, !form.hasImportedSSHKey, let algorithm = key.algorithm {
+                    BWSelect(BWText["sshKeyAlgorithm"], selection: Binding(get: { algorithm }, set: {
+                        ItemActions(model: model, navigation: navigation).generateSSHKey($0, in: form)
+                    }), options: [
+                        .init(.ed25519, BWText["sshKeyAlgorithmED25519"]),
+                        .init(.mlDSA44Ed25519, BWText["hpSSHKeyHybrid"]),
+                    ], bottomMargin: 0)
+                    .disabled(form.isUpdatingSSHKey || form.isSaving)
+                }
                 BWReadOnlyField(BWText["sshPrivateKey"]) {
                     BWFieldValue(key.privateKey, isHidden: !form.revealed.contains("sshPrivateKey"), isMonospaced: true)
                 } suffix: {
@@ -404,6 +413,7 @@ struct ItemFormPanel: View {
                     BWIconButton(.import, label: BWText["importSshKeyFromClipboard"], size: .small) {
                         ItemActions(model: model, navigation: navigation).importSSHKey(into: form)
                     }
+                    .disabled(form.isUpdatingSSHKey || form.isSaving)
                 }
                 .environment(\.centersIconArtwork, true)
                 BWReadOnlyField(BWText["sshPublicKey"]) { BWFieldValue(key.publicKey) }
@@ -542,7 +552,7 @@ struct ItemFormPanel: View {
     @ViewBuilder
     private var footer: some View {
         BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
-            .disabled(form.isSaving)
+            .disabled(form.isSaving || form.isUpdatingSSHKey)
         BWButton(BWText["cancel"], isBlock: false, action: cancel)
         Spacer(minLength: 0)
         if form.mode == .edit, let id = form.draft.id, let item = model.state.vault.items.first(where: { $0.id == id }) {

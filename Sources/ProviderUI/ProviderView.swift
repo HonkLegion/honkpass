@@ -2,41 +2,22 @@ import DesignKit
 import SwiftUI
 import VaultModel
 
-/// AutoFill shares the editor's title, controls and scroll edges. The system owns its window.
+/// The system owns the window. The credential picker and the unlock and passkey flows share one request.
 public struct ProviderView: View {
     @Bindable private var model: ProviderModel
+    private let sizeChanged: (CGSize) -> Void
     @State private var showsPin = false
-    @State private var focusRequest = 0
     @State private var isAtTop = true
     @State private var headerHeight = Metric.panelHeaderHeight
-    @State private var searchHeight = Metric.space(18)
     @FocusState private var isPinFocused: Bool
 
-    public init(model: ProviderModel) {
+    public init(model: ProviderModel, sizeChanged: @escaping (CGSize) -> Void = { _ in }) {
         self.model = model
+        self.sizeChanged = sizeChanged
     }
 
     public var body: some View {
-        content
-            .padding(.top, scrollsUnderHeader ? 0 : headerHeight)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.theme(.bgTertiary))
-            .overlay(alignment: .top) {
-                VStack(spacing: 0) {
-                    ProviderHeader(title: BWText[titleKey], close: model.cancel)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                    if hasSearch {
-                        BWSearchField(text: $model.search, placeholder: BWText["search"], takesFocus: true, focusRequest: focusRequest)
-                            .padding(.horizontal, Metric.space(4))
-                            .padding(.bottom, Metric.space(3))
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { searchHeight = $0 }
-                    }
-                    Color.clear.frame(height: Metric.headerFadeHeight).allowsHitTesting(false)
-                }
-                .background {
-                    BWLayeredHeaderBackground(background: .bgTertiary, isAtTop: isAtTop, headerHeight: topInset)
-                }
-            }
+        presentation
             .onChange(of: model.screen) { isAtTop = true }
         // "Overwrite passkey?", the question of fido2-create before a passkey is replaced.
         .overlay {
@@ -47,25 +28,52 @@ public struct ProviderView: View {
         }
         .onKeyPress(.downArrow) { key { model.move(1) } }
         .onKeyPress(.upArrow) { key { model.move(-1) } }
-        .onKeyPress(.return) { key(model.chooseSelected) }
+        .onKeyPress(.return) {
+            if model.screen == .list { model.chooseSelected(); return .handled }
+            return key(model.chooseSelected)
+        }
         .onKeyPress(.escape) {
-            model.cancel()
+            dismiss()
             return .handled
         }
-        .onExitCommand(perform: model.cancel)
+        .onExitCommand(perform: dismiss)
         .onAppear(perform: model.start)
+        .onChange(of: preferredSize, initial: true) { _, size in sizeChanged(size) }
     }
 
-    private var hasSearch: Bool {
-        if case .list = model.screen { return true }
-        return false
+    private var preferredSize: CGSize {
+        guard model.screen == .list, !model.isSearching, !model.showsOtherAccounts,
+              model.sections.reduce(0, { $0 + $1.logins.count }) <= 2 else { return Metric.credentialWindowSize }
+        return Metric.compactLoginPickerSize
     }
 
-    private var topInset: CGFloat { headerHeight + (hasSearch ? searchHeight : 0) }
+    private func dismiss() {
+        if model.screen == .list, !model.search.isEmpty { model.search = "" }
+        else { model.cancel() }
+    }
+
+    @ViewBuilder private var presentation: some View {
+        if model.screen == .list {
+            content
+        } else {
+            content
+                .padding(.top, scrollsUnderHeader ? 0 : headerHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.theme(.bgTertiary))
+                .overlay(alignment: .top) {
+                    VStack(spacing: 0) {
+                        ProviderHeader(title: BWText[titleKey], close: model.cancel)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                        Color.clear.frame(height: Metric.headerFadeHeight).allowsHitTesting(false)
+                    }
+                    .background { BWLayeredHeaderBackground(background: .bgTertiary, isAtTop: isAtTop, headerHeight: headerHeight) }
+                }
+        }
+    }
 
     private var scrollsUnderHeader: Bool {
         switch model.screen {
-        case .list, .passkeys: true
+        case .passkeys: true
         case .passkeyTargets: !model.targets.isEmpty
         default: false
         }
@@ -75,7 +83,7 @@ public struct ProviderView: View {
     private func key(_ action: () -> Void) -> KeyPress.Result {
         guard model.overwriting == nil else { return .ignored }
         switch model.screen {
-        case .list, .passkeys, .passkeyTargets:
+        case .passkeys, .passkeyTargets:
             action()
             return .handled
         default:
@@ -148,7 +156,7 @@ public struct ProviderView: View {
     /// badge "select".
     private var passkeyList: some View {
         let selectedID = model.selectedRowID
-        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: topInset,
+        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: headerHeight,
                             onScroll: { isAtTop = $0.isAtTop }) {
             LazyVStack(spacing: 0) {
                 // bit-section-header: h2 bitTypography="h6", while there is a passkey to choose.
@@ -185,7 +193,7 @@ public struct ProviderView: View {
 
     private var targetRows: some View {
         let selectedID = model.selectedRowID
-        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: topInset,
+        return BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: headerHeight,
                             onScroll: { isAtTop = $0.isAtTop }) {
             LazyVStack(spacing: 0) {
                 BWSectionHeader(BWText["chooseCipherForPasskeySave"])
@@ -216,13 +224,8 @@ public struct ProviderView: View {
             IconView(.globe, size: TextStyle.body.size * 4 / 3)
                 .foregroundStyle(.theme(.textMuted))
                 .frame(width: Metric.space(7), alignment: .leading)
-        } end: {
-            if !isProtected {
-                BWBadge(BWText[badge])
-                    .padding(.trailing, Metric.space(3))
-                    .allowsHitTesting(false)
-            }
         }
+        .contentEnd(badge: isProtected ? nil : BWText[badge])
         // A login that asks for the master password again is used from the app only.
         .disabled(isProtected)
         .opacity(isProtected ? 0.5 : 1)
@@ -294,62 +297,56 @@ public struct ProviderView: View {
 
     private var list: some View {
         let sections = model.sections
-        let selectedID = model.selectedRowID
-        return VStack(spacing: 0) {
-            if sections.isEmpty {
-                StatusLockup(illustration: .noResults,
-                             title: BWText[model.isSearching ? "noItemsMatchSearch" : "noItemsInList"],
-                             description: model.isSearching ? BWText["clearFiltersOrTryAnother"] : "") { EmptyView() }
-                    .frame(maxHeight: .infinity)
-                    .padding(.top, topInset)
-            } else {
-                BWScrollView(scrollTarget: selectedID.map { BWScrollTarget(id: $0) }, topInset: topInset,
-                             onScroll: { isAtTop = $0.isAtTop }) {
-                    LazyVStack(spacing: 0) {
-                        ForEach(sections) { section in
-                            rows(of: section, isLast: section.id == sections.last?.id, selectedID: selectedID)
+        let selected = model.selectedRowID
+        return AutoFillPicker(host: model.loginHost, search: $model.search, move: model.move, fill: model.chooseSelected, cancel: model.cancel) {
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 0).id(LoginScrollAnchor.top)
+                        if let first = sections.first, first.kind != .allItems {
+                            if first.kind == .searchResults { sectionLabel("searchResults") }
+                            else if model.loginHost == nil { sectionLabel("autofillSuggestions") }
+                            accountRows(first.logins, selected: selected)
+                        }
+                        if sections.isEmpty {
+                            let empty = model.isSearching ? "noItemsMatchSearch" : (model.offersOtherAccounts ? "noMatchingLoginsForSite" : "noItemsInList")
+                            sectionLabel(empty)
+                        }
+                        if model.offersOtherAccounts {
+                            Divider().padding(.horizontal, 6).padding(.vertical, 7)
+                            AutoFillOtherAccounts(isExpanded: model.showsOtherAccounts, toggle: model.toggleOtherAccounts)
+                        }
+                        if let other = sections.last, other.kind == .allItems {
+                            accountRows(other.logins, selected: selected)
                         }
                     }
-                    .padding(.horizontal, Metric.space(4))
-                    .padding(.top, Metric.space(4))
-                    .padding(.bottom, Metric.space(4))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
                 }
+                .onChange(of: selected) { _, id in
+                    if let id { reader.scrollTo(id) }
+                }
+                .onChange(of: model.search) { reader.scrollTo(LoginScrollAnchor.top, anchor: .top) }
             }
         }
     }
 
-    /// app-vault-list-items-container of the popup: the header "tw-pl-1 tw-mb-0.5" with the title
-    /// as h6 and the number of items at its end, then the rows; "tw-mb-5" between two lists.
-    private func rows(of section: ProviderModel.Section, isLast: Bool, selectedID: String?) -> some View {
-        LazyVStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Text(BWText[Self.titleKey(section.kind)])
-                    .textStyle(.sm.weight(500))
-                    .foregroundStyle(.theme(.textMain))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Metric.space(2))
-                Text("\(section.logins.count)")
-                    .textStyle(.sm)
-                    .foregroundStyle(.theme(.textMuted))
-            }
-            .padding(.leading, Metric.space(1))
-            .padding(Metric.space(0.5))
-            .padding(.bottom, Metric.space(0.5) + Metric.space(1))
-            ForEach(section.logins) { login in
-                row(login.name, login.username, badge: "fill", id: login.itemID,
-                    isProtected: login.asksForMasterPassword, selectedID: selectedID) {
-                    model.choose(login)
-                }
-            }
-        }
-        .padding(.bottom, isLast ? 0 : Metric.space(5) - Metric.space(1.5))
+    private enum LoginScrollAnchor: Hashable { case top }
+
+    private func sectionLabel(_ key: String) -> some View {
+        Text(BWText[key])
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private static func titleKey(_ kind: ProviderModel.Section.Kind) -> String {
-        switch kind {
-        case .suggestions: "autofillSuggestions"
-        case .allItems: "allItems"
-        case .searchResults: "searchResults"
+    private func accountRows(_ logins: [AutoFillLogin], selected: String?) -> some View {
+        ForEach(logins) { login in
+            AutoFillAccountRow(login.name, username: login.username, isSelected: login.itemID == selected,
+                               isProtected: login.asksForMasterPassword) { model.choose(login) }
+                .id(login.itemID)
         }
     }
 }

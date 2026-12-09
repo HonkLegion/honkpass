@@ -3,6 +3,9 @@ import SwiftUI
 /// Sizes of the reference. Bitwarden desktop sets the root font size to 14 pixels
 /// (apps/desktop/src/scss/variables.scss), so one rem is 14 points here, not 16.
 public enum Metric {
+    public static let credentialWindowSize = CGSize(width: 480, height: 400)
+    public static let compactLoginPickerSize = CGSize(width: 480, height: 280)
+    public static let autoFillAccountRowHeight: CGFloat = 43
     public static let rem: CGFloat = 14
 
     /// Tailwind's spacing scale: `tw-p-4` is `space(4)`, a quarter of a rem for each unit.
@@ -37,7 +40,7 @@ public enum Metric {
     public static let panelRadius: CGFloat = containerCornerRadius
     public static let windowInset: CGFloat = 3
     public static let windowButtonsWidth: CGFloat = 86
-    public static let statusItemSymbolSize: CGFloat = 18
+    public static let statusItemImageSize: CGFloat = 20
     public static let shortcutFieldWidth: CGFloat = 126
     /// Variant B shares the container's corners across controls and fields.
     public static let fieldCornerRadius: CGFloat = containerCornerRadius

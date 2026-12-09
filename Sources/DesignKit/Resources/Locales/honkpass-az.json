@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Giriş məlumatlarını doldur" },
+  "hpOtherVaultAccounts": { "m": "Saxlancdakı digər hesablar" },
+  "hpChooseAccount": { "m": "Hesab seç" },
   "hpWebsiteMatchSummary": { "m": "Ünvan bu qaydaya uyğun gəldikdə avtomatik doldurma təklif olunur." },
   "hpVaultSyncInterval": { "m": "Arxa planda sinxronizasiya intervalı" },
   "hpGravatarHint": { "m": "HonkPass profil şəklinizi tapmaq üçün e-poçt ünvanınızın SHA-256 heşini Gravatar xidmətinə göndərir." },

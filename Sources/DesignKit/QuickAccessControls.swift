@@ -47,12 +47,33 @@ public struct QuickAccessSearchField: View {
     }
 
     public var body: some View {
+        PickerSearchField(text: $text, isFocused: $isFocused, prompt: BWText["honkpassQuickSearch"],
+                          height: Metric.quickAccessSearchHeight, iconStyle: .secondary) {
+            Illustration(.gooseKey, isTemplate: true)
+                .foregroundStyle(.primary)
+                .frame(width: 24, height: 24)
+        }
+            .onAppear { isFocused = true }
+            .onChange(of: focusRequest) { isFocused = true }
+    }
+}
+
+/// Search chrome shared by the floating panel and the system login picker.
+struct PickerSearchField<Trailing: View>: View {
+    @Binding var text: String
+    @FocusState.Binding var isFocused: Bool
+    let prompt: String
+    let height: CGFloat
+    let iconStyle: HierarchicalShapeStyle
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
         HStack(spacing: 16) {
             Image(systemName: "magnifyingglass")
                 .font(QuickAccessStyle.search)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(iconStyle)
                 .accessibilityHidden(true)
-            TextField(BWText["honkpassQuickSearch"], text: $text)
+            TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
                 .font(QuickAccessStyle.search)
                 .foregroundStyle(.primary)
@@ -65,18 +86,15 @@ public struct QuickAccessSearchField: View {
             if !text.isEmpty {
                 Button(action: clear) { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(iconStyle)
+                    .onKeyPress(.return) { clear(); return .handled }
                     .help(BWText["clearSearchTooltip"])
                     .accessibilityLabel(BWText["resetSearch"])
             }
-            Illustration(.gooseKey, isTemplate: true)
-                .foregroundStyle(.primary)
-                .frame(width: 24, height: 24)
+            trailing
         }
         .padding(.horizontal, Metric.quickAccessInset)
-        .frame(height: Metric.quickAccessSearchHeight)
-        .onAppear { isFocused = true }
-        .onChange(of: focusRequest) { isFocused = true }
+        .frame(height: height)
     }
 
     private func clear() {

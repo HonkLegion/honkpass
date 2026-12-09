@@ -1,6 +1,6 @@
 import CommonCrypto
 import CryptoKit
-import Engine
+@testable import Engine
 import EngineFakes
 @testable import EngineLive
 import Foundation
@@ -1188,7 +1188,8 @@ struct LocalServerTests {
         try await logIn(engine)
         func tool(_ name: String, _ arguments: [String], input: Data = Data()) throws -> (status: Int32, output: String) {
             let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/" + name)
+            let directory = ProcessInfo.processInfo.environment["HONKPASS_TEST_OPENSSH_DIR"] ?? "/usr/bin"
+            process.executableURL = URL(fileURLWithPath: directory).appending(path: name)
             process.arguments = arguments
             process.environment = ["SSH_AUTH_SOCK": path, "PATH": "/usr/bin:/bin", "HOME": "/var/empty"]
             let output = Pipe(), stdin = Pipe()
@@ -1235,12 +1236,106 @@ struct LocalServerTests {
         // The signature holds for that message only.
         #expect(try tool("ssh-keygen", verify, input: Data("another message\n".utf8)).status != 0)
 
+        try await checkHybridSSH(engine: engine, folder: folder, tool: tool)
+
         // A locked vault still names its key, signs nothing while it stays locked, and a logout ends the agent.
         await engine.lock()
         #expect(try tool("ssh-add", ["-L"]).status == 0)
         try await engine.logOut()
         for _ in 0..<100 where FileManager.default.fileExists(atPath: path) { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!FileManager.default.fileExists(atPath: path))
+    }
+
+    private typealias SSHTool = (String, [String], Data) throws -> (status: Int32, output: String)
+
+    private func checkHybridSSH(engine: Engine, folder: URL, tool: SSHTool) async throws {
+        let hybrid = SSHKeyAlgorithm.mlDSA44Ed25519
+        let made = try await engine.newSSHKey(algorithm: hybrid)
+        let imported = try await BitwardenCrypto().importSSHKey(made.privateKey, password: nil)
+        #expect(imported.publicKey == made.publicKey && imported.fingerprint == made.fingerprint)
+        let id = try await engine.save(ItemDraft(name: "Example Temporary Hybrid SSH Key", content: .sshKey(imported)))
+        do {
+            try await engine.sync()
+            let stored = try await engine.item(id: id)
+            guard case .sshKey(let key) = stored.content else { throw EngineError.notFound }
+            #expect(key.algorithm == hybrid)
+            #expect(key.fingerprint == made.fingerprint)
+            let identity = try #require(await engine.sshIdentities().first { $0.itemID == id })
+            let blob = identity.publicKeyBlob
+            let session = Data("synthetic SSH session".utf8)
+            let request = SSHSignRequest(publicKeyBlob: blob, data: session)
+            let signature = try #require(await engine.sshSignature(for: request))
+            var bindings = SSHSessionBindings()
+            let bound = bindings.bind(hostKey: blob, sessionID: session, signature: signature, forwarding: false)
+            #expect(bound)
+            var header = SSHWire.string(session) + Data([50]) + SSHWire.string(Data("test-user".utf8))
+            header += SSHWire.string(Data("ssh-connection".utf8)) + SSHWire.string(Data("publickey".utf8)) + Data([1])
+            let payload = header + SSHWire.string(Data(hybrid.rawValue.utf8)) + SSHWire.string(blob)
+            #expect(bindings.verifiedDestination(publicKey: blob, data: payload, flags: 0) != nil)
+            let wrongType = header + SSHWire.string(Data(SSHKeyAlgorithm.ed25519.rawValue.utf8)) + SSHWire.string(blob)
+            #expect(bindings.verifiedDestination(publicKey: blob, data: wrongType, flags: 0) == nil)
+
+            var reader = SSHReader(signature)
+            let signatureType = reader.string(maximum: 64)
+            let signatureBytes = reader.string(maximum: SSHWire.maximumKeyBytes)
+            let algorithm = try #require(signatureType)
+            let parts = try #require(signatureBytes)
+            try #require(!parts.isEmpty && reader.remaining == 0)
+            for index in [parts.startIndex, parts.index(before: parts.endIndex)] {
+                var changed = parts
+                changed[index] ^= 1
+                var fresh = SSHSessionBindings()
+                let accepted = fresh.bind(hostKey: blob, sessionID: session,
+                                          signature: SSHWire.string(algorithm) + SSHWire.string(changed), forwarding: false)
+                #expect(!accepted)
+            }
+
+            // Older clients must still see the Ed25519 key in a vault that also holds a hybrid key.
+            let supported = try tool("ssh", ["-Q", "key"], Data()).output.split(whereSeparator: \.isNewline)
+            let listed = try tool("ssh-add", ["-L"], Data())
+            try #require(listed.status == 0)
+            let lines = listed.output.split(whereSeparator: \.isNewline)
+            #expect(lines.contains { $0.hasPrefix(SSHKeyAlgorithm.ed25519.rawValue + " ") })
+            if supported.contains(Substring(hybrid.rawValue)) {
+                let publicLine = key.publicKey.split(separator: " ").prefix(2).joined(separator: " ") + " "
+                #expect(lines.contains { $0.hasPrefix(publicLine) })
+                try await checkOpenSSHInterop(key: key, folder: folder, tool: tool)
+                print("OpenSSH signed and verified a hybrid key through the HonkPass agent.")
+            } else if ProcessInfo.processInfo.environment["HONKPASS_TEST_OPENSSH_DIR"] != nil {
+                Issue.record("The selected OpenSSH tools do not support ssh-mldsa44-ed25519.")
+            }
+        } catch {
+            try await engine.change(.moveToTrash, ofItems: [id])
+            try await engine.change(.deletePermanently, ofItems: [id])
+            throw error
+        }
+        try await engine.change(.moveToTrash, ofItems: [id])
+        try await engine.change(.deletePermanently, ofItems: [id])
+    }
+
+    private func checkOpenSSHInterop(key: SSHKeyContent, folder: URL, tool: SSHTool) async throws {
+        let pub = folder.appending(path: "hybrid.pub"), signers = folder.appending(path: "hybrid-signers")
+        try Data((key.publicKey + "\n").utf8).write(to: pub)
+        try Data(("tester " + key.publicKey + "\n").utf8).write(to: signers)
+        let message = folder.appending(path: "hybrid-message")
+        let data = Data("signed with a synthetic hybrid key\n".utf8)
+        try data.write(to: message)
+        let signed = try tool("ssh-keygen", ["-Y", "sign", "-n", "git", "-U", "-f", pub.path, message.path], Data())
+        try #require(signed.status == 0)
+        let verify = ["-Y", "verify", "-n", "git", "-I", "tester", "-f", signers.path, "-s", message.path + ".sig"]
+        try #require(tool("ssh-keygen", verify, data).status == 0)
+        try #require(tool("ssh-keygen", verify, Data("changed".utf8)).status != 0)
+
+        let foreign = folder.appending(path: "openssh-hybrid"), password = "synthetic-passphrase"
+        let generated = try tool("ssh-keygen", ["-q", "-t", "mldsa44-ed25519", "-N", password, "-C", "test", "-f", foreign.path], Data())
+        try #require(generated.status == 0)
+        let pem = try String(contentsOf: foreign, encoding: .utf8)
+        let crypto = BitwardenCrypto()
+        await #expect(throws: EngineError.sshKeyImport(.passwordRequired)) { _ = try await crypto.importSSHKey(pem, password: nil) }
+        await #expect(throws: EngineError.sshKeyImport(.wrongPassword)) { _ = try await crypto.importSSHKey(pem, password: "wrong") }
+        let imported = try await crypto.importSSHKey(pem, password: password)
+        let expected = try String(contentsOf: foreign.appendingPathExtension("pub"), encoding: .utf8)
+        #expect(imported.publicKey == expected.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     @Test func anImportReachesTheServerWithItsFolderAndItsItems() async throws {

@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Täytä kirjautumistiedot" },
+  "hpOtherVaultAccounts": { "m": "Muut holvin tilit" },
+  "hpChooseAccount": { "m": "Valitse tili" },
   "hpWebsiteMatchSummary": { "m": "HonkPass ehdottaa automaattista täyttöä, kun osoite vastaa tätä sääntöä." },
   "hpVaultSyncInterval": { "m": "Taustasynkronoinnin aikaväli" },
   "hpGravatarHint": { "m": "HonkPass lähettää sähköpostiosoitteesi SHA-256-tiivisteen Gravatarille profiilikuvasi hakemista varten." },

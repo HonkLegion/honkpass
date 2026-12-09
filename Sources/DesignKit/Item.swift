@@ -13,7 +13,11 @@ public struct BWItem<Start: View, End: View>: View {
     private let action: () -> Void
     private let start: Start
     private let end: End
-    private var contentEndIcon: BWIcon?
+    private enum ContentEnd {
+        case icon(BWIcon)
+        case badge(String)
+    }
+    private var contentEnd: ContentEnd?
     @State private var isHovered = false
 
     /// - Parameters:
@@ -65,14 +69,20 @@ public struct BWItem<Start: View, End: View>: View {
                         }
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.trailing, hasEnd || contentEndIcon != nil ? 0 : Metric.space(3))
+                        .padding(.trailing, hasEnd || contentEnd != nil ? 0 : Metric.space(3))
                     }
                     // The end slot of the content, "tw-flex tw-items-center": it has the trailing
                     // padding of the row when the row has no buttons of its own.
-                    if let contentEndIcon {
-                        IconView(contentEndIcon, size: Metric.rem)
+                    switch contentEnd {
+                    case .icon(let icon):
+                        IconView(icon, size: Metric.rem)
                             .foregroundStyle(.theme(.textMain))
                             .padding(.trailing, hasEnd ? 0 : Metric.space(3))
+                    case .badge(let text):
+                        BWBadge(text)
+                            .padding(.trailing, hasEnd ? 0 : Metric.space(5))
+                    case nil:
+                        EmptyView()
                     }
                 }
                 .padding(.leading, Metric.space(3))
@@ -110,7 +120,14 @@ public extension BWItem {
     /// the arrow of a row that opens something.
     func contentEnd(_ icon: BWIcon) -> BWItem {
         var item = self
-        item.contentEndIcon = icon
+        item.contentEnd = .icon(icon)
+        return item
+    }
+
+    /// An action label inside the row's button, so its whole width accepts the same click.
+    func contentEnd(badge: String?) -> BWItem {
+        var item = self
+        item.contentEnd = badge.map(ContentEnd.badge)
         return item
     }
 }

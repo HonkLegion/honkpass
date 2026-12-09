@@ -41,6 +41,8 @@ final class ItemForm {
     private(set) var removedField: (field: CustomField, index: Int)?
     /// The SSH key on the clipboard is encrypted: the dialog that asks for its password is open.
     var asksForSSHKeyPassword = false
+    var isUpdatingSSHKey = false
+    var hasImportedSSHKey = false
     /// The help behind the question mark of the authenticator key is open.
     var showsVerificationKeyHelp = false
 

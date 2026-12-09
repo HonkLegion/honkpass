@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Заповнити дані входу" },
+  "hpOtherVaultAccounts": { "m": "Інші облікові записи у сховищі" },
+  "hpChooseAccount": { "m": "Вибрати обліковий запис" },
   "hpWebsiteMatchSummary": { "m": "HonkPass пропонує автозаповнення, коли адреса відповідає цьому правилу." },
   "hpVaultSyncInterval": { "m": "Інтервал фонової синхронізації" },
   "hpGravatarHint": { "m": "HonkPass надсилає сервісу Gravatar хеш SHA-256 вашої електронної адреси, щоб знайти зображення профілю." },

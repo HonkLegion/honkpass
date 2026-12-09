@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Udfyld login" },
+  "hpOtherVaultAccounts": { "m": "Andre konti i boksen" },
+  "hpChooseAccount": { "m": "Vælg konto" },
   "hpWebsiteMatchSummary": { "m": "Autoudfyldning tilbydes, når adressen matcher denne regel." },
   "hpVaultSyncInterval": { "m": "Interval for synkronisering i baggrunden" },
   "hpGravatarHint": { "m": "HonkPass sender en SHA-256-hash af din mailadresse til Gravatar for at hente dit profilbillede." },

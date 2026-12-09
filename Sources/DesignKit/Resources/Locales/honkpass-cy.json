@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Llenwi manylion mewngofnodi" },
+  "hpOtherVaultAccounts": { "m": "Cyfrifon eraill yn y gladdgell" },
+  "hpChooseAccount": { "m": "Dewis cyfrif" },
   "hpWebsiteMatchSummary": { "m": "Cynigir awtolenwi pan fydd y cyfeiriad yn cyfateb i’r rheol hon." },
   "hpVaultSyncInterval": { "m": "Cyfnod rhwng cysoniadau yn y cefndir" },
   "hpGravatarHint": { "m": "Mae HonkPass yn anfon stwnsh SHA-256 o’ch cyfeiriad e-bost at Gravatar i nôl eich llun proffil." },

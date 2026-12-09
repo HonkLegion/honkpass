@@ -218,7 +218,8 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // The extra AppKit shadow follows the rectangular panel frame. Glass draws the rounded edge.
+        panel.hasShadow = false
         panel.delegate = self
         let actions = QuickAccessView.Actions(
             showMainWindow: { [weak self] in

@@ -1,4 +1,8 @@
 {
+  "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
+  "hpFillLogin": { "m": "Encher os datos de acceso" },
+  "hpOtherVaultAccounts": { "m": "Outras contas da caixa forte" },
+  "hpChooseAccount": { "m": "Escoller conta" },
   "hpWebsiteMatchSummary": { "m": "HonkPass ofrece o enchido automático cando o enderezo cumpre esta regra." },
   "hpVaultSyncInterval": { "m": "Intervalo de sincronización en segundo plano" },
   "hpGravatarHint": { "m": "HonkPass envía a Gravatar un resumo SHA-256 do teu enderezo de correo para obter a túa imaxe de perfil." },
