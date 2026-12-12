@@ -57,18 +57,23 @@ public struct VaultSort: Sendable, Hashable {
 }
 
 public extension VaultContents {
+    /// Count active items once for the current owner, independent of the search field.
+    func sidebarCounts(owner: VaultOwner) -> [VaultFilter: Int] {
+        var counts: [VaultFilter: Int] = [:]
+        for item in items where !item.isInTrash && !item.isArchived && owner.includes(item) {
+            counts[.allItems, default: 0] += 1
+            counts[.type(item.type), default: 0] += 1
+            if item.isFavorite { counts[.favorites, default: 0] += 1 }
+        }
+        return counts
+    }
+
     /// The items of a filter that match the search text, sorted by name unless `sort` says otherwise.
     /// Items in the trash appear in the trash only, archived items in the archive or the trash.
     func items(in filter: VaultFilter, owner: VaultOwner = .all, search: String = "", sort: VaultSort? = nil) -> [VaultItemSummary] {
         let needle = search.trimmingCharacters(in: .whitespaces)
         let byName = items
-            .filter { item in
-                switch owner {
-                case .all: true
-                case .user: item.organizationID == nil
-                case .organization(let id): item.organizationID == id
-                }
-            }
+            .filter { owner.includes($0) }
             .filter { item in
                 // createFilterFunction of the reference: the trash holds every deleted item, the
                 // archive the archived ones that are not deleted, and no other list shows either.
@@ -104,6 +109,16 @@ public extension VaultContents {
                 }
                 return order == (key.isAscending ? .orderedAscending : .orderedDescending)
             }
+        }
+    }
+}
+
+private extension VaultOwner {
+    func includes(_ item: VaultItemSummary) -> Bool {
+        switch self {
+        case .all: true
+        case .user: item.organizationID == nil
+        case .organization(let id): item.organizationID == id
         }
     }
 }

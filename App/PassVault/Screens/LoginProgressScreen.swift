@@ -5,6 +5,7 @@ import SwiftUI
 /// Covers the existing form without destroying its fields if authentication fails.
 struct LoginProgressScreen: View {
     var phase: AuthenticationPhase
+    var drawsBackground = true
 
     private var label: String {
         switch phase {
@@ -18,6 +19,7 @@ struct LoginProgressScreen: View {
     var body: some View {
         VStack(spacing: Metric.space(5)) {
             Illustration(.brandMark)
+                .foregroundStyle(.theme(.vaultSymbol))
                 .frame(width: Metric.space(24), height: Metric.space(24))
             Text(label)
                 .textStyle(.h3)
@@ -25,11 +27,11 @@ struct LoginProgressScreen: View {
             HStack(spacing: Metric.space(3)) {
                 ProgressView().controlSize(.small)
                 Text(BWText["loading"]).textStyle(.body)
-                    .foregroundStyle(.theme(.textMuted))
+                    .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.theme(.bgTertiary))
+        .background { if drawsBackground { VaultWindowBackground() } }
         .accessibilityElement(children: .combine)
     }
 }

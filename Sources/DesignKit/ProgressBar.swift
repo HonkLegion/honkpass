@@ -30,12 +30,12 @@ public struct BWProgressBar: View {
             GeometryReader { track in
                 // "tw-transition-all tw-h-2 tw-rounded tw-bg-primary-600", as wide as the per cent
                 RoundedRectangle(cornerRadius: radius)
-                    .fill(.theme(.primary600))
+                    .fill(Color.accentColor)
                     .frame(width: track.size.width * CGFloat(percent) / 100)
                     .animation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.15), value: percent)
             }
             .frame(height: Metric.space(2))
-            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.secondary100)))
+            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.vaultLine)))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .padding(.vertical, Metric.space(1))
             // "tw-flex tw-text-fg-body" around a bit-hint, "tw-mt-1 tw-text-xs tw-text-muted"

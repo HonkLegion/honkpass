@@ -15,8 +15,7 @@ struct ServerDialog: View {
     @FocusState private var isFieldFocused: Bool
 
     var body: some View {
-        // The title is English in every language of the reference: it has no text key.
-        BWDialog(title: "Self-hosted environment", onClose: close) {
+        BWDialog(title: BWText["selfHostedServer"], symbol: "server.rack", onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 BWFormField(BWText["baseUrl"], isFocused: isFieldFocused, error: fieldProblem,
                             hint: BWText["selfHostedBaseUrlHint"]) {
@@ -40,8 +39,8 @@ struct ServerDialog: View {
                 }
             }
         } footer: {
-            BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
             BWButton(BWText["cancel"], isBlock: false, action: close)
+            BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
         }
         .onAppear {
             baseURL = flow.serverURL?.absoluteString ?? ""

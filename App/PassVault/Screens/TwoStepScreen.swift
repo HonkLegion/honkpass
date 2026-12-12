@@ -203,7 +203,7 @@ struct TwoStepMethodsDialog: View {
     let challenge: TwoStepChallenge
 
     var body: some View {
-        BWDialog(title: BWText["selectTwoStepLoginMethod"], size: .large, hasAltGround: true, onClose: close) {
+        BWDialog(title: BWText["selectTwoStepLoginMethod"], symbol: "shield.lefthalf.filled", size: .large, hasAltGround: true, onClose: close) {
             // bit-item-group. The reference lists email before the authenticator app, and a
             // security key last.
             VStack(spacing: 0) {

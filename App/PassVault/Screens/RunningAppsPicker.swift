@@ -29,9 +29,10 @@ struct RunningAppsPicker: View {
     private var selection: RunningApp? { filtered.first { $0.id == selectedID } }
 
     var body: some View {
-        BWDialog(title: BWText["honkpassChooseApp"], onClose: close) {
+        BWDialog(title: BWText["honkpassChooseApp"], symbol: "macwindow", onClose: close) {
             VStack(alignment: .leading, spacing: Metric.space(3)) {
-                BWSearchField(text: $search, placeholder: BWText["honkpassSearchApps"], takesFocus: true)
+                BWSearchField(text: $search, placeholder: BWText["honkpassSearchApps"], takesFocus: true,
+                              vaultStyle: true, showsShortcut: false)
                     .disabled(form.isReadingApp)
                 if isLoading {
                     ProgressView(BWText["honkpassLoadingApps"])
@@ -78,10 +79,10 @@ struct RunningAppsPicker: View {
                 if form.isReadingApp { ProgressView().controlSize(.small) }
             }
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["honkpassAssignApp"], kind: .primary, isBlock: false, action: assign)
                 .disabled(selection == nil || selection.map(assigned) == true || form.isReadingApp)
                 .keyboardShortcut(.defaultAction)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
         }
         .task(id: reload) {
             isLoading = true

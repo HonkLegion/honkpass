@@ -13,10 +13,23 @@ struct RootView: View {
     /// The notices this window has shown and the engine has not taken off its list yet.
     @State private var shownNotices: Set<EngineNotice> = []
 
+    private var showsAuthenticationProgress: Bool {
+        switch model.state.session {
+        case .loggedOut: model.state.activity == .loggingIn || model.state.activity == .loadingVault
+        case .locked: model.state.activity == .unlocking
+        case .unlocked: false
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // The strip at the top of the reference window; the window buttons sit on it.
-            WindowTopBar(model: model, navigation: navigation)
+            if !model.state.session.isUnlocked {
+                if model.state.session == .loggedOut {
+                    WindowDragRegion().frame(height: Metric.windowStripHeight)
+                } else {
+                    WindowTopBar()
+                }
+            }
             Group {
                 if model.state.activity == .starting {
                     Color.clear
@@ -35,20 +48,30 @@ struct RootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .disabled(model.state.activity == .loggingIn || model.state.activity == .loadingVault)
-            .overlay {
-                if model.state.session == .loggedOut,
-                   model.state.activity == .loggingIn || model.state.activity == .loadingVault {
-                    LoginProgressScreen(phase: model.state.authenticationPhase ?? .authenticating)
-                }
+        }
+        // Keep the form alive on failure. The progress view and the opening cover use the whole window.
+        .disabled(showsAuthenticationProgress)
+        .opacity(showsAuthenticationProgress ? 0 : 1)
+        .accessibilityHidden(showsAuthenticationProgress)
+        .overlay {
+            if showsAuthenticationProgress {
+                LoginProgressScreen(phase: model.state.authenticationPhase ?? .authenticating, drawsBackground: false)
+                    .background { WindowDragRegion() }
             }
         }
-        .background(.theme(.bgTertiary))
+        .background {
+            if !model.state.session.isUnlocked {
+                VaultWindowBackground()
+            } else {
+                Color.theme(.vaultDetail)
+            }
+        }
         // This is only an opening effect. The session switch above removes vault views on lock.
         .overlay { VaultOpeningCover(isUnlocked: model.state.session.isUnlocked) }
         // The open menu of a row and the open list of a select of the item form lie over the
         // whole window, behind a dialog.
         .bwMenuHost()
-        .bwDropdownHost()
+        .bwDropdownHost(vaultStyle: true)
         .bwPopoverHost()
         // A dialog covers the whole window, the strip too.
         .overlay {
@@ -80,20 +103,12 @@ struct RootView: View {
                 AssignCollectionsDialog(model: model, navigation: navigation, itemID: itemID)
             } else if let dialog = navigation.folderDialog, model.state.session.isUnlocked {
                 FolderDialog(model: model, navigation: navigation, dialog: dialog)
-            } else if navigation.settingsTab != nil, case .unlocked(let account) = model.state.session {
-                SettingsDialog(model: model, navigation: navigation, preferences: preferences, account: account)
             } else if navigation.isExporting, model.state.session.isUnlocked {
                 ExportDialog(model: model, navigation: navigation)
             } else if navigation.isImporting, model.state.session.isUnlocked {
                 ImportDialog(model: model, navigation: navigation)
             } else if let result = navigation.importResult, model.state.session.isUnlocked {
                 ImportSuccessDialog(result: result) { navigation.importResult = nil }
-            }
-        }
-        // "Type shortcut", which "edit shortcut" of the settings opens: over the settings dialog.
-        .overlay {
-            if let which = navigation.editedShortcut {
-                ShortcutDialog(preferences: preferences, which: which) { navigation.editedShortcut = nil }
             }
         }
         // The question of an action lies over the dialog it was asked from.
@@ -116,24 +131,6 @@ struct RootView: View {
                     if wantsMore, let help = URL(string: "https://bitwarden.com/help/fingerprint-phrase/") {
                         NSWorkspace.shared.open(help)
                     }
-                }
-            }
-        }
-        // After the capture of the window was turned off, the reference asks whether the window is
-        // still seen: a user at a remote screen who sees it no more gets the capture back.
-        .overlay {
-            if navigation.asksWhetherWindowIsVisible {
-                BWSimpleDialog(kind: .info, title: BWText["confirmWindowStillVisibleTitle"],
-                               text: BWText["confirmWindowStillVisibleContent"], acceptTitle: BWText["ok"], hasCancel: false) { isSeen in
-                    navigation.asksWhetherWindowIsVisible = false
-                    if !isSeen { preferences.allowsScreenshots = true }
-                }
-                .task {
-                    // Ten seconds without an answer count as "not seen".
-                    try? await Task.sleep(for: .seconds(10))
-                    guard !Task.isCancelled, navigation.asksWhetherWindowIsVisible else { return }
-                    navigation.asksWhetherWindowIsVisible = false
-                    preferences.allowsScreenshots = true
                 }
             }
         }

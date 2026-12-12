@@ -26,6 +26,8 @@ struct QuickAccessView: View {
     @Bindable var state: QuickAccessState
     @Bindable var navigation: VaultNavigation
     let actions: Actions
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     /// The row the pointer is over: it shows "fill", as the row the keyboard is on.
     @State private var hoveredRowID: String?
@@ -88,9 +90,13 @@ struct QuickAccessView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            Color(nsColor: .windowBackgroundColor)
+                .opacity(reduceTransparency || contrast == .increased ? 1 : PopupGlass.fillOpacity)
+        }
         // The nonactivating panel can have the keyboard while another app stays active.
         .environment(\.controlActiveState, state.hasKeyboard ? .key : .inactive)
-        .bwMenuHost(usesNativeGlass: true)
+        .bwMenuHost(quickAccess: true)
         // The master password of an item that asks for it, before a protected field is copied.
         .overlay {
             if navigation.protectedAction != nil, model.state.session.isUnlocked {
@@ -164,7 +170,7 @@ struct QuickAccessView: View {
     private var targetContext: some View {
         HStack(spacing: 8) {
             if let target = state.target {
-                Image(systemName: "macwindow").accessibilityHidden(true)
+                Image(systemName: "macwindow").foregroundStyle(.theme(.vaultSymbol)).accessibilityHidden(true)
                 Text(BWText["honkpassQuickFillTarget", target.appName])
                     .lineLimit(1)
                     .help(target.appName)
@@ -206,11 +212,9 @@ struct QuickAccessView: View {
                 if isDetail { _ = actions.key(.left) }
             } label: {
                 HStack(spacing: 12) {
-                    ItemRowIcon(model: model, item: item)
+                    ItemRowIcon(model: model, item: item, badgeSize: 30)
                         .frame(width: 32, height: 32)
-                    let layout = isDetail ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-                    layout {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).font(QuickAccessStyle.title).foregroundStyle(.primary)
                             .lineLimit(1).help(item.name).layoutPriority(1)
                         let subtitle = subtitle(item)
@@ -235,7 +239,8 @@ struct QuickAccessView: View {
                         if isSelected, canFill == returnFills { Image(systemName: "return").accessibilityHidden(true) }
                     }
                     .font(QuickAccessStyle.subtitle)
-                    .padding(.horizontal, 7).frame(height: 30)
+                    .padding(.horizontal, 10).frame(height: 26)
+                    .background(.primary.opacity(isSelected ? 0.065 : 0), in: Capsule())
                 }
                 .buttonStyle(QuickAccessButtonStyle())
                 .opacity(active ? 1 : 0)
@@ -268,37 +273,34 @@ struct QuickAccessView: View {
             resultRow(row, isSelected: true, isDetail: true)
                 .padding(.horizontal, 12).padding(.vertical, 6)
             Divider().padding(.horizontal, 16)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(QuickItemAction.offered(for: row.item), id: \.self) { action in
-                            if action == .openWindow { Divider().padding(.vertical, 4) }
-                            Button {
-                                state.markedAction = action
-                                actions.perform(action, row)
-                            } label: {
-                                HStack {
-                                    Text(action.title(target: state.target))
-                                    Spacer()
-                                    if let shortcut = action.shortcut { Text(shortcut).foregroundStyle(.secondary) }
-                                }
-                                .padding(.horizontal, 10)
-                                .frame(height: Metric.quickAccessActionHeight)
+            BWScrollView(scrollTarget: state.markedAction.map { BWScrollTarget(id: $0) }) {
+                VStack(spacing: 0) {
+                    ForEach(QuickItemAction.offered(for: row.item), id: \.self) { action in
+                        if action == .openWindow { Divider().padding(.vertical, 4) }
+                        Button {
+                            state.markedAction = action
+                            actions.perform(action, row)
+                        } label: {
+                            HStack {
+                                Text(action.title(target: state.target))
+                                Spacer()
+                                if let shortcut = action.shortcut { Text(shortcut).foregroundStyle(.secondary) }
                             }
-                            .buttonStyle(QuickAccessButtonStyle())
-                            .background(RoundedRectangle(cornerRadius: 7)
-                                .fill(state.markedAction == action ? QuickAccessStyle.selection : .clear))
-                            .id(action)
-                            .bwMenu(isOpen: Binding(get: { action == .fill && state.fillMenuRowID == row.id },
-                                                    set: { if !$0 && action == .fill { state.fillMenuRowID = nil } })) {
-                                QuickAccessState.fillFields(of: row.item).map { field in
-                                    BWMenuItem(BWText[ItemCopier.toastKey(for: field)]) { actions.requestFill(field, row.item) }
-                                }
+                            .padding(.horizontal, 10)
+                            .frame(height: Metric.quickAccessActionHeight)
+                        }
+                        .buttonStyle(QuickAccessButtonStyle())
+                        .background(RoundedRectangle(cornerRadius: 7)
+                            .fill(state.markedAction == action ? QuickAccessStyle.selection : .clear))
+                        .id(action)
+                        .bwMenu(isOpen: Binding(get: { action == .fill && state.fillMenuRowID == row.id },
+                                                set: { if !$0 && action == .fill { state.fillMenuRowID = nil } })) {
+                            QuickAccessState.fillFields(of: row.item).map { field in
+                                BWMenuItem(BWText[ItemCopier.toastKey(for: field)]) { actions.requestFill(field, row.item) }
                             }
                         }
-                    }.padding(.horizontal, 12).padding(.vertical, 4)
-                }
-                .onChange(of: state.markedAction) { _, action in if let action { proxy.scrollTo(action) } }
+                    }
+                }.padding(.horizontal, 12).padding(.vertical, 4)
             }
         }.font(QuickAccessStyle.menu)
     }
@@ -388,7 +390,7 @@ struct QuickAccessView: View {
             : (neverMatches ? "loginNeverMatchDesc" : (saved.count == 1 ? "loginSingleSiteDesc" : "loginMultipleSitesDesc"))
         )
         let answers = state.fillAnswers
-        return BWDialog(title: BWText[title], onClose: { actions.answerFill(.cancel) }) {
+        return BWDialog(title: BWText[title], symbol: "shield.lefthalf.filled", onClose: { actions.answerFill(.cancel) }) {
             VStack(alignment: .leading, spacing: 0) {
                 // p bitTypography="body2"
                 Text(isApp ? BWText["honkpassConfirmAppFillDescription", pending.item.name] : BWText[text])
@@ -445,8 +447,8 @@ struct QuickAccessView: View {
     /// A button of the question. The one the keyboard is on has the ring of the focus.
     private func answerButton(_ title: String, _ answer: QuickAccessState.FillAnswer, kind: BWButton.Kind) -> some View {
         return BWButton(title, kind: kind) { actions.answerFill(answer) }
-            .overlay(BWControlShape()
-                .strokeBorder(.theme(state.markedFillAnswer == answer ? .borderFocus : .clear), lineWidth: 2)
+            .overlay(RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(state.markedFillAnswer == answer ? Color.accentColor : .clear, lineWidth: 2)
                 .padding(-3)
                 .allowsHitTesting(false))
     }

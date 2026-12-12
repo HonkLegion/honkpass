@@ -4,6 +4,7 @@ import SwiftUI
 /// (libs/components/src/item). `start` is the slot before the texts and `end` the slot of the
 /// row's own buttons, which are not part of the choice.
 public struct BWItem<Start: View, End: View>: View {
+    @Environment(\.vaultInspector) private var inspector
     private let title: String
     private let secondary: String?
     private let height: CGFloat?
@@ -42,7 +43,7 @@ public struct BWItem<Start: View, End: View>: View {
     }
 
     public var body: some View {
-        let radius = Metric.containerCornerRadius
+        let radius = inspector ? 14 : Metric.containerCornerRadius
         let hasEnd = End.self != EmptyView.self
         // host: "tw-flex tw-rounded-lg tw-gap-3 tw-justify-between"
         HStack(spacing: Metric.space(3)) {
@@ -103,9 +104,10 @@ public struct BWItem<Start: View, End: View>: View {
         // host: "tw-rounded-lg tw-bg-bg-primary tw-border tw-border-solid tw-border-border-base tw-min-h-9",
         // with the pointer over the choice "tw-bg-bg-brand-softer"
         .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(isHovered ? .bgBrandSofter : .bgPrimary)))
+        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(inspector ? .vaultCard : (isHovered ? .bgBrandSofter : .bgPrimary)))
+            .overlay(RoundedRectangle(cornerRadius: radius).fill(Color.theme(.vaultSymbol).opacity(inspector && isHovered ? 0.1 : 0))))
         // The focus: the border and a ring of one pixel around it, both in the focus colour.
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(isFocused ? .borderFocus : .borderBase), lineWidth: 1)
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(isFocused ? .borderFocus : (inspector ? .vaultLine : .borderBase)), lineWidth: 1)
             .allowsHitTesting(false))
         .overlay(RoundedRectangle(cornerRadius: radius + 1).strokeBorder(.theme(isFocused ? .borderFocus : .clear), lineWidth: 1)
             .padding(-1)

@@ -28,6 +28,8 @@ final class ItemForm {
     var revealed: Set<String> = []
     /// The websites whose match detection is shown, by their position.
     var openMatchDetection: Set<Int> = []
+    /// Synthetic form scenes can start with the folder list visible.
+    var startsWithFolderList = false
     /// The menu of "add website or app" is open.
     var isAddWebsiteMenuOpen = false
     /// The signature of an app the user chose is being read.

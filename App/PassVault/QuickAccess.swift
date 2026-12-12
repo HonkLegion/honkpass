@@ -175,7 +175,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
     /// the question for the master password of an item that asks for it.
     let navigation = VaultNavigation()
     private let panel: QuickAccessPanel
-    private let glass = NSGlassEffectView()
+    private let glass = PopupGlass.panel(cornerRadius: Metric.quickAccessCornerRadius)
     private let glassContent = NSView()
     private var hostedContent: NSView?
     private let model: AppModel
@@ -218,8 +218,8 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // The extra AppKit shadow follows the rectangular panel frame. Glass draws the rounded edge.
-        panel.hasShadow = false
+        // AppKit derives the shadow from the masked glass, including its transparent corners.
+        panel.hasShadow = true
         panel.delegate = self
         let actions = QuickAccessView.Actions(
             showMainWindow: { [weak self] in
@@ -245,8 +245,6 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         let content = NSHostingView(rootView: QuickAccessView(model: model, state: state, navigation: navigation,
                                                               actions: actions))
         content.sizingOptions = []
-        glass.style = .regular
-        glass.cornerRadius = Metric.quickAccessCornerRadius
         glass.frame = NSRect(origin: .zero, size: Self.size)
         glassContent.frame = glass.bounds
         glassContent.autoresizingMask = [.width, .height]
@@ -300,6 +298,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         glass.frame = NSRect(origin: .zero, size: panel.frame.size)
         glassContent.frame = glass.bounds
         hostedContent?.frame = glassContent.bounds
+        panel.invalidateShadow()
     }
 
     #if DEBUG

@@ -1,12 +1,6 @@
 import SwiftUI
 
-// Copies of the controls of libs/components. Each comment names the source and quotes the
-// classes it copies. Sizes are in points with one rem = 14 (Metric).
-
-// MARK: Button
-
-/// `bitButton`, size default: libs/components/src/button/button.component.ts and
-/// shared/base-button.directive.ts.
+/// Standard actions for forms, confirmations and sheets.
 public struct BWButton: View {
     public enum Kind: Sendable {
         case primary, secondary
@@ -26,7 +20,6 @@ public struct BWButton: View {
     private let isSmall: Bool
     private let isCapsule: Bool
     private let action: () -> Void
-    @Environment(\.hasFloatingActionBackdrop) private var hasFloatingActionBackdrop
 
     /// - Parameters:
     ///   - icon: an icon inside the label, which has "tw-mr-1".
@@ -46,71 +39,24 @@ public struct BWButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
-            HStack(spacing: startIcon == nil ? Metric.space(1) : Metric.space(2)) {
-                if let icon = startIcon ?? icon { IconView(icon, size: TextStyle.smTight.size) }
-                Text(title)
+        let button = Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon = startIcon ?? icon { IconView(icon, size: 14) }
+                Text(title).font(.system(size: isSmall ? 12 : 13, weight: .medium))
+                    .multilineTextAlignment(.center)
             }
-            // "tw-pt-[calc(0.625rem_-_1px)] tw-pb-[calc(0.625rem_-_1px)] tw-px-4 tw-text-sm/5", "tw-font-medium";
-            // small: "tw-pt-[calc(theme(spacing.2)_-_1px)] tw-pb-[...] tw-px-3 tw-text-xs/4"
-            .textStyle(isSmall ? TextStyle(size: 0.75 * Metric.rem, lineHeight: Metric.rem, weight: 500) : .smTight.weight(500))
-            .padding(.vertical, (isSmall ? Metric.space(2) : 0.625 * Metric.rem) - 1)
-            .padding(.horizontal, Metric.space(isSmall ? 3 : 4))
-            .frame(maxWidth: isBlock ? .infinity : nil)
-            // The one pixel border is outside the padding.
-            .padding(1)
+            .frame(maxWidth: isBlock ? .infinity : nil, minHeight: isSmall ? 16 : 20)
         }
-        .buttonStyle(Style(kind: kind, isCapsule: isCapsule))
-        .background {
-            if hasFloatingActionBackdrop {
-                BWFloatingActionBackdrop(cornerRadius: 0)
-                    .clipShape(BWControlShape(isCapsule: isCapsule))
-            }
-        }
-    }
+        .controlSize(isSmall ? .regular : .large)
+        .buttonBorderShape(isCapsule || !isBlock ? .capsule : .roundedRectangle(radius: 12))
 
-    private struct Style: ButtonStyle {
-        let kind: Kind
-        let isCapsule: Bool
-        @Environment(\.isEnabled) private var isEnabled
-        @State private var isHovered = false
-
-        func makeBody(configuration: Configuration) -> some View {
-            let active = isHovered || configuration.isPressed
-            let colours = colours(active: active)
-            let shape = BWControlShape(isCapsule: isCapsule)
-            configuration.label
-                .foregroundStyle(.theme(colours.text))
-                // "tw-rounded-xl", "tw-border tw-border-solid"
-                .background(shape.fill(.theme(colours.background)))
-                .overlay(shape.strokeBorder(.theme(colours.border), lineWidth: 1))
-                .contentShape(shape)
-                .onHover { isHovered = $0 }
-                .pointerStyle(isEnabled ? .link : .default)
-        }
-
-        private func colours(active: Bool) -> (text: ThemeColor, background: ThemeColor, border: ThemeColor) {
-            guard isEnabled else {
-                // "aria-disabled:!tw-text-fg-inactive", "aria-disabled:!tw-bg-bg-inactive aria-disabled:tw-border-border-base"
-                return (.fgInactive, .bgInactive, .borderBase)
-            }
-            switch kind {
-            case .primary:
-                // "tw-border-border-brand tw-bg-bg-brand hover:tw-bg-bg-brand-strong hover:tw-border-border-brand-strong", "tw-text-fg-contrast"
-                return (.fgContrast, active ? .bgBrandStrong : .bgBrand, active ? .borderBrandStrong : .borderBrand)
-            case .secondary:
-                // "tw-bg-bg-secondary tw-border-border-base tw-text-fg-heading hover:tw-bg-bg-quaternary hover:tw-text-fg-brand-strong"
-                return (active ? .fgBrandStrong : .fgHeading, active ? .bgQuaternary : .bgSecondary, .borderBase)
-            case .danger:
-                return (.fgContrast, active ? .bgDangerStrong : .bgDanger, active ? .borderDangerStrong : .borderDanger)
-            case .primaryInverted:
-                return (active ? .bgBrandStrong : .bgBrand, .fgContrast, active ? .borderBrandStrong : .borderBrand)
-            }
+        switch kind {
+        case .primary: button.buttonStyle(.glassProminent)
+        case .danger: button.buttonStyle(.glassProminent).tint(.red)
+        case .secondary, .primaryInverted: button.buttonStyle(.glass)
         }
     }
 }
-
-// MARK: Icon button
 
 public extension EnvironmentValues {
     /// Changes only icon artwork, preserving button frames and hit areas.
@@ -121,6 +67,10 @@ public extension EnvironmentValues {
 
 /// `bitIconButton`: libs/components/src/icon-button/icon-button.component.ts.
 public struct BWIconButton: View {
+    @Environment(\.vaultRowActions) private var rowActions
+    @Environment(\.vaultInspector) private var inspector
+    @Environment(\.vaultRowSelected) private var selected
+    @Environment(\.vaultRowCompact) private var compact
     public enum Size: Sendable {
         /// "tw-text-xl tw-size-8": the size inside a form field (`bitSuffix`).
         case small
@@ -169,12 +119,19 @@ public struct BWIconButton: View {
 
     public var body: some View {
         let radius = isRound ? size.box / 2 : Metric.containerCornerRadius
-        let hoverBox = hoverSize ?? size.box
+        let box = compact ? CGFloat(26) : size.box
+        let hoverBox = hoverSize ?? box
         let hoverRadius = isRound ? hoverBox / 2 : Metric.containerCornerRadius
         Button(action: action) {
-            IconView(icon, size: glyphSize ?? size.icon)
-                .frame(width: size.box, height: size.box)
-                .foregroundStyle(.theme(foreground))
+            Group {
+                if (rowActions || inspector), let symbol = vaultSymbol {
+                    Image(systemName: symbol).font(.system(size: 13.5))
+                } else {
+                    IconView(icon, size: glyphSize ?? size.icon)
+                }
+            }
+                .frame(width: box, height: box)
+                .foregroundStyle(actionColor)
                 .background {
                     RoundedRectangle(cornerRadius: hoverRadius).fill(.theme(background))
                         .frame(width: hoverBox, height: hoverBox)
@@ -189,6 +146,26 @@ public struct BWIconButton: View {
         .pointerStyle(isEnabled ? .link : .default)
         .help(tooltip ?? label)
         .accessibilityLabel(label)
+    }
+
+    private var vaultSymbol: String? {
+        switch icon {
+        case .clone: "doc.on.doc"
+        case .ellipsisV: "ellipsis"
+        case .externalLink: "arrow.up.right.square"
+        case .eye: "eye"
+        case .eyeSlash: "eye.slash"
+        default: nil
+        }
+    }
+
+    private var actionColor: Color {
+        if selected && !isHovered { return Color.white.opacity(isEnabled ? 1 : 0.5) }
+        if (rowActions || inspector) && kind == .primaryGhost {
+            if !isEnabled { return Color.secondary.opacity(0.6) }
+            return isHovered ? Color.theme(.vaultSymbol) : Color.secondary
+        }
+        return Color.theme(foreground)
     }
 
     private var foreground: ThemeColor {
@@ -259,11 +236,18 @@ public struct BWLink: View {
                     if let trailingIcon { smallIcon(trailingIcon) }
                 }
             }
-            .foregroundStyle(.theme(isEnabled ? (isHovered ? .fgBrandStrong : colour) : .fgInactive))
+            .foregroundStyle(.theme(isEnabled ? (isHovered ? .fgBrandStrong : colour) : .textMuted))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LinkButtonStyle())
         .onHover { isHovered = $0 }
         .pointerStyle(isEnabled ? .link : .default)
+    }
+
+    // The disabled label already uses a muted color. PlainButtonStyle dims it a second time.
+    private struct LinkButtonStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+        }
     }
 }
 
@@ -281,6 +265,7 @@ extension BWLink {
 /// form-control/form-control.component.html. `hint` is the `bit-hint` under the label; `help`
 /// adds the question mark after the label, which opens its popover.
 public struct BWCheckbox: View {
+    @Environment(\.vaultInspector) private var inspector
     private let title: String
     private let code: String?
     private let hint: String?
@@ -302,7 +287,12 @@ public struct BWCheckbox: View {
     public var body: some View {
         // label: "tw-items-start tw-gap-2 tw-inline-flex"
         HStack(alignment: .top, spacing: Metric.space(2)) {
-            box
+            if inspector {
+                VaultCheckmark(checked: isOn, hovered: isHovered)
+                    .frame(width: Metric.space(6), height: Metric.space(6) - 2)
+            } else {
+                box
+            }
             // span "tw-inline-flex tw-flex-col tw-pt-px"
             VStack(alignment: .leading, spacing: 0) {
                 // bit-label: "tw-inline-flex tw-gap-1 tw-items-baseline"

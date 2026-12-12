@@ -142,6 +142,7 @@ public extension BWIcon {
     static let ellipsisV = BWIcon(systemName: "ellipsis", rotationDegrees: 90)
     static let envelope = BWIcon(systemName: "envelope")
     static let exclamationTriangle = BWIcon(systemName: "exclamationmark.triangle")
+    static let exclamationTriangleFill = BWIcon(systemName: "exclamationmark.triangle.fill")
     static let eye = BWIcon(systemName: "eye")
     static let eyeSlash = BWIcon(systemName: "eye.slash")
     static let files = BWIcon(systemName: "doc.on.doc")

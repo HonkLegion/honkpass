@@ -57,19 +57,25 @@ struct GeneratorDialog: View {
     private var kind: GeneratorKind { session.options.kind }
 
     var body: some View {
-        BWDialog(title: BWText["generator"], size: .large, hasAltGround: true, onClose: close) {
+        BWDialog(title: BWText["generator"], symbol: "wand.and.stars", size: .large, hasAltGround: true, onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 kindToggle
-                if case .standalone = session.purpose, !preferences.hidesGeneratorNudge { nudge }
                 valueCard
+                if case .standalone = session.purpose, !preferences.hidesGeneratorNudge { nudge }
                 switch kind {
                 case .password: passwordOptions
                 case .passphrase: passphraseOptions
                 case .username: usernameOptions
                 }
-                historyItem
             }
         } footer: {
+            Button { navigation.showsGeneratorHistory = true } label: {
+                Label(BWText["generatorHistory"], systemImage: "clock.arrow.circlepath")
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain).foregroundStyle(.theme(.vaultSymbol))
+            .help(BWText["generatorHistory"])
+            Spacer(minLength: 8)
             footer
         }
         .onExitCommand(perform: close)
@@ -83,7 +89,7 @@ struct GeneratorDialog: View {
 
     // MARK: Parts
 
-    /// Share the Settings tabs, with only the kinds available for this generator's purpose.
+    /// Show only the options that the current form supports.
     @ViewBuilder
     private var kindToggle: some View {
         let password = (GeneratorKind.password, BWText["password"])
@@ -108,30 +114,30 @@ struct GeneratorDialog: View {
         }
     }
 
-    /// bit-card "tw-flex tw-justify-between tw-mb-4": the value, then the buttons that make a new one and copy it.
     private var valueCard: some View {
         BWCard {
-            HStack(alignment: .center, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    BWColorPassword(session.value, style: .base)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    if session.value.isEmpty {
+                        Text(verbatim: "—").foregroundStyle(.secondary)
+                    } else {
+                        BWColorPassword(session.value, style: TextStyle(size: 19, lineHeight: 25, weight: 600))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if kind == .passphrase {
-                        // p "tw-mb-0 tw-mt-2 tw-text-sm tw-text-muted"
-                        Text("\(BWText["length"]): \(session.value.count)")
-                            .textStyle(.sm)
-                            .foregroundStyle(.theme(.textMuted))
-                            .padding(.top, Metric.space(2))
+                        Text("\(BWText["length"]): \(session.value.count)").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // "tw-flex tw-items-center tw-space-x-1"
-                HStack(spacing: Metric.space(1)) {
-                    BWIconButton(.generate, label: BWText[generateKey]) { Task { await generate() } }
-                    BWIconButton(.clone, label: BWText[copyKey], action: copy)
-                        .disabled(session.value.isEmpty)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                VaultCircleButton("arrow.clockwise", label: BWText[generateKey]) { Task { await generate() } }
+                VaultToolbarButton(prominent: true, shape: .circle, action: copy) {
+                    Image(systemName: "doc.on.doc").font(.system(size: 15)).frame(width: 20)
                 }
+                .help(BWText[copyKey]).accessibilityLabel(BWText[copyKey])
+                .disabled(session.value.isEmpty)
             }
         }
-        .padding(.bottom, Metric.space(4))
+        .padding(.bottom, 14)
     }
 
     private var generateKey: String {
@@ -150,7 +156,6 @@ struct GeneratorDialog: View {
         }
     }
 
-    /// password-settings.component.html
     private var passwordOptions: some View {
         let options = $session.options.password
         let hint = BWText["spinboxBoundariesHint", String(PasswordOptions.lengthRange.lowerBound), String(PasswordOptions.lengthRange.upperBound)]
@@ -158,37 +163,26 @@ struct GeneratorDialog: View {
         return VStack(alignment: .leading, spacing: 0) {
             BWSectionHeader(BWText["options"])
             BWCard {
-                NumberField(BWText["length"], value: options.length, range: PasswordOptions.lengthRange, hint: hint, bottomMargin: 0)
-            }
-            .padding(.bottom, Metric.space(4))
-            BWCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    // div "tw-mb-4"
-                    Text(BWText["include"])
-                        .textStyle(.base)
-                        .padding(.bottom, Metric.space(4))
-                    // "tw-mb-4 tw-flex tw-flex-wrap tw-gap-4 sm:tw-gap-8"
-                    HStack(spacing: Metric.space(8)) {
+                VStack(alignment: .leading, spacing: 11) {
+                    NumberField(BWText["length"], value: options.length, range: PasswordOptions.lengthRange, hint: hint, bottomMargin: 0)
+                    Divider()
+                    Text(BWText["include"]).font(.headline)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 103), alignment: .leading)], spacing: 9) {
                         BWCheckbox(BWText["uppercaseLabel"], isOn: options.uppercase)
                         BWCheckbox(BWText["lowercaseLabel"], isOn: options.lowercase)
                         BWCheckbox(BWText["numbersLabel"], isOn: options.numbers)
                         BWCheckbox("!@#$%^&*", isOn: options.special)
                     }
-                    .padding(.bottom, Metric.space(4))
-                    // div "tw-flex": two fields "tw-basis-1/2", the first with "tw-mr-4"
-                    HStack(alignment: .top, spacing: Metric.space(4)) {
-                        NumberField(BWText["minNumbers"], value: options.minNumbers, range: PasswordOptions.minimumRange)
-                        NumberField(BWText["minSpecial"], value: options.minSpecial, range: PasswordOptions.minimumRange)
+                    HStack(alignment: .top, spacing: 16) {
+                        NumberField(BWText["minNumbers"], value: options.minNumbers, range: PasswordOptions.minimumRange, bottomMargin: 0)
+                        NumberField(BWText["minSpecial"], value: options.minSpecial, range: PasswordOptions.minimumRange, bottomMargin: 0)
                     }
                     BWCheckbox(BWText["avoidAmbiguous"], isOn: options.avoidAmbiguous)
                 }
             }
-            // bit-section: "tw-mb-5", which the "tw-mb-4" of its last card falls into.
-            .padding(.bottom, Metric.space(5))
         }
     }
 
-    /// passphrase-settings.component.html
     private var passphraseOptions: some View {
         let options = $session.options.passphrase
         let hint = BWText["spinboxBoundariesHint", String(PassphraseOptions.wordsRange.lowerBound), String(PassphraseOptions.wordsRange.upperBound)]
@@ -252,42 +246,6 @@ struct GeneratorDialog: View {
             }
             // bit-section: "tw-mb-5", which the "tw-mb-4" of its last card falls into.
             .padding(.bottom, Metric.space(5))
-        }
-    }
-
-    /// bit-item with "generator history" and an arrow: the text in the colour of a link
-    /// ("tw-font-semibold", "tw-text-fg-brand hover:tw-text-fg-brand-strong hover:tw-underline").
-    private var historyItem: some View {
-        HistoryLink { navigation.showsGeneratorHistory = true }
-    }
-
-    private struct HistoryLink: View {
-        let action: () -> Void
-        @State private var isHovered = false
-
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: Metric.space(4)) {
-                    Text(BWText["generatorHistory"])
-                        .underline(isHovered)
-                        .textStyle(.sm.weight(600))
-                        .foregroundStyle(.theme(isHovered ? .fgBrandStrong : .fgBrand))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    IconView(.angleRight, size: TextStyle.sm.size)
-                        .foregroundStyle(.theme(.fgBrand))
-                }
-                .padding(.horizontal, Metric.space(3))
-                .padding(.vertical, Metric.space(2))
-                .frame(minHeight: Metric.space(9) - 2)
-                .padding(1)
-                .background(BWControlShape().fill(.theme(isHovered ? .bgBrandSofter : .bgPrimary)))
-                .overlay(BWControlShape().strokeBorder(.theme(.borderBase), lineWidth: 1))
-                .contentShape(BWControlShape())
-            }
-            .buttonStyle(.plain)
-            .onHover { isHovered = $0 }
-            .pointerStyle(.link)
-            .padding(.bottom, Metric.space(1.5))
         }
     }
 
@@ -383,6 +341,8 @@ private struct NumberField: View {
             BWTextInput(text: $text)
                 .focused($isFocused)
                 .onSubmit(commit)
+        } suffix: {
+            Stepper(label, value: $value, in: range).labelsHidden()
         }
         .onAppear { text = String(value) }
         .onChange(of: value) { text = String(value) }
@@ -435,13 +395,13 @@ struct PasswordHistoryDialog: View {
     @State private var entries: [PasswordHistoryEntry]?
 
     var body: some View {
-        BWDialog(title: BWText["passwordHistory"], hasAltGround: true, onClose: close) {
-            VStack(alignment: .leading, spacing: 0) {
+        BWDialog(title: BWText["passwordHistory"], symbol: "key.fill", hasAltGround: true, onClose: close) {
+            VStack(alignment: .leading, spacing: 8) {
+                if entries == nil { ProgressView().frame(maxWidth: .infinity).padding() }
                 if let entries, entries.isEmpty {
-                    Text(BWText["noPasswordsInList"])
-                        .textStyle(.body)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Metric.space(6))
+                    StatusLockup(illustration: .noCredentials, title: BWText["noPasswordsInList"], description: "") {
+                        EmptyView()
+                    }
                 }
                 ForEach(Array((entries ?? []).enumerated()), id: \.offset) { _, entry in
                     row(entry)
@@ -456,31 +416,13 @@ struct PasswordHistoryDialog: View {
         }
     }
 
-    /// bit-item: div "tw-pl-3 tw-py-2" with the coloured password and the date, then the copy button.
     private func row(_ entry: PasswordHistoryEntry) -> some View {
-        let radius = Metric.containerCornerRadius
-        return HStack(alignment: .center, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                BWColorPassword(entry.password, style: .base)
-                // "tw-text-sm tw-text-muted", the date as Angular's "medium"
-                Text(ItemPanel.medium(entry.lastUsed))
-                    .textStyle(.sm)
-                    .foregroundStyle(.theme(.textMuted))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, Metric.space(3))
-            .padding(.vertical, Metric.space(2))
-            BWIconButton(.clone, label: BWText["copyPassword"]) {
-                Task {
-                    guard (try? await model.copy(text: entry.password, isSensitive: true)) != nil else { return }
-                    navigation.copied(BWText["valueCopied", BWText["password"]])
-                }
+        HistoryRow(value: entry.password, date: entry.lastUsed, kind: .password, copyLabel: BWText["copyPassword"]) {
+            Task {
+                guard (try? await model.copy(text: entry.password, isSensitive: true)) != nil else { return }
+                navigation.copied(BWText["valueCopied", BWText["password"]])
             }
         }
-        .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary)))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderBase), lineWidth: 1))
-        .padding(.bottom, Metric.space(1.5))
     }
 
     private func close() {
@@ -497,8 +439,9 @@ struct GeneratorHistoryDialog: View {
     @State private var history: [GeneratedValue]?
 
     var body: some View {
-        BWDialog(title: BWText["generatorHistory"], hasAltGround: true, onClose: close) {
-            VStack(alignment: .leading, spacing: 0) {
+        BWDialog(title: BWText["generatorHistory"], symbol: "clock.arrow.circlepath", hasAltGround: true, onClose: close) {
+            VStack(alignment: .leading, spacing: 8) {
+                if history == nil { ProgressView().frame(maxWidth: .infinity).padding() }
                 if let history, history.isEmpty {
                     // bit-empty-credential-history
                     StatusLockup(illustration: .noCredentials, title: BWText["nothingToShow"],
@@ -510,37 +453,21 @@ struct GeneratorHistoryDialog: View {
                 }
             }
         } footer: {
-            BWButton(BWText["clearHistory"], kind: .primary, isBlock: false, action: clear)
+            Button(role: .destructive, action: clear) { Label(BWText["clearHistory"], systemImage: "trash") }
+                .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
                 .disabled(history?.isEmpty != false)
         }
         .onExitCommand(perform: close)
         .task { await load() }
     }
 
-    /// bit-item: the coloured value "tw-font-mono", the date as Angular's "medium" under it, then the copy button.
     private func row(_ entry: GeneratedValue) -> some View {
-        let radius = Metric.containerCornerRadius
-        return HStack(alignment: .center, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                BWColorPassword(entry.value, style: .sm)
-                Text(ItemPanel.medium(entry.date))
-                    .textStyle(.xs)
-                    .foregroundStyle(.theme(.textMuted))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, Metric.space(3))
-            .padding(.vertical, Metric.space(2))
-            BWIconButton(.clone, label: BWText[copyKey(entry.kind)]) {
-                Task {
-                    guard (try? await model.copy(text: entry.value, isSensitive: entry.kind != .username)) != nil else { return }
-                    navigation.toasts.show(.success, message: BWText["valueCopied", BWText[labelKey(entry.kind)]])
-                }
+        HistoryRow(value: entry.value, date: entry.date, kind: entry.kind, copyLabel: BWText[copyKey(entry.kind)]) {
+            Task {
+                guard (try? await model.copy(text: entry.value, isSensitive: entry.kind != .username)) != nil else { return }
+                navigation.toasts.show(.success, message: BWText["valueCopied", BWText[labelKey(entry.kind)]])
             }
         }
-        .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary)))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderBase), lineWidth: 1))
-        .padding(.bottom, Metric.space(1.5))
     }
 
     private func copyKey(_ kind: GeneratorKind) -> String {
@@ -579,5 +506,35 @@ struct GeneratorHistoryDialog: View {
 
     private func close() {
         navigation.showsGeneratorHistory = false
+    }
+}
+
+private struct HistoryRow: View {
+    let value: String
+    let date: Date
+    let kind: GeneratorKind
+    let copyLabel: String
+    let copy: () -> Void
+
+    private var badge: (symbol: String, tint: ThemeColor) {
+        switch kind {
+        case .password: ("key.fill", .vaultLogin)
+        case .passphrase: ("text.quote", .vaultPayment)
+        case .username: ("person.fill", .vaultIdentity)
+        }
+    }
+
+    var body: some View {
+        BWCard {
+            HStack(spacing: 12) {
+                VaultBadge(badge.symbol, tint: .theme(badge.tint), size: 32)
+                VStack(alignment: .leading, spacing: 5) {
+                    BWColorPassword(value, style: .base)
+                    Text(ItemPanel.medium(date)).font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VaultCircleButton("doc.on.doc", label: copyLabel, action: copy)
+            }
+        }
     }
 }

@@ -37,7 +37,7 @@ struct ExportDialog: View {
     }
 
     var body: some View {
-        BWDialog(title: BWText["exportNoun"], size: .large, onClose: close) {
+        BWDialog(title: BWText["exportNoun"], symbol: "square.and.arrow.up", size: .large, onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 // tools-export-scope-description: span "tw-text-muted tw-block tw-mt-2 tw-mb-4", bitTypography="body2".
                 Text(BWText["exportingIndividualVaultScopeDescription"])
@@ -56,9 +56,9 @@ struct ExportDialog: View {
                 if format == .encryptedJSON { encryption }
             }
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["exportVerb"], kind: .primary, isBlock: false, action: submit)
                 .disabled(isWorking)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
         }
         .overlay {
             if isConfirming { confirmationDialog }
@@ -118,7 +118,7 @@ struct ExportDialog: View {
     /// UserVerificationDialogComponent as the export opens it: the warning of the format, the
     /// master password, "continue" and "cancel".
     private var confirmationDialog: some View {
-        BWDialog(title: BWText["confirmVaultExport"], onClose: cancelConfirmation) {
+        BWDialog(title: BWText["confirmVaultExport"], symbol: "lock.fill", onClose: cancelConfirmation) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(BWText[format == .encryptedJSON ? "fileEncryptedExportWarningDesc" : "exportUnencryptedWarningDesc"])
                     .textStyle(.body)
@@ -137,9 +137,9 @@ struct ExportDialog: View {
                 .padding(.top, Metric.space(6))
             }
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: cancelConfirmation)
             BWButton(BWText["continue"], kind: .primary, isBlock: false, action: export)
                 .disabled(isWorking)
-            BWButton(BWText["cancel"], isBlock: false, action: cancelConfirmation)
         }
         .onAppear { focus = .masterPassword }
     }

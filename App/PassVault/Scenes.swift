@@ -8,6 +8,29 @@ import ProviderUI
 import SwiftUI
 import VaultModel
 
+/// In the extension macOS supplies the window. Local hosts leave the entire
+/// surface, including its rounded corners, to AutoFillPanel.
+final class AutoFillPreviewWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+
+    init(size: NSSize = Metric.credentialWindowSize) {
+        super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless,
+                   backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        animationBehavior = .none
+    }
+
+    func mount<Content: View>(_ host: NSHostingController<Content>) {
+        let size = frame.size
+        host.sizingOptions = []
+        contentViewController = host
+        setContentSize(size)
+    }
+}
+
 private struct UnavailableAutoFillPreview: AutoFillAsking {
     func ask(_ request: AutoFillRequest) async -> AutoFillResponse { .failure(.unavailable) }
 }
@@ -105,6 +128,7 @@ struct SceneDriver {
     let flow: LogInFlow
     let navigation: VaultNavigation
     let mainWindow: MainWindowController
+    let settingsWindow: SettingsWindowController
     let quickAccess: QuickAccessPanelController
     /// The engine as the AutoFill extension asks it, for the pictures of its windows.
     let autoFill: any AutoFillAsking
@@ -144,6 +168,7 @@ struct SceneDriver {
             flow.serverURL = account.server
             var showsQuickAccess = false
             var pictured: NSWindow?
+            var settingsSection: SettingsSection?
             var nativeMenu: NSMenu?
 
             switch scene {
@@ -157,7 +182,7 @@ struct SceneDriver {
                 await fakeBiometrics?.setSensorAvailable(true)
                 guard await logIn(account) else { return }
                 await model.refreshBiometrics()
-                navigation.settingsTab = .security
+                settingsSection = .security
             case "login-loading":
                 guard let fakeServer else {
                     finish("SCENE FAILED: login-loading needs --fake-backend")
@@ -257,6 +282,13 @@ struct SceneDriver {
                 // No reference picture yet.
                 flow.email = account.email
                 flow.step = .hint
+            case "vault-opening":
+                guard fakeServer != nil, fake != nil else {
+                    finish("SCENE FAILED: vault-opening needs --fake-backend")
+                    return
+                }
+                guard await logIn(account) else { return }
+                await model.lock()
             case "lock":
                 guard await logIn(account) else { return }
                 await model.lock()
@@ -296,8 +328,7 @@ struct SceneDriver {
                 await model.refreshBiometrics()
                 try? await model.setBiometricUnlock(true)
                 if scene == "settings-security-touch-id" {
-                    navigation.sideNavigationWidth = 361
-                    navigation.settingsTab = .security
+                    settingsSection = .security
                 } else {
                     if scene == "lock-touch-id-pin" {
                         try? await model.setPin("4812", asksForMasterPasswordAfterRestart: false)
@@ -307,13 +338,37 @@ struct SceneDriver {
                     }
                     await model.lock()
                 }
+            case "settings-security", "settings-options", "settings-app", "settings-appearance", "settings-ssh",
+                 "settings-autofill", "settings-timeout-list", "settings-help", "dialog-shortcut", "settings-small",
+                 "settings-ssh-enabled", "settings-language":
+                guard await logIn(account) else { return }
+                for _ in 0..<100 where !model.state.session.isUnlocked {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                switch scene {
+                case "settings-security", "settings-timeout-list", "settings-small": settingsSection = .security
+                case "settings-options": settingsSection = .vault
+                case "settings-appearance", "settings-help", "settings-language": settingsSection = .appearance
+                case "settings-ssh", "settings-ssh-enabled": settingsSection = .ssh
+                case "settings-autofill": settingsSection = .autofill
+                default: settingsSection = .general
+                }
+                if scene == "settings-ssh-enabled", fakeSSHAgent != nil {
+                    var settings = model.state.settings
+                    settings.sshAgent = SSHAgentSettings(isEnabled: true, prompt: .always)
+                    try? await model.setSettings(settings)
+                }
+                if scene == "dialog-shortcut" { settingsWindow.state.editedShortcut = .quickAccess }
+                settingsWindow.state.startsWithHelp = scene == "settings-help"
+                settingsWindow.state.startsWithTimeoutList = scene == "settings-timeout-list"
+                settingsWindow.state.startsWithLanguageList = scene == "settings-language"
             case "settings-set-pin":
                 guard await logIn(account) else { return }
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.settingsStartWithPinDialog = true
-                navigation.settingsTab = .security
+                settingsWindow.state.isSettingPin = true
+                settingsSection = .security
             case "settings-timeout-custom":
                 // No reference picture yet (docs/reference/README.md, "Still to take").
                 guard await logIn(account) else { return }
@@ -326,7 +381,7 @@ struct SceneDriver {
                 for _ in 0..<100 where model.state.settings != settings {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.settingsTab = .security
+                settingsSection = .security
             case "vault-folders-tree":
                 // No reference picture: the test account has no nested folders, and the scene must
                 // not add any to it. So it needs the fake backend.
@@ -353,7 +408,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 _ = try? await model.generate(.password(PasswordOptions()))
                 _ = try? await model.generate(.passphrase(PassphraseOptions()))
                 _ = try? await model.generate(.username(UsernameOptions()))
@@ -364,7 +418,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 navigation.itemPanelStartsAtEnd = form.startsAtEnd
                 if let name = form.item, let id = model.state.vault.items.first(where: { $0.name == name })?.id,
                    let draft = try? await model.draft(of: id) {
@@ -387,6 +440,7 @@ struct SceneDriver {
                 if form.showsFieldDialog { navigation.itemForm?.showsAddField = true }
                 if form.showsHelp { navigation.itemForm?.showsVerificationKeyHelp = true }
                 for app in form.apps.compactMap(AppAddress.init) { navigation.itemForm?.addApp(app) }
+                if form.showsFolderList { navigation.itemForm?.startsWithFolderList = true }
                 if form.showsAddMenu { navigation.itemForm?.isAddWebsiteMenuOpen = true }
                 if form.showsAppPicker { navigation.itemForm?.isAppPickerOpen = true }
             case "item-login-no-password":
@@ -509,13 +563,7 @@ struct SceneDriver {
                         request = .choosePasskey(.init(rpID: "nothing.example", clientDataHash: hash, userVerification: .preferred))
                     }
                 }
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 400), styleMask: [.titled, .fullSizeContentView],
-                                      backing: .buffered, defer: false)
-                window.isReleasedWhenClosed = false
-                window.isOpaque = false
-                window.backgroundColor = .clear
-                window.titlebarAppearsTransparent = true
-                window.titleVisibility = .hidden
+                let window = AutoFillPreviewWindow()
                 let asking: any AutoFillAsking = scene == "provider-unavailable" ? UnavailableAutoFillPreview() : autoFill
                 let provider = ProviderModel(request: request, asking: asking,
                                              pause: scene == "provider-unavailable" ? .milliseconds(50) : .seconds(1),
@@ -523,13 +571,14 @@ struct SceneDriver {
                                                  if isLoginPicker { window?.close() }
                                              }, verifyUser: { _ in true }))
                 // Honor the same preferred content size that the extension requests from macOS.
-                let host = NSHostingController(rootView: AnyView((scene == "provider-setup" ? AnyView(ProviderConfigurationView())
-                    : AnyView(ProviderView(model: provider) { [weak window] size in
+                if scene == "provider-setup" {
+                    window.mount(NSHostingController(rootView: ProviderConfigurationView()))
+                } else {
+                    window.mount(NSHostingController(rootView: ProviderView(model: provider) { [weak window] size in
                         window?.setContentSize(size)
-                    })).ignoresSafeArea(.container, edges: .top)))
-                host.sizingOptions = []
-                window.contentViewController = host
-                window.setContentSize(NSSize(width: 480, height: 400))
+                        window?.invalidateShadow()
+                    }))
+                }
                 window.center()
                 window.makeKeyAndOrderFront(nil)
                 Self.providerWindow = window
@@ -555,7 +604,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 var settings = model.state.settings
                 settings.sshAgent = SSHAgentSettings(isEnabled: true, prompt: .always)
                 try? await model.setSettings(settings)
@@ -597,7 +645,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 guard let id = model.state.vault.items.first(where: { $0.name == "Example Mail" })?.id else {
                     finish("SCENE FAILED: the fake account has no item \"Example Mail\"")
                     return
@@ -626,7 +673,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 navigation.itemPanelStartsAtEnd = true
                 if let id = model.state.vault.items.first(where: { $0.name == "Example Shop" })?.id {
                     for app in Self.sceneApps { try? await model.addWebsite(app, toLogin: id) }
@@ -644,7 +690,6 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                navigation.sideNavigationWidth = 361
                 navigation.page = .sends
                 if scene != "send-empty" {
                     let day = Date().addingTimeInterval(7 * 86_400)
@@ -656,6 +701,10 @@ struct SceneDriver {
                                                            deletionDate: day.addingTimeInterval(86_400)))
                     _ = try? await model.saveSend(SendDraft(type: .text, name: "Example Old Note", text: "synthetic",
                                                            deletionDate: Date().addingTimeInterval(-60)))
+                    // Saving completes before the main window receives the updated list.
+                    for _ in 0..<100 where model.state.vault.sends.count < 3 {
+                        try? await Task.sleep(for: .milliseconds(20))
+                    }
                 }
                 let sends = model.state.vault.sends
                 @MainActor func show(_ name: String, editing: Bool = false) async {
@@ -675,6 +724,10 @@ struct SceneDriver {
                 case "send-new-file": navigation.sendForm = SendForm(new: .file)
                 default: break
                 }
+                if ["send-view", "send-view-file", "send-edit"].contains(scene), navigation.sendForm == nil {
+                    finish("SCENE FAILED: could not open the sample Send")
+                    return
+                }
             default:
                 guard let filter = Self.vaultScenes[scene] else {
                     finish("SCENE FAILED: unknown scene \(scene)")
@@ -685,15 +738,19 @@ struct SceneDriver {
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
-                // The side navigation of the reference pictures was made wider by hand.
-                navigation.sideNavigationWidth = 361
                 // The list without "show quick copy actions": one copy button in a row.
                 if scene == "vault-combined-copy" { preferences?.showsQuickCopyActions = false }
                 filter(navigation, model.state.vault)
             }
 
             NSApp.activate(ignoringOtherApps: true)
-            if !scene.hasPrefix("ssh-approval") { mainWindow.window.makeKeyAndOrderFront(nil) }
+            if let settingsSection {
+                settingsWindow.show(settingsSection)
+                if scene == "settings-small" { settingsWindow.window.setContentSize(NSSize(width: 710, height: 470)) }
+                pictured = settingsWindow.window
+            } else if !scene.hasPrefix("ssh-approval") {
+                mainWindow.window.makeKeyAndOrderFront(nil)
+            }
             if showsQuickAccess {
                 // Preparing the scene can briefly move focus as the Dock policy changes.
                 // Restore normal dismissal once the synthetic panel owns the keyboard.
@@ -758,6 +815,10 @@ struct SceneDriver {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
             try? await Task.sleep(for: .milliseconds(200))
+            if scene == "vault-inspector-search" {
+                navigation.searchFocusRequest += 1
+                try? await Task.sleep(for: .milliseconds(200))
+            }
             for key in scene == "quick-access-keyboard" || scene == "provider-keyboard" ? [TestKey.down, .down] : keys {
                 window.press(key)
                 try? await Task.sleep(for: .milliseconds(200))
@@ -769,6 +830,16 @@ struct SceneDriver {
             }
             if let pictured { print("SCENE WINDOW \(pictured.windowNumber)") }
             finish("SCENE READY")
+            if scene == "vault-opening", let fake {
+                try? await Task.sleep(for: .milliseconds(1800))
+                try? await model.unlock(masterPassword: fake.masterPassword)
+                try? await Task.sleep(for: .milliseconds(950))
+                Self.open("Example Mail", navigation, model.state.vault)
+                try? await Task.sleep(for: .milliseconds(750))
+                navigation.openItemID = nil
+                try? await Task.sleep(for: .milliseconds(450))
+                Self.open("Example Mail", navigation, model.state.vault)
+            }
             if let nativeMenu, let view = mainWindow.window.contentView {
                 let top = view.isFlipped ? 100.0 : view.bounds.height - 100
                 nativeMenu.popUp(positioning: nil, at: NSPoint(x: 100, y: top), in: view)
@@ -788,6 +859,7 @@ struct SceneDriver {
         var apps: [String] = []
         /// The menu of "add website or app" is open.
         var showsAddMenu = false
+        var showsFolderList = false
         var showsAppPicker = false
     }
 
@@ -815,6 +887,7 @@ struct SceneDriver {
         "form-authenticator-help": FormScene(item: "Example Shop", showsHelp: true),
         // The apps of a login: PassVault's own, no reference pictures.
         "form-edit-login-apps": FormScene(item: "Example Shop", startsAtEnd: true, apps: sceneApps),
+        "form-folder-menu": FormScene(item: "Example Shop", showsFolderList: true),
         "form-add-website-menu": FormScene(item: "Example Shop", startsAtEnd: true, showsAddMenu: true),
         "form-running-apps": FormScene(item: "Example Shop", startsAtEnd: true, showsAppPicker: true),
     ]
@@ -843,6 +916,8 @@ struct SceneDriver {
         "vault-search-empty": { navigation, _ in navigation.search = "zzzz-no-results" },
         "sidebar-collapsed": { navigation, _ in navigation.isSideNavigationCollapsed = true },
         "item-reprompt": { navigation, _ in navigation.protectedAction = VaultNavigation.ProtectedAction(run: {}) },
+        "vault-inspector": { navigation, vault in open("Example Mail", navigation, vault) },
+        "vault-inspector-search": { navigation, vault in open("Example Mail", navigation, vault) },
         "item-login": { navigation, vault in
             navigation.filter = .type(.login)
             open("Example Mail", navigation, vault)
@@ -868,20 +943,6 @@ struct SceneDriver {
         "item-identity": { navigation, vault in open("Example Identity", navigation, vault) },
         "item-note": { navigation, vault in open("Example Note", navigation, vault) },
         "item-ssh-key": { navigation, vault in open("Example SSH Key", navigation, vault) },
-        "settings-security": { navigation, _ in
-            navigation.isFolderListOpen = true
-            navigation.settingsTab = .security
-        },
-        "settings-options": { navigation, _ in
-            navigation.isFolderListOpen = true
-            navigation.settingsTab = .options
-        },
-        "settings-app": { navigation, _ in
-            navigation.isFolderListOpen = true
-            navigation.settingsTab = .app
-        },
-        // No reference pictures yet (docs/reference/README.md, "Still to take").
-        "dialog-shortcut": { navigation, _ in navigation.isEditingShortcut = true },
         // Organizations, on the fake backend, whose account has one. No reference pictures yet.
         "dialog-assign-collections": { navigation, vault in
             navigation.assignItemID = vault.items.first { $0.name == "Example Mail" }?.id
@@ -917,15 +978,6 @@ struct SceneDriver {
             ]).summary
         },
         "dialog-fingerprint": { navigation, _ in navigation.fingerprintPhrase = ["fake", "phrase", "of", "five", "words"] },
-        "settings-help": { navigation, _ in
-            navigation.isFolderListOpen = true
-            navigation.settingsStartWithHelp = true
-            navigation.settingsTab = .options
-        },
-        "settings-timeout-list": { navigation, _ in
-            navigation.settingsStartWithOpenList = true
-            navigation.settingsTab = .security
-        },
         "item-password-count": { navigation, vault in
             open("Example Mail", navigation, vault)
             navigation.revealedFields = ["password"]
@@ -949,6 +1001,10 @@ struct SceneDriver {
             navigation.pointerOnCheckboxItemID = navigation.checkedItemIDs.first
         },
         "menu-new": { navigation, _ in navigation.isNewMenuOpen = true },
+        "menu-new-inspector": { navigation, vault in
+            open("Example Mail", navigation, vault)
+            navigation.isNewMenuOpen = true
+        },
         "generator-password": { navigation, _ in
             navigation.isFolderListOpen = true
             navigation.generator = GeneratorSession(purpose: .standalone, options: GeneratorOptions())

@@ -32,8 +32,7 @@ struct ImportDialog: View {
     @State private var operation: Task<Void, Never>?
 
     var body: some View {
-        BWDialog(title: BWText["importNoun"], size: .large, hasAltGround: true,
-                 fadingEdges: true, floatingFooter: true, onClose: close) {
+        BWDialog(title: BWText["importNoun"], symbol: "square.and.arrow.down", size: .large, hasAltGround: true, onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 BWSectionHeader(BWText["destination"], isLarge: true)
                 BWCard {
@@ -67,9 +66,9 @@ struct ImportDialog: View {
             }
             .disabled(isImporting)
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["importVerb"], kind: .primary, isBlock: false, action: submit)
                 .disabled(isImporting)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
         }
         .onDisappear { operation?.cancel() }
     }
@@ -192,7 +191,7 @@ struct ImportSuccessDialog: View {
     }
 
     var body: some View {
-        BWDialog(title: BWText["importSuccess"], onClose: onClose) {
+        BWDialog(title: BWText["importSuccess"], symbol: "checkmark", onClose: onClose) {
             VStack(alignment: .leading, spacing: Metric.space(4)) {
                 Text(BWText.text("importSuccessNumberOfItems", ["\(result.itemCount)"]))
                     .textStyle(.body)
@@ -207,7 +206,7 @@ struct ImportSuccessDialog: View {
                     .textStyle(.sm.weight(600))
                     .foregroundStyle(.theme(.textMuted))
                     .padding(.vertical, Metric.space(2))
-                    Rectangle().fill(.theme(.secondary300)).frame(height: 2)
+                    Divider()
                     ForEach(rows, id: \.label) { row in
                         HStack(spacing: Metric.space(2)) {
                             IconView(row.icon, size: TextStyle.body.size).foregroundStyle(.theme(.textMuted))
@@ -218,7 +217,7 @@ struct ImportSuccessDialog: View {
                         .textStyle(.body)
                         .foregroundStyle(.theme(.textMain))
                         .padding(.vertical, Metric.space(3))
-                        Rectangle().fill(.theme(.secondary300)).frame(height: 1)
+                        Divider()
                     }
                 }
             }

@@ -19,7 +19,7 @@ struct AttachmentsDialog: View {
     private var actions: ItemActions { ItemActions(model: model, navigation: navigation, isPanel: true) }
 
     var body: some View {
-        BWDialog(title: BWText["addAttachment"], hasAltGround: true, onClose: close) {
+        BWDialog(title: BWText["addAttachment"], symbol: "paperclip", hasAltGround: true, onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(attachments) { attachment in
                     AttachmentRow(attachment: attachment) {
@@ -121,7 +121,7 @@ struct AttachmentRow<Buttons: View>: View {
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
-        let radius = Metric.containerCornerRadius
+        let radius: CGFloat = 12
         HStack(alignment: .center, spacing: 0) {
             // bit-item-content: "tw-ps-3 tw-py-2"; the name is body2, the size is "helper" in the muted colour.
             VStack(alignment: .leading, spacing: 0) {
@@ -148,8 +148,8 @@ struct AttachmentRow<Buttons: View>: View {
             buttons
         }
         .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary)))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderBase), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.vaultCard)))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.vaultLine), lineWidth: 1))
         .padding(.bottom, Metric.space(1.5))
     }
 }

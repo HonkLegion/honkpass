@@ -40,7 +40,7 @@ struct LoginAppRow<Suffix: View>: View {
             .background {
                 if installed != nil {
                     RoundedRectangle(cornerRadius: Metric.containerCornerRadius)
-                        .fill(.theme(.bgQuaternary))
+                        .fill(.theme(.vaultLine))
                         .padding(-Metric.space(1))
                 }
             }

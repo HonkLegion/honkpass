@@ -118,7 +118,7 @@ public struct ProviderView: View {
                     primaryButton("unlockWithTouchId", action: model.unlockWithTouchID)
                         .disabled(model.isBusy)
                     Button(BWText["unlock"], action: model.openApp)
-                        .buttonStyle(.glass)
+                        .buttonStyle(.glass).controlSize(.large).buttonBorderShape(.capsule)
                 }
             }
         case .locked(let account, withPin: false, withTouchID: false):
@@ -151,7 +151,7 @@ public struct ProviderView: View {
         passkeyRows(prompt: "chooseCipherForPasskeyAuth") {
             ForEach(model.passkeys) { passkey in
                 AutoFillAccountRow(passkey.name, username: passkey.username, isSelected: passkey.id == model.selectedRowID,
-                                   isProtected: passkey.asksForMasterPassword, actionLabel: BWText["select"]) {
+                                   isProtected: passkey.asksForMasterPassword, icon: .key, actionLabel: BWText["select"]) {
                     model.choose(passkey)
                 }
                 .id(passkey.id)
@@ -181,7 +181,7 @@ public struct ProviderView: View {
         passkeyRows(prompt: "chooseCipherForPasskeySave") {
             ForEach(model.targets) { login in
                 AutoFillAccountRow(login.name, username: login.username, isSelected: login.itemID == model.selectedRowID,
-                                   isProtected: login.asksForMasterPassword, actionLabel: BWText["save"]) {
+                                   isProtected: login.asksForMasterPassword, icon: .key, actionLabel: BWText["save"]) {
                     model.save(into: login)
                 }
                 .id(login.itemID)
@@ -218,17 +218,17 @@ public struct ProviderView: View {
 
     private var overwriteConfirmation: some View {
         VStack(spacing: Metric.space(4)) {
-            IconView(.exclamationTriangle, size: 30)
-                .foregroundStyle(.theme(.warning600))
+            IconView(.exclamationTriangleFill, size: 30)
+                .foregroundStyle(.theme(.warningSymbol))
                 .accessibilityHidden(true)
             Text(BWText["overwritePasskey"])
-                .textStyle(.h3)
+                .font(.system(size: 17, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
             Text(BWText["alreadyContainsPasskey"])
                 .textStyle(.base)
             HStack(spacing: Metric.space(3)) {
                 Button(BWText["cancel"]) { model.answerOverwrite(false) }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.glass).controlSize(.large).buttonBorderShape(.capsule)
                 primaryButton("overwritePasskey2") { model.answerOverwrite(true) }
             }
             .padding(.top, Metric.space(2))
@@ -245,12 +245,14 @@ public struct ProviderView: View {
     /// the field "PIN" and the button "unlock" under the title and the account.
     private func pinForm(account: String?, withTouchID: Bool) -> some View {
         VStack(spacing: 0) {
+            VaultBadge("lock.fill", tint: .theme(.vaultLogin), size: 38)
+                .padding(.bottom, 12)
             Text(BWText["yourVaultIsLockedV2"])
-                .textStyle(.h4.weight(600))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.theme(.fgHeading))
             Text(account ?? "")
                 .textStyle(.sm)
-                .foregroundStyle(.theme(.fgBody))
+                .foregroundStyle(.secondary)
                 .padding(.top, Metric.space(1))
                 .padding(.bottom, Metric.space(5))
             // input type="password" class="tw-font-mono" required
@@ -270,7 +272,7 @@ public struct ProviderView: View {
                 // The form of the PIN on the lock screen: "or", then the button of Touch ID.
                 Text(BWText["or"]).textStyle(.body).padding(.vertical, Metric.space(3))
                 Button(BWText["unlockWithTouchId"], action: model.unlockWithTouchID)
-                    .buttonStyle(.glass)
+                    .buttonStyle(.glass).controlSize(.large).buttonBorderShape(.capsule)
                     .disabled(model.isBusy)
             }
             if let touchIDProblem {
@@ -285,7 +287,7 @@ public struct ProviderView: View {
 
     private func primaryButton(_ key: String, action: @escaping () -> Void) -> some View {
         Button(BWText[key], action: action)
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.glassProminent).controlSize(.large).buttonBorderShape(.capsule)
     }
 
     /// Touch ID did not open the vault: the text of the toast of the lock screen.
@@ -308,7 +310,7 @@ public struct ProviderView: View {
         let selected = model.selectedRowID
         return AutoFillPicker(host: model.loginHost, search: $model.search, move: model.move, fill: model.chooseSelected, cancel: model.cancel) {
             ScrollViewReader { reader in
-                ScrollView {
+                BWScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 0).id(LoginScrollAnchor.top)
                         if let first = sections.first, first.kind != .allItems {
@@ -372,7 +374,7 @@ public struct ProviderHeader: View {
     public var body: some View {
         HStack(spacing: Metric.space(2)) {
             Text(title)
-                .textStyle(.h3)
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.theme(.textMain))
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,11 +395,14 @@ public struct ProviderConfigurationView: View {
 
     public var body: some View {
         AutoFillPanel {
-            Text(BWText["autofillConfigurationMessage"])
-                .textStyle(.base)
-                .foregroundStyle(.theme(.textMain))
-                .multilineTextAlignment(.center)
-                .padding(Metric.quickAccessInset)
+            VStack(spacing: 0) {
+                VaultBadge("key.fill", tint: .theme(.vaultLogin), size: 42)
+                Text(BWText["autofillConfigurationMessage"])
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .padding(Metric.quickAccessInset)
+            }
         }
     }
 }

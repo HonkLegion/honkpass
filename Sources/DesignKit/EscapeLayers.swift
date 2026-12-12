@@ -9,6 +9,7 @@ import SwiftUI
 @MainActor
 public enum BWEscapeLayers {
     final class Layer {
+        var scope: UUID?
         var close: () -> Void = {}
     }
 
@@ -29,20 +30,27 @@ public enum BWEscapeLayers {
     }
 
     /// Closes the layer on top. False when no layer is open: the key is not for a layer.
-    public static func closeTop() -> Bool {
+    public static func closeTop(in scope: UUID? = nil) -> Bool {
         open.removeAll { $0.layer == nil }
-        guard let layer = open.last?.layer else { return false }
+        guard let layer = open.last(where: { $0.layer?.scope == scope })?.layer else { return false }
         layer.close()
         return true
     }
 }
 
+public extension EnvironmentValues {
+    /// An independent window must never dismiss another window's overlays.
+    @Entry var bwEscapeScope: UUID? = nil
+}
+
 private struct EscapeLayer: ViewModifier {
     let close: () -> Void
+    @Environment(\.bwEscapeScope) private var scope
     @State private var layer = BWEscapeLayers.Layer()
 
     func body(content: Content) -> some View {
         // The layer closes with what the view says now, not with what it said when it opened.
+        layer.scope = scope
         layer.close = close
         return content
             .onAppear { BWEscapeLayers.add(layer) }

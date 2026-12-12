@@ -1,5 +1,5 @@
 {
-  "build": "27",
+  "build": "28",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -19,7 +19,7 @@
     },
     "App/PassVault/AppDelegate.swift": {
       "executable": false,
-      "sha256": "4789d031ea7d623eebb40bc1d0bc100df55d5aed65324095ef66e78975396d4d"
+      "sha256": "1fa22779b0dad42019a8d7cc80795ab04532e89f4ff162f466e086aa4a3249a1"
     },
     "App/PassVault/AppIcon.icon/Assets/SealInner.svg": {
       "executable": false,
@@ -71,7 +71,7 @@
     },
     "App/PassVault/ItemForm.swift": {
       "executable": false,
-      "sha256": "32ef67caa8c717b94c759d12b184e5f1ada2ba2f461da2b4131abf6c81ecd865"
+      "sha256": "dc3ce9dd8684068e687d46f3f6e37a64d119f3627ee8db67d51d85da16fca8b4"
     },
     "App/PassVault/LaunchOptions.swift": {
       "executable": false,
@@ -91,7 +91,7 @@
     },
     "App/PassVault/Legal/inventory.json": {
       "executable": false,
-      "sha256": "be3d7031ba92c63b5203cbb1e37fac579cb795bf3bf3f8be168f04778e10eb84"
+      "sha256": "0e8b034b3b902515fc07c4401c10e38edfc9f2467dad252308c8739bf4e3a6ce"
     },
     "App/PassVault/Legal/texts/003736bc98408b53511b9cc8ff5d1af3bf0a8f17d53841cc39d8ab1b96a195b0.txt": {
       "executable": false,
@@ -1175,7 +1175,7 @@
     },
     "App/PassVault/MainWindowController.swift": {
       "executable": false,
-      "sha256": "edaa61f150c58f7b42a3c652d7ce708328e88d3998859df378e3b9b8819c03c2"
+      "sha256": "31e1044b565aa9338c74a624f6f132cce19e6565656f19dd4603bc5399978d8b"
     },
     "App/PassVault/PassVault.entitlements": {
       "executable": false,
@@ -1183,15 +1183,15 @@
     },
     "App/PassVault/QuickAccess.swift": {
       "executable": false,
-      "sha256": "27a6a6062e5270d41c38f85f8013331823ab93e50114af04234eebca316fc6c6"
+      "sha256": "afadf203eec9a8faf2e5beebfc64ebde72175fd618a8a9bb4b600cd389bd6dba"
     },
     "App/PassVault/RootView.swift": {
       "executable": false,
-      "sha256": "5339c472906f75357e9b15f866333e96e3783b5f840a81ba700782e05c368649"
+      "sha256": "e0191b289c5afb168585c315e3262bd171298201279738a3950e4338c1f919b9"
     },
     "App/PassVault/SSHApprovalPanel.swift": {
       "executable": false,
-      "sha256": "b355f07d986e17e3b9bbbf25fd5122f72392a75ea2a7dc3efcedef77df6a6adf"
+      "sha256": "410338f236f3eca5e497007a4547b94a1e3da500fa4ac682db5640b819040fc5"
     },
     "App/PassVault/SSHApprovalWindowController.swift": {
       "executable": false,
@@ -1199,51 +1199,51 @@
     },
     "App/PassVault/Scenes.swift": {
       "executable": false,
-      "sha256": "e7bc3ae5064bc40e2865de8dc88899e7b1018d75f9e18fda56d22aa1b575d369"
+      "sha256": "e57d8261c18f7c29412b4241ca72a555c7ada467aad7daf82d0af6e7bb1c3887"
     },
     "App/PassVault/Screens/AssignCollectionsDialog.swift": {
       "executable": false,
-      "sha256": "2c7005179d7cff93b63dfe147ffef3e1628afe79fb0aa63ebeec814fafd49b75"
+      "sha256": "e8d851da0cb8a24f31f917bf2e6c378ad3b9120689d0db91f89c13a4c381eaff"
     },
     "App/PassVault/Screens/AttachmentsDialog.swift": {
       "executable": false,
-      "sha256": "a86c2f3073e1146349498794d304e6f77b1f8586e7952bf615aff921c17123c3"
+      "sha256": "f0e60ab3d21e9fb22cbc80d2a067b43083e8e391fb5954b3f2fe2c3b2eaad6da"
     },
     "App/PassVault/Screens/ExportDialog.swift": {
       "executable": false,
-      "sha256": "266b441d2946c719bc2683474b34d3a9c313053e983017fd24cb5cbbec3e87bb"
+      "sha256": "6e6994c85869354f372c27078109529e97876f667d0ab70c44e5822b7eb37e53"
     },
     "App/PassVault/Screens/FolderDialog.swift": {
       "executable": false,
-      "sha256": "bb01b04a57d338f6d3a382e8d25d43b9ec364acdfe8cd307a0b43666f612d16c"
+      "sha256": "e096055be174189b8844c703ebdc79418c4f8fe90838607d6ba1e9f1cb4d19f0"
     },
     "App/PassVault/Screens/GeneratorDialog.swift": {
       "executable": false,
-      "sha256": "a3a962684c05db3cf94483d43cb406915e5e1f84883971caa543c27dae89a620"
+      "sha256": "fbfc892fbbe538f5acb960c369c82d209a8d365afa165a59a4f7c91bf7d041fc"
     },
     "App/PassVault/Screens/ImportDialog.swift": {
       "executable": false,
-      "sha256": "148804ec10b9699245076bf3a19bdf9b1c7a9fba33920137c8a122bdfd8b7693"
+      "sha256": "3b0aad71eb885450eb9dbb5513de58bd0a7098f6aaf5f6a68ed7ac55467b8f29"
     },
     "App/PassVault/Screens/ItemCopyActions.swift": {
       "executable": false,
-      "sha256": "bca67a1f95a519cf1fa3af7ed6569b2790dc937d2105258d83dda749b8dd242e"
+      "sha256": "4619db9380655f2553b4787b3c93ef53778f48559dd85d70b0d9800b92ccbeb9"
     },
     "App/PassVault/Screens/ItemFormPanel.swift": {
       "executable": false,
-      "sha256": "79f7c7a10b5eb14786dfbd58321993727ea8d55f17fc96303128994cde4df0ac"
+      "sha256": "516f653bed6033de63b1f19365071493bb008320938ec70bf71aa3a336e76a92"
     },
     "App/PassVault/Screens/ItemPanel.swift": {
       "executable": false,
-      "sha256": "437129041aeed4cbf964c28f0789e4261e0dbfdc30fd36722a4f6c0566a3f100"
+      "sha256": "997c717804ee486cd6cac576ce469e9d57a391555e8eec7e48d8cc34a08841df"
     },
     "App/PassVault/Screens/ItemRowIcon.swift": {
       "executable": false,
-      "sha256": "4b63b5b4b26b74a268cfa91e6d9651f600dfc15c5e2933d8aec75e4f0549968e"
+      "sha256": "12fdc7e098cec80864d89cbc8dc5050aaef88bbbe7208f5231b055b9437e8a39"
     },
     "App/PassVault/Screens/LockScreen.swift": {
       "executable": false,
-      "sha256": "17f6757fedb4acb5bdf2e9cc262c14db2520e2e0bfefbd7e05faac0292c2e32d"
+      "sha256": "c79b4114af031e7e65552336ecc9b4a67e37b59655af7d0cbe0f670601a1fdcb"
     },
     "App/PassVault/Screens/LogInScreen.swift": {
       "executable": false,
@@ -1251,55 +1251,55 @@
     },
     "App/PassVault/Screens/LoginAppRow.swift": {
       "executable": false,
-      "sha256": "fe0dec1f59e6b38069ea2cd55045e1b1a789d11f77c522eaf96375bf6c5b1f69"
+      "sha256": "0a0ffcde5e9b2048292bb8b331fc20c93206b3097d5d8be07d8f4c234eb18752"
     },
     "App/PassVault/Screens/LoginProgressScreen.swift": {
       "executable": false,
-      "sha256": "34873176b3e702064e865af6da03d42aec91fb06e8eedfa8f750561227c726a1"
+      "sha256": "fdf05e0cd257fae7873ba4b2566ea2938a75a4c2e769564b88330a92f4fe76b4"
     },
     "App/PassVault/Screens/MasterPasswordPrompt.swift": {
       "executable": false,
-      "sha256": "f037f251c4687c70d3d1be87b907073a3c00db20a5e2eec853b025cdf01968b3"
+      "sha256": "b7e3dffcbd283ee78082533708d09f8f480f5ea712229b777019833dc70c905a"
     },
     "App/PassVault/Screens/QuickAccessView.swift": {
       "executable": false,
-      "sha256": "990d70b6111148af4f7bc07b4d4f3d8aa21a5a9b033ded67d0488af52e3943ba"
+      "sha256": "af9fb1ca0f6958047f6ce937f09f179c28f392c4440b208960d24bec8b8de4a1"
     },
     "App/PassVault/Screens/RunningAppsPicker.swift": {
       "executable": false,
-      "sha256": "0f9dd06456b25cb80d323d1e55cd6ddb37d4652572c6f58deca2938b1839a2b2"
+      "sha256": "7fee730d093fbde363e81f0da21176740a745a3825ea61efc871b17030e0a707"
     },
     "App/PassVault/Screens/SendPanel.swift": {
       "executable": false,
-      "sha256": "41c4befbdb300d13d0e8bc475470fa87c07fc9bd5c458fb563619a2aa39ef877"
+      "sha256": "f59f9c3434513136d1cee6d444c26fc6b4e524ff95090e088f19ac613ca91d55"
     },
     "App/PassVault/Screens/SendScreen.swift": {
       "executable": false,
-      "sha256": "3d076d8dee79b419ea965a25b9383759d60d71476424371a6bf46f5d71065c67"
+      "sha256": "91c67d2f121128c2b8c7f1783003d99598e37dbb409fc3907088e4f0dc52508a"
     },
     "App/PassVault/Screens/ServerDialog.swift": {
       "executable": false,
-      "sha256": "eb11de4d417d41956167d6b5a7356dd729e4d281b60af27d93c52d7d06b7f0e0"
+      "sha256": "47d6030a521879b7a94ea71f64c08c77f03fca34efe8af26e76428af55b5a9c0"
     },
     "App/PassVault/Screens/SetPinDialog.swift": {
       "executable": false,
-      "sha256": "d7997efcba6c4424f37d38afa759e2a0c18dc26dcbd4720c806af02aa7f6e6b0"
+      "sha256": "214e7cbd704e946f58c2aeab1dfd660b69ad14c89183b9fcc49526584cc30a3c"
     },
     "App/PassVault/Screens/SettingsDialog.swift": {
       "executable": false,
-      "sha256": "bbc1b941cb2e80ec0eb1bc44e51fd47c46a929c1fba8aa0efabef3a497e3018d"
+      "sha256": "b9c73fd7b3dbb193b54fa8dd3ab784bd6e81a7633e1f17b26433c27fbe782cbe"
     },
     "App/PassVault/Screens/ShortcutDialog.swift": {
       "executable": false,
-      "sha256": "43966226b2987f8a83f7f06914549cbf4d4c71cc26c45664602c203fce274699"
+      "sha256": "197eb8cc7d18264c8bdca6d92baf95f27fa9c6458a03ef8871d28956326b0b4a"
     },
     "App/PassVault/Screens/TwoStepScreen.swift": {
       "executable": false,
-      "sha256": "592c035699f16ed01e4475d0b656d7575239bd9f50f465624b3d49111b4e97cb"
+      "sha256": "85e8a26d77af16341706672c0ed48d74bd6796e0cd692ed9d8696a670e4db2f6"
     },
     "App/PassVault/Screens/VaultScreen.swift": {
       "executable": false,
-      "sha256": "2ba2579da587003f06085d6108c1a023be3d2ed1ddfdf75d130e7ba79e6b54b7"
+      "sha256": "8a157adeccda76790353828557e645b96b16053c11aeefab73919b8c0b71ac19"
     },
     "App/PassVault/Screens/WebsiteIcon.swift": {
       "executable": false,
@@ -1307,15 +1307,19 @@
     },
     "App/PassVault/Screens/WindowTopBar.swift": {
       "executable": false,
-      "sha256": "6d7c12cd411018131e63d9f3e0ee3b6a6ff5ffb6e2f7d07eb125fe6e1f658e61"
+      "sha256": "9ae261960d7097cc1c18663e1b8dc40d056261164a05c7646ef5b94612c5b551"
     },
     "App/PassVault/SendForm.swift": {
       "executable": false,
       "sha256": "085c2fbf2ba8b00ff7f75f352c32bf7a6bbbb9d9976142dd7d26eceee37cd8c7"
     },
+    "App/PassVault/SettingsWindowController.swift": {
+      "executable": false,
+      "sha256": "0ef4aff24bc5c0e09ca1f2c62ab5a997ce2217a4f2b5570cb4eed91d59d57a1a"
+    },
     "App/PassVault/SmokeTest.swift": {
       "executable": false,
-      "sha256": "f8b5651cf46c4886b18e143e436ab3deb45c636db61815dd975771e5aeaedb34"
+      "sha256": "a6ff827b68a81e61c9a4210f62dfb0759c5416105bdc94599ee695db44f0fde2"
     },
     "App/PassVault/StartGuard.swift": {
       "executable": false,
@@ -1343,11 +1347,11 @@
     },
     "App/PassVault/VaultNavigation.swift": {
       "executable": false,
-      "sha256": "3f40d206228f0e375a913f94c4f03a5b946453fd25657cc526767ca7fc5426ed"
+      "sha256": "3c8ef3ccaee3acd17c6836ecf4a9bb4a6615d5eea6aa69e33fa1f7365cf982fc"
     },
     "App/PassVault/VaultPerformanceProbe.swift": {
       "executable": false,
-      "sha256": "f8f9cd6065d7682dd7f27953d45755707b81788616870e56c9a1e359288d032c"
+      "sha256": "d09909dba46f7c00e0945ef0e6796d1c721a2256917cb5dc4ee7b31dcf9bc30c"
     },
     "App/PassVault/WebAuthnSession.swift": {
       "executable": false,
@@ -1439,11 +1443,11 @@
     },
     "Sources/DesignKit/AnonLayout.swift": {
       "executable": false,
-      "sha256": "71cc84d6575d0641d9090fa9bb7d44d6f3f57365c8c70f7b2a7d87a6fdf099c9"
+      "sha256": "e9c89d38ec5ffa4329f2aa56911d7026589ef32026e5a3704b331eacb7f15593"
     },
     "Sources/DesignKit/AutoFillPicker.swift": {
       "executable": false,
-      "sha256": "b6e8d167889bfd0581a50e289f71d4c0cf373acf66b22fb6399bc7450ae73f55"
+      "sha256": "5f487117248f50ab8bee84cde5dd3787113d312ae96509b88f311247e36460a4"
     },
     "Sources/DesignKit/BWDate.swift": {
       "executable": false,
@@ -1455,7 +1459,7 @@
     },
     "Sources/DesignKit/BWScrollView.swift": {
       "executable": false,
-      "sha256": "edf1e83890f19abae8bf862deccb037e6eaf64bddee507ca9cfbf4d81424c8f2"
+      "sha256": "e1ba8542f4ea33f915b046753f4ff742d1c70a4f6f449f0a5b30318b7a0891c8"
     },
     "Sources/DesignKit/BWText.swift": {
       "executable": false,
@@ -1463,27 +1467,27 @@
     },
     "Sources/DesignKit/Badge.swift": {
       "executable": false,
-      "sha256": "30bab48589694bbbcf637648b1f0b97e03c580a6dbf79da42d56beddd3eb219d"
+      "sha256": "0c22503ebb6ef88964fe9a60b8551c2962289dd7b33f803130414a137e2d5df9"
     },
     "Sources/DesignKit/BulkActionsBar.swift": {
       "executable": false,
-      "sha256": "4a061099afd8d24f989f3adb232049a0b2b7a62536a9be1c0cff61121fd512b2"
+      "sha256": "934bc2792d03307f9fcdc586836be21d0edc3dd03cd31f9a71f43cff9e9d4c04"
     },
     "Sources/DesignKit/Callout.swift": {
       "executable": false,
-      "sha256": "365134218f4c8f73d4ff66744ec3b8199043f78e999d33f355f076d86f6b0ab9"
+      "sha256": "a4bc62871265b1187833b6f281bfb69334805cb6e305592114a0bea9a053a1c4"
     },
     "Sources/DesignKit/Card.swift": {
       "executable": false,
-      "sha256": "309631f0f0236af3829538fee8078e2ef956b391c241676341e98c7ea224b777"
+      "sha256": "3fb446bafac1f1ba8cdbf94dcdcfe14f2c395413d0ad16b041a5361f9e4158fe"
     },
     "Sources/DesignKit/Controls.swift": {
       "executable": false,
-      "sha256": "98a752d586910b1272f0dcf875327116f089ef30087895b7458d4e11c03c9faf"
+      "sha256": "7a977013550cb083571eecff25955c0353c8dd0950c0805c3bfbf3442fb0603c"
     },
     "Sources/DesignKit/Dialog.swift": {
       "executable": false,
-      "sha256": "c4dbc264d2d135fa75af243fef615f639871cd5c96128214d540f99b054c0ead"
+      "sha256": "3449f886bb81d0679e54de3dd74623221c3514643f19611c526376f2cde7f797"
     },
     "Sources/DesignKit/Drawer.swift": {
       "executable": false,
@@ -1491,11 +1495,11 @@
     },
     "Sources/DesignKit/EscapeLayers.swift": {
       "executable": false,
-      "sha256": "96aab35d8049d1388b95c797b45146b6b1361a777962468d57338b2af6a5a560"
+      "sha256": "c2f65e49a8938e246622ffeff8d2a6a24cdee9bba2fcc761ea741d4a06ece516"
     },
     "Sources/DesignKit/FormField.swift": {
       "executable": false,
-      "sha256": "71ca1665209d201866016034f4739c59984fd18abab143b917eb08dfce130afd"
+      "sha256": "480d8e0c4c8b5be28461cde5da2c1fe14aa7400af14c05c00a7145aee23f8405"
     },
     "Sources/DesignKit/Generated/Colors.generated.swift": {
       "executable": false,
@@ -1503,11 +1507,11 @@
     },
     "Sources/DesignKit/Illustration.swift": {
       "executable": false,
-      "sha256": "c76b1da54dab57dc796a1fb86fb73a12d9d90d2fc774e0297a42ee554d9b3cb0"
+      "sha256": "c7a8a370b8931353e55f8570edd973092235684ac64b19636c8c459b3fc5a77c"
     },
     "Sources/DesignKit/Item.swift": {
       "executable": false,
-      "sha256": "aa4ea92810bc595fa3ba4cd540958bb44c00e52b155b51043c63314891e1e88f"
+      "sha256": "837cd263f3123fea8e5de48fa601b426e770dde5be66e7c4d07cc3cf68214100"
     },
     "Sources/DesignKit/KeyShortcut.swift": {
       "executable": false,
@@ -1519,31 +1523,31 @@
     },
     "Sources/DesignKit/Layout.swift": {
       "executable": false,
-      "sha256": "e68f62a4e71fd1994b7a852b7d5d62c352b4d278c801bfa5b76c53f5dff9e493"
+      "sha256": "3cedb2a5a7ca44b54b520a70bd351e463caf97e9509439759e09f9f1f809ba96"
     },
     "Sources/DesignKit/Menu.swift": {
       "executable": false,
-      "sha256": "e8e0f3ff60ada4a7bb26c48ff6f6dc8685dffc19f14f556cd39930f0aca9edd1"
+      "sha256": "cb31e7f29a7d1b7a4f676091b1b5727234d28bb7889706ee685b958fdbb113be"
     },
     "Sources/DesignKit/Metrics.swift": {
       "executable": false,
-      "sha256": "6187d1b4b7f8eb08b17f5389f2e37de4452d838dc03de927c81b876c550273aa"
+      "sha256": "ef0ee4e0fc0ee2bf68474208daea5693441858034dabccc7c4a417f344775bc6"
     },
     "Sources/DesignKit/Popover.swift": {
       "executable": false,
-      "sha256": "1a2ba2480d7ca6f9afc96f76842e1670a177d41c7ce1d10be0f79f37fe0373dd"
+      "sha256": "6ca6fa88fd20baf6d9e748ab340b0e33d1fa7b9fc074d9b5d46acf3e46d4d6c5"
     },
     "Sources/DesignKit/ProgressBar.swift": {
       "executable": false,
-      "sha256": "1f548ab424f765faa92f451f83ca0638764a132dce90d046b25ab3f63512db14"
+      "sha256": "001fd26732dbb089464132ede99f20517cfe57209ee2ca803775f5ca9ebe8688"
     },
     "Sources/DesignKit/QuickAccessControls.swift": {
       "executable": false,
-      "sha256": "caa515445568dce3bbe9e1c5da412032e38c9fa769a1b1f394bd81d48c9f8796"
+      "sha256": "ca932ff8ad78d06062f1e735612ab4ea20b5c04dca92c422ac7d8c97ac551798"
     },
     "Sources/DesignKit/Radio.swift": {
       "executable": false,
-      "sha256": "ea9175fa7aa71f6201fea7bf4e1b324b9418d427b18fa563dc0009b236bb0f85"
+      "sha256": "8e63f551061c35d7b94368430758ae825cacc24d59f6e7aca7c5864d5198e3f7"
     },
     "Sources/DesignKit/Resources/Cards/amex-dark.png": {
       "executable": false,
@@ -1807,7 +1811,7 @@
     },
     "Sources/DesignKit/Resources/Locales/honkpass-cs.json": {
       "executable": false,
-      "sha256": "5137700fc83885ea25f7291978bcfda2a0ff9a9ea163017194ff70ff87392543"
+      "sha256": "aadba32ee4ccc00bc792e602e64521ed672f1a2b65717cd48cdf019373b2f35b"
     },
     "Sources/DesignKit/Resources/Locales/honkpass-cy.json": {
       "executable": false,
@@ -2007,7 +2011,11 @@
     },
     "Sources/DesignKit/Select.swift": {
       "executable": false,
-      "sha256": "1c93dcfe001531cad2890b652578c2a3df3a37b011e66eb145b81500c26b2dcf"
+      "sha256": "0be3201b1ed6caa7e033f16bc09c01cb5e9933f60176430c85779a2c3a235547"
+    },
+    "Sources/DesignKit/SettingsControls.swift": {
+      "executable": false,
+      "sha256": "4c345647c4ad63361b23399bca3541069eb998336213ab5dc5f0ff005e545c79"
     },
     "Sources/DesignKit/ShortcutLabel.swift": {
       "executable": false,
@@ -2015,19 +2023,19 @@
     },
     "Sources/DesignKit/SideNavigation.swift": {
       "executable": false,
-      "sha256": "be3200540eb155d27b27ddfa6614ad56d1053370657defdfef4ee9cbbb2ad84e"
+      "sha256": "0ebe858c040853e4d41be4a77b6fd77c98d51d30ec44b6746bbc19aefabccea9"
     },
     "Sources/DesignKit/SideNavigationSize.swift": {
       "executable": false,
-      "sha256": "6f55a72a55659950b6910411df377a6db5a863755586b08c83cfe0f7bb91f176"
+      "sha256": "eba68e12b146a95449dedb070a207b87b9e4c15ea5e224ab7060347771795e32"
     },
     "Sources/DesignKit/SimpleDialog.swift": {
       "executable": false,
-      "sha256": "4f9f9562a2acfc46a87ded04d8a12c1f55419b968c7fb1eacebdb7e01b936b77"
+      "sha256": "ca0d96aaca75a4582e08cf2456a2bf53bb55ed007542649fa25a8947cde18bd7"
     },
     "Sources/DesignKit/Symbols.swift": {
       "executable": false,
-      "sha256": "da3ec20912670d3c5079802089d8b2fbc346d7d10768877180c9f3e0bb198786"
+      "sha256": "75acd8568a97677af21e2cb1c18cdea83d8d6bbabcc06b13869dbe8ad32bc728"
     },
     "Sources/DesignKit/TableLayout.swift": {
       "executable": false,
@@ -2035,23 +2043,23 @@
     },
     "Sources/DesignKit/Tabs.swift": {
       "executable": false,
-      "sha256": "87e2386ae5299a82fe9101d2e204e46691a284fbf0176e11cb793c52cf51aba1"
+      "sha256": "1d1232bb1b5524a27c552fcae2bbfcba9a0f603a60b7642d2d5512be06a9ef77"
     },
     "Sources/DesignKit/ThemeColor.swift": {
       "executable": false,
-      "sha256": "398a040407c3d9aec7db96e0a3c786c237104e4b2565233a350d65ed24ee54a5"
+      "sha256": "fd439521ab2737d3fc9ffc7af7c4069a022b49b342c1f347d6dd965d65724716"
     },
     "Sources/DesignKit/Toast.swift": {
       "executable": false,
-      "sha256": "cefdb83c94d57d47c15dcf967eb082d3312e9bd496bba4d65370a9f42978097d"
+      "sha256": "1482f3f58b2c3ece85808f6767821b860ce4fbd80c3123852071cd95794566a9"
     },
     "Sources/DesignKit/VaultControls.swift": {
       "executable": false,
-      "sha256": "dec944ccfea7f9d88a610b0f6bb4b15ebfdc7448dcc8b0e5fc5fa44e747d3988"
+      "sha256": "a28097a2700607ed150662b7ccc93c1d62efc25d86859bef965dfff490ac1a26"
     },
     "Sources/DesignKit/VaultOpeningCover.swift": {
       "executable": false,
-      "sha256": "c6af5a6420c968bdc39068af99a6afcd25d58c9e21d39b41868f08f593d4cbe3"
+      "sha256": "03dc8b1bde119bef7a9f3a8a3d98fb5659c0ea956de4be3bd7d458c7dac569b0"
     },
     "Sources/Engine/AccessTokenClaims.swift": {
       "executable": false,
@@ -2219,7 +2227,7 @@
     },
     "Sources/ProviderUI/ProviderView.swift": {
       "executable": false,
-      "sha256": "acefa12c2967e7d3863748b2b2417ff3574afb67127da1690b5d7183f2bc4e24"
+      "sha256": "128b4ec6441e07236a039aa0dd182000465689ff3ab6ffce996e19bc5eaf6efb"
     },
     "Sources/SeedTool/main.swift": {
       "executable": false,
@@ -2279,7 +2287,7 @@
     },
     "Sources/VaultModel/VaultFilter.swift": {
       "executable": false,
-      "sha256": "0d99baf641f2badec1e40fb408ef6c351ac88ea8a43252e5e85de51646f1d4c5"
+      "sha256": "a76ca93b5bbc6b51ccf22c5b03f3205a169e24d1f8eacfd9520c62c53de211ff"
     },
     "Sources/VaultModel/VaultImport.swift": {
       "executable": false,
@@ -2311,7 +2319,7 @@
     },
     "Tests/DesignKitTests/DesignKitTests.swift": {
       "executable": false,
-      "sha256": "a96e3610686d73991adf34925a493524dd061747557c0282bf9eafd4469c59ff"
+      "sha256": "15838d8e9da99d9d0c899a4fee357d39dc0b572332dbf07655a0b91f6dc1b4a2"
     },
     "Tests/DesignKitTests/EscapeLayersTests.swift": {
       "executable": false,
@@ -2319,7 +2327,7 @@
     },
     "Tests/DesignKitTests/LayoutTests.swift": {
       "executable": false,
-      "sha256": "8bc64d880391a2542cc009f63017f082e69c70b4b43a7bc3526c58ee8a230963"
+      "sha256": "8f10438262e9657690200963c65655bbb7e5e58e6979b11a77b32e0104664c2d"
     },
     "Tests/DesignKitTests/LocaleCoverageTests.swift": {
       "executable": false,
@@ -2531,7 +2539,7 @@
     },
     "Tests/VaultModelTests/VaultFilterTests.swift": {
       "executable": false,
-      "sha256": "10c116ab693f51d456e8d13afe53e9d8dcae56a9853ee58577bb75a2739dc336"
+      "sha256": "4ade3b4a34bf093a3579370dee39b6a581e789ea1490cfcb8f9fd0aafe39c112"
     },
     "Tests/VaultModelTests/VaultImportTests.swift": {
       "executable": false,
@@ -2551,7 +2559,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "83eb8a2a69555ed30e667876fd7d7e9c153efc48a5e6d69c3c4846eeb56417ab"
+      "sha256": "1fa3abd26dfe4ea95e958ec484b2dc71641af026c3df7c8147cb3457ab66f1ae"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2723,7 +2731,7 @@
     },
     "support/public-source-files.txt": {
       "executable": false,
-      "sha256": "47147f0324f02ff12f4493759490f2c5b7f757940ec6c338fe960cd331a47a96"
+      "sha256": "0f8c95c8b48912de5650dd6aac8026adbd2f083dacdbf02dc6628d7a641b0530"
     },
     "support/public_source.py": {
       "executable": false,
@@ -2768,7 +2776,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "0f5a2e15d0f66d4303df3591ebf316cc44cd5bd1",
-  "tag": "v0.4.3",
-  "version": "0.4.3"
+  "source_revision": "cdd09fee76b2997323e3f6a20881c8ff4284fb77",
+  "tag": "v1.0.0",
+  "version": "1.0.0"
 }

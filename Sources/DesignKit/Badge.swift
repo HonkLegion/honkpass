@@ -15,10 +15,9 @@ public struct BWBadge: View {
         Text(text)
             .textStyle(.smTight.weight(500))
             .lineLimit(1)
-            .foregroundStyle(.theme(.fgBrandStrong))
+            .foregroundStyle(.theme(.vaultSymbol))
             .padding(.horizontal, Metric.space(1.5))
             .padding(.vertical, Metric.space(1))
-            .background(BWControlShape().fill(.theme(.bgBrandSofter)))
-            .overlay(BWControlShape().strokeBorder(.theme(.borderBrandSoft), lineWidth: 1))
+            .background(Color.accentColor.opacity(0.12), in: Capsule())
     }
 }

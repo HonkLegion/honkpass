@@ -4,11 +4,7 @@ import Engine
 import SwiftUI
 import VaultModel
 
-/// The panel of a Send beside the list: the view of a Send of the vault, its form, or the form
-/// of a new one. Source: libs/tools/send/send-ui/src/add-edit/send-add-edit-dialog (the frame
-/// and its footer) and send-form (the sections). No reference picture yet.
-///
-/// "Specific people" of the select "who can view" is left out (PLAN.md, differences).
+/// Send uses the same inspector and toolbar as the vault item editor.
 struct SendPanel: View {
     let model: AppModel
     let navigation: VaultNavigation
@@ -18,16 +14,31 @@ struct SendPanel: View {
     private var actions: SendActions { SendActions(model: model, navigation: navigation) }
 
     var body: some View {
-        BWDrawer(title: title, onClose: { navigation.leaveForm { navigation.sendForm = nil } }) {
+        VaultInspector(startsAtEnd: false) {
+            Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(title)
+            Spacer(minLength: 0)
+            if form.isEditing {
+                VaultToolbarButton(action: cancel) { Text(BWText["cancel"]) }
+                VaultToolbarButton(prominent: true, action: save) { Text(BWText["save"]) }
+                    .disabled(form.isSaving)
+            } else {
+                VaultToolbarButton(action: { form.edit() }) { Label(BWText["edit"], systemImage: "pencil") }
+            }
+            VaultCircleButton("xmark", label: BWText["close"]) { navigation.leaveForm { navigation.sendForm = nil } }
+        } content: {
             VStack(alignment: .leading, spacing: 0) {
                 if !form.isEditing, let send = form.original, !send.summary.isDisabled { link(of: send) }
                 details
                 options
+                if let id = form.original?.id {
+                    Button(role: .destructive) { actions.delete(id, isPanel: true) } label: {
+                        Label(BWText["delete"], systemImage: "trash")
+                    }
+                    .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large).padding(.top, 16)
+                }
             }
             // Return in a field submits the form, as in the reference.
             .onSubmit { if form.isEditing { save() } }
-        } footer: {
-            footer
         }
         .onAppear { if form.original == nil { focus = "name" } }
     }
@@ -42,30 +53,23 @@ struct SendPanel: View {
 
     // MARK: The link
 
-    /// bit-card of send-form.component.html: the link of the Send and the button that copies it.
     private func link(of send: VaultSend) -> some View {
         BWCard {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(BWText["sendLink"])
-                    .textStyle(.h4)
-                    .foregroundStyle(.theme(.textMain))
-                // div "tw-text-muted tw-mt-2 tw-mb-4 tw-truncate" bitTypography="body2"
-                Text(model.state.session.account.flatMap { send.link(server: $0.serverURL) } ?? "")
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .textStyle(.sm)
-                    .foregroundStyle(.theme(.textMuted))
-                    .padding(.top, Metric.space(2))
-                    .padding(.bottom, Metric.space(4))
-                    .accessibilityHidden(true)
-                BWButton(BWText["copy"], kind: .primary, startIcon: .clone) { actions.copyLink(of: send.id) }
+            HStack(spacing: 12) {
+                VaultBadge("link", tint: .theme(.vaultLogin), size: 34)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(BWText["sendLink"]).font(.headline)
+                    Text(model.state.session.account.flatMap { send.link(server: $0.serverURL) } ?? "")
+                        .lineLimit(1).truncationMode(.tail).font(.callout).foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VaultCircleButton("doc.on.doc", label: BWText["copySendLink"]) { actions.copyLink(of: send.id) }
             }
         }
+        .padding(.bottom, 14)
     }
 
-    // MARK: Send details
-
-    /// send-details.component.html
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
             BWSectionHeader(BWText["sendDetails"])
@@ -296,24 +300,7 @@ struct SendPanel: View {
         }
     }
 
-    // MARK: Footer
-
-    /// The footer of send-add-edit-dialog: "save" and "cancel" of a form, "edit" of a view, and
-    /// for a Send of the vault the delete button at the end.
-    @ViewBuilder
-    private var footer: some View {
-        if form.isEditing {
-            BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
-                .disabled(form.isSaving)
-            BWButton(BWText["cancel"], isBlock: false, action: cancel)
-        } else {
-            BWButton(BWText["edit"], isBlock: false) { form.edit() }
-        }
-        Spacer(minLength: 0)
-        if let id = form.original?.id {
-            BWIconButton(.trash, label: BWText["delete"], kind: .dangerGhost) { actions.delete(id, isPanel: true) }
-        }
-    }
+    // MARK: Actions
 
     private func save() {
         if form.isNameMissing { focus = "name" }

@@ -3,6 +3,7 @@ import SwiftUI
 /// One background for the full system AutoFill request, including its state changes.
 public struct AutoFillPanel<Content: View>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     private let content: Content
 
     public init(@ViewBuilder content: () -> Content) {
@@ -10,16 +11,19 @@ public struct AutoFillPanel<Content: View>: View {
     }
 
     public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22)
         content
+            .environment(\.vaultInspector, true)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                let shape = RoundedRectangle(cornerRadius: 22)
-                if reduceTransparency {
+                if reduceTransparency || contrast == .increased {
                     shape.fill(Color(nsColor: .windowBackgroundColor))
                 } else {
-                    Color.clear.glassEffect(.regular, in: shape)
+                    shape.fill(Color(nsColor: .windowBackgroundColor).opacity(PopupGlass.fillOpacity))
+                        .glassEffect(.regular, in: shape)
                 }
             }
+            .clipShape(shape)
     }
 }
 
@@ -93,7 +97,7 @@ public struct AutoFillCloseButton: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(width: 32, height: 32)
         }
-        .buttonStyle(QuickAccessButtonStyle())
+        .buttonStyle(QuickAccessButtonStyle(isCircular: true))
         .onKeyPress(.return) { action(); return .handled }
         .help(BWText["close"])
     }
@@ -113,8 +117,8 @@ public struct AutoFillFooter: View {
                 .accessibilityHidden(true)
             Spacer()
             Illustration(.brandMark)
-                .foregroundStyle(.theme(.textMain).opacity(0.5))
-                .frame(width: 12, height: 12)
+                .foregroundStyle(.theme(.vaultSymbol))
+                .frame(width: 15, height: 15)
         }
         .font(.system(size: 11))
         .padding(.horizontal, 22)
@@ -131,7 +135,6 @@ public struct AutoFillAccountRow: View {
     private let actionLabel: String
     private let action: () -> Void
     @State private var isHovered = false
-    @Environment(\.colorScheme) private var appearance
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -149,9 +152,8 @@ public struct AutoFillAccountRow: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                IconView(isProtected ? .lock : icon, size: TextStyle.body.size * 4 / 3)
-                    .frame(width: 25, height: 25)
-                    .foregroundStyle(.primary)
+                VaultBadge(isProtected ? "lock.fill" : icon.systemName,
+                           tint: .theme(isProtected ? .vaultKey : .pickerBadge), size: 29)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 13, weight: .semibold))
                     if !username.isEmpty { Text(username).font(.system(size: 11)).foregroundStyle(.secondary) }
@@ -173,7 +175,7 @@ public struct AutoFillAccountRow: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: 10)
                 if isSelected {
-                    shape.fill(Color.accentColor.opacity(appearance == .dark ? 0.20 : 0.105))
+                    shape.fill(QuickAccessStyle.selection)
                     if contrast == .increased || differentiateWithoutColor { shape.strokeBorder(.primary, lineWidth: 2) }
                 } else if isHovered && !isProtected { shape.fill(.secondary.opacity(0.10)) }
             }

@@ -1,4 +1,7 @@
 {
+  "runInBackgroundDescMac": { "m": "Po zavření okna zůstane HonkPass v řádku nabídek. Tuto volbu doporučujeme, pokud používáte SSH agenta nebo integraci s prohlížečem." },
+  "languageDesc": { "m": "Nový jazyk se projeví po restartu aplikace." },
+  "typeShortcut": { "m": "Stiskněte novou klávesovou zkratku" },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Vyplnit přihlášení" },
   "hpOtherVaultAccounts": { "m": "Další účty v trezoru" },

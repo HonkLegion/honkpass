@@ -18,6 +18,7 @@ struct SmokeTest {
     let model: AppModel
     let navigation: VaultNavigation
     let mainWindow: MainWindowController
+    let settingsWindow: SettingsWindowController
     let statusItem: StatusItemController
     let quickAccess: QuickAccessPanelController
     let autoFill: any AutoFillAsking
@@ -185,11 +186,22 @@ struct SmokeTest {
 
             // Closing the drawer in a narrow window restores the list's former search focus.
             let frameBeforeNarrowSearch = mainWindow.window.frame
-            mainWindow.window.setContentSize(NSSize(width: 600, height: 500))
             navigation.openItemID = item?.id
             await settle()
+            mainWindow.window.setContentSize(NSSize(width: 720, height: 600))
+            await settle()
+            check(navigation.openItemID == item?.id && !showsItemList,
+                  "resizing to a compact inspector keeps the item and hides the list")
+            mainWindow.window.setContentSize(NSSize(width: 600, height: 500))
+            await settle()
             mainWindow.window.makeFirstResponder(nil)
+            let requestsBeforeClose = navigation.searchFocusRequest
             navigation.openItemID = nil
+            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                try? await Task.sleep(for: .milliseconds(50))
+                check(showsItemList || navigation.searchFocusRequest == requestsBeforeClose,
+                      "the outgoing compact header never receives the list's focus request")
+            }
             await settle()
             check((mainWindow.window.firstResponder as? NSTextView)?.isFieldEditor == true,
                   "closing a narrow item panel restores keyboard focus to vault search")
@@ -197,35 +209,80 @@ struct SmokeTest {
             navigation.openItemID = item?.id
             await settle()
             navigation.searchFocusRequest += 1
-            await wait { navigation.openItemID == nil }
+            await wait { (mainWindow.window.firstResponder as? NSTextView)?.isFieldEditor == true }
+            check(navigation.openItemID == item?.id && (mainWindow.window.firstResponder as? NSTextView)?.isFieldEditor == true,
+                  "compact search keeps the current detail open")
+            mainWindow.window.press(.escape, givesContentTheKeyboard: false)
             await settle()
-            check(navigation.openItemID == nil && (mainWindow.window.firstResponder as? NSTextView)?.isFieldEditor == true,
-                  "search requested behind a narrow detail reveals and focuses the list header")
+            check(navigation.openItemID == item?.id, "Escape returns to the detail from compact search")
+
+            if fakeServer != nil {
+                let rows = model.state.vault.items(in: navigation.filter, owner: navigation.owner, sort: navigation.sort)
+                if let index = rows.firstIndex(where: { $0.id == item?.id }), index + 1 < rows.count {
+                    navigation.searchFocusRequest += 1
+                    await settle()
+                    mainWindow.window.press(.down, givesContentTheKeyboard: false)
+                    await settle()
+                    mainWindow.window.press(.return, givesContentTheKeyboard: false)
+                    await settle()
+                    check(navigation.openItemID == rows[index + 1].id,
+                          "Down and Return open the next compact search result")
+                }
+            }
 
             let searchForm = ItemForm(mode: .new, draft: ItemDraft(new: .login))
             searchForm.draft.name = "Synthetic unsaved search check"
             navigation.itemForm = searchForm
             await settle()
             navigation.searchFocusRequest += 1
+            await settle()
+            check(navigation.question == nil && navigation.itemForm === searchForm && searchForm.isDirty,
+                  "focusing compact search preserves the unsaved draft")
+            mainWindow.window.press(.return, givesContentTheKeyboard: false)
             await wait { navigation.question != nil }
             check(navigation.question != nil && navigation.itemForm === searchForm && searchForm.isDirty,
-                  "search behind a narrow dirty editor asks before discarding its changes")
+                  "opening a result asks before discarding a dirty editor")
+            navigation.question = nil
+            await settle()
+            mainWindow.close()
+            await settle()
+            check(mainWindow.isVisible && navigation.question != nil && navigation.itemForm === searchForm,
+                  "closing the window asks before discarding the editor")
+            // Leave the unsaved-changes question in the vault during the second window's Escape test.
+            // The menu reuses one independent window and preserves the current vault view.
+            let priorFrame = mainWindow.window.frame
+            check(performMenuItem(#selector(AppDelegate.openSettings(_:))), "the application menu opens Settings")
+            await settle()
+            let host = settingsWindow.window.contentViewController
+            check(host != nil && settingsWindow.window.isVisible && mainWindow.isVisible && mainWindow.window.frame == priorFrame,
+                  "Settings has a separate window without resizing the vault")
+            for section in SettingsSection.allCases.reversed() {
+                settingsWindow.state.section = section
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+            settingsWindow.state.section = .ssh
+            _ = performMenuItem(#selector(AppDelegate.openSettings(_:)))
+            await settle()
+            check(settingsWindow.window.contentViewController === host && settingsWindow.state.section == .ssh,
+                  "opening Settings again keeps the same window and section")
+            settingsWindow.state.section = .security
+            settingsWindow.state.isSettingPin = true
+            await settle()
+            settingsWindow.window.makeFirstResponder(nil)
+            settingsWindow.window.press(.escape, givesContentTheKeyboard: false)
+            await settle()
+            check(!settingsWindow.state.isSettingPin && settingsWindow.window.isVisible && navigation.question != nil,
+                  "Escape closes the PIN dialog without dismissing the vault question")
+            settingsWindow.window.makeFirstResponder(nil)
+            settingsWindow.window.press(.escape, givesContentTheKeyboard: false)
+            await wait { !settingsWindow.window.isVisible }
+            check(!settingsWindow.window.isVisible && mainWindow.isVisible && navigation.question != nil
+                  && navigation.itemForm === searchForm && searchForm.isDirty, "closing Settings preserves the dirty editor and its question")
             navigation.question = nil
             navigation.itemForm = nil
+            navigation.openItemID = nil
             await settle()
             mainWindow.window.setFrame(frameBeforeNarrowSearch, display: true)
-            await settle()
-
-            // Escape while the keyboard is in no view, as after a click beside a field: the
-            // window gets the key and closes the dialog on top. The settings keep nothing
-            // when they are only opened.
-            navigation.settingsTab = .app
-            await settle()
-            mainWindow.window.makeFirstResponder(nil)
-            mainWindow.window.press(.escape, givesContentTheKeyboard: false)
-            await wait { navigation.settingsTab == nil }
-            check(navigation.settingsTab == nil, "Escape closes a dialog while the keyboard is in no view")
-            navigation.settingsTab = nil
             await settle()
 
             if model.prefill != nil, let item {
@@ -702,47 +759,47 @@ struct SmokeTest {
             changed.lockPolicy.timeout = .afterInactivity(minutes: 15)
             try? await model.setSettings(changed)
             await wait { model.state.settings == changed }
-            navigation.settingsStartWithOpenList = true
-            navigation.settingsTab = .security
+            settingsWindow.state.startsWithTimeoutList = true
+            settingsWindow.show(.security)
             await settle()
-            mainWindow.window.press(.down)
-            mainWindow.window.press(.down)
-            mainWindow.window.press(.return)
+            settingsWindow.window.press(.down)
+            settingsWindow.window.press(.down)
+            settingsWindow.window.press(.return)
             await wait { model.state.settings.lockPolicy.timeout == .afterInactivity(minutes: 60) }
             check(model.state.settings.lockPolicy.timeout == .afterInactivity(minutes: 60),
                   "two arrows down and Return choose the second next row of an open list")
             // The closed select has the keyboard again: an arrow opens its list, and what is
             // typed leaves the rows that contain it, here the one of four hours.
             await settle()
-            mainWindow.window.press(.down)
+            settingsWindow.window.press(.down)
             await settle()
-            mainWindow.window.press(.text("4"))
+            settingsWindow.window.press(.text("4"))
             await settle()
-            mainWindow.window.press(.return)
+            settingsWindow.window.press(.return)
             await wait { model.state.settings.lockPolicy.timeout == .afterInactivity(minutes: 240) }
             check(model.state.settings.lockPolicy.timeout == .afterInactivity(minutes: 240),
                   "an arrow opens a closed select, and a typed text and Return choose the row that contains it")
-            navigation.settingsStartWithOpenList = false
+            settingsWindow.state.startsWithTimeoutList = false
             await settle()
 
             // A new shortcut for quick access, typed into the dialog that "edit shortcut" of the
             // settings opens. A test run takes no shortcut from the system; the dialog and what
             // it keeps are what is tried.
-            navigation.settingsTab = .app
+            settingsWindow.show(.general)
             await settle()
-            navigation.isEditingShortcut = true
+            settingsWindow.state.editedShortcut = .quickAccess
             await settle()
-            check(navigation.isEditingShortcut && preferences.isRecordingShortcut,
+            check(settingsWindow.state.editedShortcut != nil && preferences.isRecordingShortcut,
                   "while a shortcut is typed, the one in use is given back")
-            mainWindow.window.press(.text("k"))
-            mainWindow.window.press(.return)
+            settingsWindow.window.press(.text("k"))
+            settingsWindow.window.press(.return)
             await settle()
             check(preferences.quickAccessShortcut == .quickAccess && preferences.isRecordingShortcut,
                   "a key without Command, Control or Option is no shortcut, and the dialog stays")
-            mainWindow.window.press(.command("k"))
-            mainWindow.window.press(.return)
+            settingsWindow.window.press(.command("k"))
+            settingsWindow.window.press(.return)
             await wait { !preferences.isRecordingShortcut }
-            check(preferences.quickAccessShortcut.display == "⌘K" && !preferences.isRecordingShortcut && !navigation.isEditingShortcut,
+            check(preferences.quickAccessShortcut.display == "⌘K" && !preferences.isRecordingShortcut && settingsWindow.state.editedShortcut == nil,
                   "a typed shortcut is kept, and the dialog closes")
             // The enable switch persists independently of the shortcut value and the fill switch.
             let shortcutSuite = "HonkPass.shortcut-test." + UUID().uuidString
@@ -770,11 +827,13 @@ struct SmokeTest {
                 check(changes == 5 && AppPreferences(defaults: defaults).isQuickAccessShortcutOn,
                       "enabling and recording notify the hotkey owner, and enabling persists")
             }
-            navigation.settingsTab = .security
+            settingsWindow.show(.security)
             await settle()
-            check(navigation.settingsTab == .security && model.state.session.isUnlocked, "the settings dialog is open")
-
             mainWindow.close()
+            await settle()
+            check(!mainWindow.isVisible && settingsWindow.window.isVisible && NSApp.activationPolicy() == .regular,
+                  "Settings keeps the Dock entry after the vault window closes")
+            settingsWindow.window.performClose(nil)
             await settle()
             check(!mainWindow.isVisible, "the main window is closed")
             check(NSApp.activationPolicy() == .accessory, "closing the main window removes HonkPass from the Dock")
@@ -820,7 +879,12 @@ struct SmokeTest {
                   && quickAccess.window.frame.width == Metric.quickAccessWidth,
                   "compact quick access uses a native Liquid Glass surface at the approved width")
             check(quickAccess.hasFittingContent, "the glass and hosted content fit the compact window after resizing")
-            check(!quickAccess.window.hasShadow, "Quick Fill uses the rounded glass edge without a rectangular window shadow")
+            let glassLayer = quickAccess.window.contentView?.layer
+            check(quickAccess.window.hasShadow && !quickAccess.window.isOpaque &&
+                  quickAccess.window.backgroundColor.alphaComponent == 0 &&
+                  glassLayer?.masksToBounds == true && glassLayer?.cornerCurve == .continuous &&
+                  glassLayer?.cornerRadius == Metric.quickAccessCornerRadius,
+                  "Quick Fill casts its shadow from the rounded glass on a transparent panel")
             // The menu action uses the same Spotlight-style placement as the shortcut.
             let panelFrame = quickAccess.window.frame
             let panelScreen = NSScreen.screens.first { $0.frame.intersects(panelFrame) }?.visibleFrame
@@ -1262,14 +1326,17 @@ struct SmokeTest {
             mainWindow.close()
             await settle()
 
+            settingsWindow.show(.security)
+            await settle()
+            check(settingsWindow.window.isVisible, "Settings is visible before the vault locks")
             check(performMenuItem(#selector(AppDelegate.lockVault(_:))), "the application menu has an enabled item that locks")
             await wait { !model.state.session.isUnlocked }
-            check(model.state.session.account != nil && !model.state.session.isUnlocked, "the application menu locks the engine without a window")
+            check(model.state.session.account != nil && !model.state.session.isUnlocked, "the application menu locks the engine without the main window")
             check(model.state.vault == .empty, "no vault data is left after the lock")
             check(navigation.openItemID == nil, "the lock closes the open item")
             check(navigation.itemForm == nil, "the lock throws the open form away")
             check(navigation.generator == nil, "the lock closes the generator")
-            check(navigation.settingsTab == nil, "the lock closes the settings dialog")
+            check(!settingsWindow.window.isVisible && settingsWindow.window.contentViewController == nil, "locking closes Settings and releases its content")
             check(model.state.settings.clipboardClearing == .after(seconds: 10), "the settings stay with the locked account")
             check(!performMenuItem(#selector(AppDelegate.lockVault(_:))), "the lock item is disabled while the vault is locked")
             check(!performMenuItem(#selector(AppDelegate.openSettings(_:))), "the settings item is disabled while the vault is locked")
@@ -1302,10 +1369,9 @@ struct SmokeTest {
             await settle()
             check(statusItem.perform(.settings), "Settings opens from the menu bar while the main window is closed")
             await settle()
-            check(mainWindow.isVisible && navigation.settingsTab != nil && NSApp.activationPolicy() == .regular,
-                  "opening Settings restores the main window and its Dock entry")
-            navigation.settingsTab = nil
-            mainWindow.close()
+            check(!mainWindow.isVisible && settingsWindow.window.isVisible && NSApp.activationPolicy() == .regular,
+                  "opening Settings restores the Dock entry without reopening the vault")
+            settingsWindow.window.performClose(nil)
             await settle()
             _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
             await settle()
@@ -1470,10 +1536,8 @@ struct SmokeTest {
         let provider = ProviderModel(request: .chooseLogin(services: input == .label ? [website] : []), asking: autoFill,
                                      actions: .init(openApp: { _ in }, finish: { outcome = $0 }, verifyUser: { _ in false }))
         let host = NSHostingController(rootView: ProviderView(model: provider))
-        host.sizingOptions = []
-        let window = NSWindow(contentViewController: host)
-        window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 480, height: 400))
+        let window = AutoFillPreviewWindow()
+        window.mount(host)
         window.center()
         window.makeKeyAndOrderFront(nil)
         defer {
@@ -1531,10 +1595,8 @@ struct SmokeTest {
                                      asking: autoFill,
                                      actions: .init(openApp: { _ in }, finish: { outcome = $0 }, verifyUser: { _ in true }))
         let host = NSHostingController(rootView: ProviderView(model: provider))
-        host.sizingOptions = []
-        let window = NSWindow(contentViewController: host)
-        window.isReleasedWhenClosed = false
-        window.setContentSize(Metric.compactLoginPickerSize)
+        let window = AutoFillPreviewWindow(size: Metric.compactLoginPickerSize)
+        window.mount(host)
         window.center()
         window.makeKeyAndOrderFront(nil)
         defer {

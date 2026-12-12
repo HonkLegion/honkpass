@@ -5,11 +5,18 @@ import Engine
 /// One system glass surface, native controls and no private key material.
 @MainActor
 final class SSHApprovalPanel: NSPanel {
+    private final class PanelContent: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor.windowBackgroundColor.withAlphaComponent(PopupGlass.fillOpacity).setFill()
+            dirtyRect.fill()
+        }
+    }
+
     private enum UnlockMethod { case biometrics, pin, masterPassword }
     private let model: AppModel
     private let answer: (UUID, Bool) -> Void
-    private let glass = NSGlassEffectView()
-    private let content = NSView()
+    private let glass = PopupGlass.panel(cornerRadius: Metric.sshPromptCornerRadius)
+    private let content = PanelContent()
     private var stack = NSStackView()
     private var focusControls: [NSControl] = []
     private var secretField: NSSecureTextField?
@@ -64,8 +71,6 @@ final class SSHApprovalPanel: NSPanel {
         isMovableByWindowBackground = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         animationBehavior = .none
-        glass.style = .regular
-        glass.cornerRadius = Metric.sshPromptCornerRadius
         glass.frame = NSRect(x: 0, y: 0, width: Metric.sshPromptWidth, height: 360)
         content.frame = glass.bounds
         content.autoresizingMask = [.width, .height]
@@ -182,6 +187,7 @@ final class SSHApprovalPanel: NSPanel {
         let arrow = NSImageView(image: NSImage(systemSymbolName: "arrow.right", accessibilityDescription: nil)!)
         source.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 40, weight: .regular)
         source.contentTintColor = NativeColor.label
+        arrow.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
         arrow.contentTintColor = NativeColor.label
         for image in [source, arrow, app] { image.setAccessibilityElement(false) }
         let marks = row([source, arrow, app], spacing: 24)
@@ -195,7 +201,7 @@ final class SSHApprovalPanel: NSPanel {
         let process = isUnlocking ? model.state.sshUnlockRequest?.processName : model.state.sshApproval?.processName
         let name = process.flatMap { $0.isEmpty ? nil : $0 } ?? BWText["unknownApplication"]
         let request = label(BWText[isUnlocking ? "honkpassSSHUnlockRequest" : "honkpassSSHRequest", name],
-                            size: TextStyle.h3.size, weight: .semibold)
+                            size: 17, weight: .semibold)
         request.alignment = .center
         stack.addArrangedSubview(request)
         request.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -236,7 +242,7 @@ final class SSHApprovalPanel: NSPanel {
         key.toolTip = approval.keyName
         stack.addArrangedSubview(key)
         key.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        let caption = label(BWText["honkpassSSHFingerprint"], size: TextStyle.xs.size)
+        let caption = label(BWText["honkpassSSHFingerprint"], size: 12, weight: .medium, secondary: true)
         let fingerprint = label(approval.publicKeyFingerprint ?? BWText["honkpassSSHNoFingerprint"], size: TextStyle.xs.size)
         fingerprint.font = BWFont.nativeMonospacedAppKit()
         fingerprint.preferredMaxLayoutWidth = Metric.sshPromptWidth - 2 * Metric.sshPromptInset - 40
@@ -256,7 +262,11 @@ final class SSHApprovalPanel: NSPanel {
         publicKey.translatesAutoresizingMaskIntoConstraints = false
         publicKey.orientation = .vertical
         publicKey.alignment = .centerX
-        publicKey.spacing = 4
+        publicKey.spacing = 5
+        publicKey.edgeInsets = NSEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
+        publicKey.wantsLayer = true
+        publicKey.layer?.cornerRadius = 12
+        publicKey.layer?.backgroundColor = NativeColor.accent.withAlphaComponent(0.10).cgColor
         stack.addArrangedSubview(publicKey)
         publicKey.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         details.widthAnchor.constraint(equalTo: publicKey.widthAnchor).isActive = true
@@ -281,13 +291,27 @@ final class SSHApprovalPanel: NSPanel {
             server.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         } else if approval.action == .logIn {
             let unknown = label(BWText["honkpassSSHUnknownDestination"], size: TextStyle.sm.size)
+            unknown.font = BWFont.nativeAppKit(13, weight: .semibold)
             stack.addArrangedSubview(unknown)
             unknown.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         if approval.isForwarding {
-            let warning = label(BWText["agentForwardingWarningText"], size: TextStyle.sm.size)
-            stack.addArrangedSubview(warning)
-            warning.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            let warning = label(BWText["agentForwardingWarningText"], size: TextStyle.sm.size, weight: .medium)
+            warning.alignment = .natural
+            warning.preferredMaxLayoutWidth -= 48
+            let icon = NSImageView()
+            icon.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)
+            icon.contentTintColor = .systemOrange
+            icon.setAccessibilityElement(false)
+            icon.widthAnchor.constraint(equalToConstant: 18).isActive = true
+            let notice = row([icon, warning], spacing: 10)
+            notice.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
+            notice.heightAnchor.constraint(greaterThanOrEqualTo: warning.heightAnchor, constant: 18).isActive = true
+            notice.wantsLayer = true
+            notice.layer?.cornerRadius = 12
+            notice.layer?.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.13).cgColor
+            stack.addArrangedSubview(notice)
+            notice.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
     }
 
@@ -451,6 +475,7 @@ final class SSHApprovalPanel: NSPanel {
                           height: max(Metric.sshPromptMinHeight, stack.fittingSize.height + 2 * Metric.sshPromptInset))
         guard frame.size != size else { return }
         setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height, width: size.width, height: size.height), display: true)
+        invalidateShadow()
     }
 
     private func label(_ text: String, size: CGFloat = TextStyle.body.size, weight: NSFont.Weight = .regular,

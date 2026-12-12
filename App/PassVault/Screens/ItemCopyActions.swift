@@ -68,11 +68,32 @@ struct ItemCopyActions: View {
                 .disabled(offered.isEmpty)
                 .bwMenu(isOpen: Binding(get: { navigation.openCopyMenuItemID == menuID ?? item.id },
                                         set: { if !$0 { navigation.openCopyMenuItemID = nil } })) {
-                    offered.map { entry in BWMenuItem(BWText[entry.key]) { copier.copy(entry.field, of: item) } }
+                    offered.map { entry in
+                        BWMenuItem(BWText[entry.key], systemImage: copySymbol(entry.field)) {
+                            copier.copy(entry.field, of: item)
+                        }
+                    }
                 }
             }
         }
         .padding(.horizontal, -Metric.space(1))
+    }
+
+    private func copySymbol(_ field: ItemField) -> String {
+        switch field {
+        case .username, .identityUsername: "person"
+        case .password, .sshKey: "key"
+        case .verificationCode: "clock"
+        case .cardNumber: "creditcard"
+        case .cardSecurityCode: "lock"
+        case .identityEmail: "envelope"
+        case .identityPhone: "phone"
+        case .identityAddress: "mappin"
+        case .sshPublicKey: "key.horizontal"
+        case .sshFingerprint: "touchid"
+        case .website: "globe"
+        case .notes: "note"
+        }
     }
 
     private func copyButton(_ icon: BWIcon, _ key: String, _ missingKey: String, _ field: ItemField) -> some View {

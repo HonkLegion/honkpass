@@ -34,11 +34,8 @@ final class VaultNavigation {
     }
     /// nil until the user clicks a column title.
     var sort: VaultSort?
-    var isVaultGroupOpen = true
-    var isOwnerListOpen = true
-    var isTypeListOpen = true
     var isSendListOpen = false
-    var isFolderListOpen = false
+    var isFolderListOpen = true
     /// The folders of the tree whose folders under them are shown.
     var openFolderIDs: Set<String> = []
     /// The width of the side navigation and whether it is open; its handle changes both.
@@ -84,24 +81,10 @@ final class VaultNavigation {
     var showsPasswordCount = false
     /// The panel opens at its end. Only a comparison scene sets it.
     var itemPanelStartsAtEnd = false
-    /// The settings dialog opens with the list of its timeout select open. Only a scene sets it.
-    var settingsStartWithOpenList = false
-    /// The settings dialog opens with the dialog that sets the PIN over it. Only a scene sets it.
-    var settingsStartWithPinDialog = false
-    /// The settings dialog opens with the help of its first question mark. For a picture of it.
-    var settingsStartWithHelp = false
     /// The menu of the accounts is open from the start. Only a comparison scene sets it.
     var accountMenuStartsOpen = false
     /// The row that is drawn as if the pointer were on its checkbox. Only a comparison scene sets it.
     var pointerOnCheckboxItemID: String?
-    /// The dialog that takes a new shortcut for quick access is open, over the settings dialog.
-    /// The shortcut whose dialog "type shortcut" is open.
-    var editedShortcut: AppPreferences.Shortcut?
-    /// The dialog is open; set to true it opens for the shortcut of quick access.
-    var isEditingShortcut: Bool {
-        get { editedShortcut != nil }
-        set { editedShortcut = newValue ? (editedShortcut ?? .quickAccess) : nil }
-    }
     /// The ticked rows of the list. The bar of bulk actions is there while one is ticked.
     var checkedItemIDs: Set<String> = []
     /// The ticked items that the dialog "add to folder" moves; nil while it is closed.
@@ -141,8 +124,6 @@ final class VaultNavigation {
         case add
         case edit(VaultFolder)
     }
-    /// The open tab of the settings dialog; nil while the dialog is closed.
-    var settingsTab: SettingsDialog.Tab?
     /// The notes at the top right corner of the window.
     let toasts = ToastCenter()
     /// What the app does after a value of an item was copied. The composition root sets it.
@@ -254,8 +235,6 @@ final class VaultNavigation {
 
     /// The words of the fingerprint phrase while its dialog is open.
     var fingerprintPhrase: [String]?
-    /// The window asks whether it is still seen, after its capture was turned off.
-    var asksWhetherWindowIsVisible = false
 
     struct Question {
         let kind: BWSimpleDialog.Kind
@@ -292,12 +271,10 @@ final class VaultNavigation {
         attachmentsItemID = nil
         attachmentFile = nil
         decryptionFailureItemID = nil
-        settingsTab = nil
         isExporting = false
         isImporting = false
         importResult = nil
         fingerprintPhrase = nil
-        isEditingShortcut = false
         toasts.dismissAll()
     }
 

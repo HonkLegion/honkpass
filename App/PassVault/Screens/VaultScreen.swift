@@ -4,22 +4,25 @@ import Engine
 import SwiftUI
 import VaultModel
 
-/// The open vault: side navigation, header, search and the table of items.
-/// Reference: docs/reference/vault-*.png. Source: apps/desktop/src/app/layout and
-/// apps/desktop/src/vault/app/vault-v3 (the layout without the "VFO1" flag).
-///
-/// Parts that PassVault does not have yet are shown disabled (PLAN.md, allowed deviations).
+/// The vault keeps search and item actions accessible even when only the inspector fits.
 struct VaultScreen: View {
     let model: AppModel
     @Bindable var navigation: VaultNavigation
     let preferences: AppPreferences
     let account: Account
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
 
-    /// The row whose checkbox the pointer is over.
-    @State private var hoveredCheckboxItemID: String?
+    @State private var hoveredRowID: String?
+    @FocusState private var focusedRowID: String?
     /// The list is higher than its area: its scrollbar takes room beside the table.
     @State private var listScrolls = false
+    @State private var pointerInSidebar = false
+    @State private var previewsSidebar = false
+    @State private var previewFoldersOpen = false
+    @State private var previewCollectionsOpen = false
+    @State private var accountMenuOpen = false
+    @State private var trackingScopeMenu = false
     /// Keep the column until its outgoing transition ends. A new presentation replaces the token.
     @State private var panelSpaceReservation: UUID?
     @State private var panelOpacity = 1.0
@@ -47,12 +50,6 @@ struct VaultScreen: View {
         return navigation.openItemID.map(PanelContent.item)
     }
 
-    /// The ticked rows that the list shows now.
-    private var checkedItems: [VaultItemSummary] {
-        guard !navigation.checkedItemIDs.isEmpty else { return [] }
-        return items.filter { navigation.checkedItemIDs.contains($0.id) }
-    }
-
     private var vault: VaultContents { model.state.vault }
     private var hasPanel: Bool {
         navigation.openItemID != nil || navigation.itemForm != nil || navigation.sendForm != nil
@@ -62,94 +59,57 @@ struct VaultScreen: View {
         .asymmetric(insertion: panelSpaceReservation == nil ? .opacity : .move(edge: .trailing).combined(with: .opacity),
                     removal: .opacity)
     }
-    private var items: [VaultItemSummary] {
-        vault.items(in: navigation.filter, owner: navigation.owner, search: navigation.search, sort: navigation.sort)
-    }
+    @State private var showsResults = false
+    @State private var resultID: String?
 
-    /// The strip of the ground of the navigation that stays at the right and at the bottom of
-    /// the panel, and the radius of the corners of the panel: PassVault's own (PLAN.md,
-    /// "Differences from the reference"). DesignKit holds the shared window geometry.
-    private static let frame = Metric.windowInset
-    private static let panelRadius = Metric.panelRadius
-
-    /// bit-layout: the side navigation, the main content and, while an item is open, its panel
-    /// (libs/components/src/layout/layout.component.ts). The main content keeps its least
-    /// width: in a window too narrow for all three the navigation closes to its rail first,
-    /// then the panel gets narrower, and at last it lies over the list. The content and the
-    /// panel of an item are one panel with rounded corners on the ground of the navigation.
     var body: some View {
-        GeometryReader { geometry in
-            let wanted = hasPanel || panelSpaceReservation != nil ? BWLayout.drawerMaxWidth : 0
-            // What the three columns share: the window without the strip at its right.
-            let room = max(geometry.size.width - Self.frame, 0)
+        let rows = navigation.page == .vault
+            ? vault.items(in: navigation.filter, owner: navigation.owner, search: navigation.search, sort: navigation.sort)
+            : []
+        return GeometryReader { geometry in
+            let room = geometry.size.width
+            let preferred = navigation.page == .vault
+                ? BWLayout.inspectorWidth(window: room, sidebar: navigation.sideNavigation.width)
+                : BWLayout.drawerMaxWidth
+            let wanted = hasPanel || panelSpaceReservation != nil ? preferred : 0
             let layout = BWLayout(window: room, size: navigation.sideNavigation, drawer: wanted)
             let panelWidth = layout.drawer
             let mainWidth = layout.main + panelWidth * (1 - panelOpacity)
-            HStack(spacing: 0) {
-                if layout.navigationOverlays {
-                    // The place of the rail, under the navigation that lies over the content.
-                    Color.clear.frame(width: layout.navigation)
-                } else {
-                    sideNavigation
-                        .frame(width: layout.navigation)
-                        // The rail's intrinsic background must not cover the panel's rounded edge.
-                        .clipped()
-                        .overlay(alignment: .trailing) { SideNavigationResizeHandle(size: $navigation.sideNavigation) }
-                        // The handle lies half over the main content.
-                        .zIndex(1)
-                }
-                HStack(spacing: 0) {
-                    if mainWidth > 0 {
-                        if navigation.page == .sends {
-                            SendList(model: model, navigation: navigation, account: account, width: mainWidth)
-                                .frame(width: mainWidth)
-                        } else {
-                            main(width: mainWidth)
-                                .frame(width: mainWidth)
-                        }
+            let compact = layout.main == 0
+            VStack(spacing: 0) {
+                if compact && navigation.page == .sends {
+                    HStack {
+                        Button {
+                            navigation.leaveForm { navigation.sendForm = nil }
+                        } label: { Label(BWText["send"], systemImage: "chevron.left") }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.theme(.vaultSymbol))
+                        Spacer()
+                        VaultNewButton(model: model, navigation: navigation)
                     }
+                    .padding(.leading, Metric.windowButtonsWidth + 40).padding(.trailing, 16)
+                    .frame(height: Metric.windowStripHeight)
+                    .background { WindowDragRegion() }
+                } else if compact {
+                    compactHeader(rows)
+                        .opacity(panelOpacity)
+                        .allowsHitTesting(hasPanel)
+                        .transition(.identity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .overlay(alignment: .trailing) {
-                    ZStack(alignment: .trailing) {
-                        if let panel = activePanel ?? presentedPanel {
-                            switch panel {
-                            case .send(let form):
-                                SendPanel(model: model, navigation: navigation, form: form)
-                                    .frame(width: panelWidth)
-                                    .id(ObjectIdentifier(form))
-                            case .editor(let form):
-                                ItemFormPanel(model: model, navigation: navigation, form: form)
-                                    .frame(width: panelWidth)
-                                    .id(ObjectIdentifier(form))
-                                    .transition(panelTransition)
-                            case .item(let itemID):
-                                ItemPanel(model: model, navigation: navigation, itemID: itemID)
-                                    .frame(width: panelWidth)
-                                    // Another item starts with everything hidden again.
-                                    .id(itemID)
-                                    .transition(panelTransition)
-                            }
-                        }
-                    }
-                    .animation(panelAnimation, value: navigation.itemForm != nil)
-                    .animation(panelAnimation, value: navigation.openItemID != nil)
-                    .frame(width: panelWidth)
-                    .frame(maxHeight: .infinity)
-                    .background(.theme(.bgTertiary))
-                    .clipped()
-                    .offset(x: panelWidth * (1 - panelOpacity))
-                    .opacity(panelOpacity)
-                    .allowsHitTesting(hasPanel)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: Self.panelRadius))
-                .padding(.trailing, Self.frame)
-                .padding(.bottom, Self.frame)
+                columns(layout, rows: rows, mainWidth: mainWidth, panelWidth: compact ? room : panelWidth, compact: compact)
             }
-            // The ground of the navigation, which shows around the corners of the panel and at
-            // its right and its bottom.
-            .background(.theme(.navBgPrimary))
-            .animation(panelAnimation, value: navigation.isSideNavigationCollapsed)
+            .background {
+                if compact {
+                    VaultWindowBackground()
+                } else {
+                    VaultSidebarBackdrop()
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if compact && hasPanel && showsResults { resultsOverlay(rows) }
+            }
+            // Animate intentional toggles, not the automatic fit after replacing a compact inspector.
+            .animation(panelAnimation, value: navigation.sideNavigation.preference)
             .environment(\.bwWindowWidth, geometry.size.width)
             .onChange(of: activePanel?.id, initial: true) {
                 if let activePanel {
@@ -157,8 +117,10 @@ struct VaultScreen: View {
                     panelSpaceReservation = UUID()
                     withAnimation(panelAnimation) { panelOpacity = 1 }
                 } else {
+                    dismissResults()
                     let reservation = panelSpaceReservation
-                    withAnimation(panelAnimation, completionCriteria: .removed) {
+                    let dismissal = compact && !reduceMotion ? Animation.easeIn(duration: 0.14) : panelAnimation
+                    withAnimation(dismissal, completionCriteria: .removed) {
                         panelOpacity = 0
                     } completion: {
                         guard !hasPanel, panelSpaceReservation == reservation else { return }
@@ -184,143 +146,336 @@ struct VaultScreen: View {
                 }
             }
             .animation(panelAnimation, value: layout.navigationOverlays)
+            .overlay(alignment: .topLeading) {
+                toggle
+                    .padding(.leading, Metric.windowButtonsWidth)
+                    .frame(height: Metric.windowStripHeight)
+            }
             // The navigation is fitted again when the window, the panel or its own width changes.
             .onChange(of: [room, wanted, navigation.sideNavigation.width], initial: true) {
                 navigation.sideNavigation.fit(window: room, drawer: wanted)
             }
-            .onChange(of: mainWidth > 0) { wasVisible, isVisible in
-                // Recreating the list header restores its search field's focus.
+            .onChange(of: !compact && mainWidth > 0) { wasVisible, isVisible in
+                // During dismissal the computed width grows before the list replaces the compact header.
                 if !wasVisible, isVisible, navigation.page == .vault { navigation.searchFocusRequest += 1 }
             }
-            .onChange(of: navigation.searchFocusRequest) {
-                guard navigation.page == .vault, mainWidth == 0 else { return }
-                // Command-F must reach the list when a narrow panel covers it. A dirty
-                // editor keeps the existing confirmation before anything is discarded.
-                navigation.leaveForm {
-                    navigation.itemForm = nil
-                    navigation.openItemID = nil
+            .onChange(of: compact) { showsResults = false }
+        }
+    }
+
+    private func columns(_ layout: BWLayout, rows: [VaultItemSummary], mainWidth: CGFloat, panelWidth: CGFloat, compact: Bool) -> some View {
+        HStack(spacing: 0) {
+            if compact {
+                EmptyView()
+            } else if layout.navigationOverlays {
+                // The place of the rail, under the navigation that lies over the content.
+                Color.clear.frame(width: layout.navigation)
+            } else {
+                sidebarColumn(width: layout.navigation)
+                    // Keep the entire rail, including its resize handle, below the window controls.
+                    .padding(.top, navigation.isSideNavigationCollapsed
+                             ? Metric.windowStripHeight - 8 : 0)
+                    // The handle lies half over the main content.
+                    .zIndex(1)
+            }
+            HStack(spacing: 0) {
+                if mainWidth > 0 && !compact {
+                    // Keep the search field mounted when switching pages so focus does
+                    // not fall back to the sidebar resize handle.
+                    GeometryReader { list in
+                        VStack(spacing: 0) {
+                            header(width: list.size.width)
+                            if navigation.page == .sends {
+                                SendList(model: model, navigation: navigation, width: list.size.width)
+                            } else {
+                                vaultList(rows, width: list.size.width)
+                            }
+                        }
+                        .transaction { transaction in
+                            if hasPanel || panelSpaceReservation != nil { transaction.animation = nil }
+                        }
+                    }
+                    .frame(width: mainWidth)
+                    .clipped()
                 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .overlay(alignment: .trailing) {
+                ZStack(alignment: .trailing) {
+                    if let panel = activePanel ?? presentedPanel {
+                        switch panel {
+                        case .send(let form):
+                            SendPanel(model: model, navigation: navigation, form: form)
+                                .frame(width: panelWidth)
+                                .id(ObjectIdentifier(form))
+                        case .editor(let form):
+                            ItemFormPanel(model: model, navigation: navigation, form: form)
+                                .frame(width: panelWidth)
+                                .id(ObjectIdentifier(form))
+                                .transition(panelTransition)
+                        case .item(let itemID):
+                            ItemPanel(model: model, navigation: navigation, itemID: itemID, rows: rows, open: open)
+                                .frame(width: panelWidth)
+                                // Another item starts with everything hidden again.
+                                .id(itemID)
+                                .transition(panelTransition)
+                        }
+                    }
+                }
+                .animation(panelAnimation, value: navigation.itemForm != nil)
+                .animation(panelAnimation, value: navigation.openItemID != nil)
+                .frame(width: panelWidth)
+                .frame(maxHeight: .infinity)
+                .background {
+                    if !compact { Color.theme(.vaultDetail) }
+                }
+                .overlay(alignment: .leading) {
+                    if !compact {
+                        Rectangle().fill(.separator)
+                            .frame(width: 1 / displayScale)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .clipped()
+                .offset(x: compact ? 0 : panelWidth * (1 - panelOpacity))
+                .opacity(compact || navigation.page == .sends ? panelOpacity : 1)
+                .allowsHitTesting(hasPanel)
             }
         }
     }
 
     // MARK: Side navigation
 
+    /// Hover only changes the width of the glass, never the space reserved by BWLayout.
+    private var previewAnimation: Animation? { reduceMotion ? nil : .smooth(duration: 0.24) }
+
+    private func sidebarColumn(width: CGFloat) -> some View {
+        let collapsed = navigation.isSideNavigationCollapsed
+        let preview = collapsed && previewsSidebar
+        let wantsPreview = collapsed && navigation.sideNavigation.preview == nil
+            && (pointerInSidebar || (preview && (accountMenuOpen || trackingScopeMenu)))
+        return sideNavigation
+            .frame(width: preview ? navigation.sideNavigation.saved : width)
+            .contentShape(Rectangle())
+            .onHover { inside in pointerInSidebar = collapsed && inside }
+            .overlay(alignment: .trailing) {
+                if !preview { SideNavigationResizeHandle(size: $navigation.sideNavigation) }
+            }
+            .task(id: wantsPreview) {
+                guard wantsPreview != previewsSidebar else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(wantsPreview ? 180 : 210))
+                    try Task.checkCancellation()
+                } catch { return }
+                withAnimation(previewAnimation) {
+                    previewsSidebar = wantsPreview
+                }
+            }
+            .onChange(of: previewsSidebar) {
+                if !previewsSidebar {
+                    previewFoldersOpen = false
+                    previewCollectionsOpen = false
+                }
+            }
+            .onChange(of: collapsed) { resetPreview() }
+            .onDisappear { resetPreview() }
+            .frame(width: width, alignment: .leading)
+    }
+
+    private func resetPreview() {
+        pointerInSidebar = false
+        previewsSidebar = false
+        trackingScopeMenu = false
+    }
+
+    private var toggle: some View {
+        SidebarToggleButton(label: BWText["toggleSideNavigation"]) { navigation.sideNavigation.toggle() }
+    }
+
+    private var ownerName: String {
+        switch navigation.owner {
+        case .all: BWText["allVaults"]
+        case .user: BWText["myVault"]
+        case .organization(let id): vault.organizations.first { $0.id == id }?.name ?? BWText["allVaults"]
+        }
+    }
+
+    private var scope: some View {
+        Menu {
+            Picker(BWText["vault"], selection: Binding(get: { navigation.owner }, set: { select(owner: $0) })) {
+                Text(BWText["allVaults"]).tag(VaultOwner.all)
+                Text(BWText["myVault"]).tag(VaultOwner.user)
+                ForEach(vault.organizations) { org in Text(org.name).tag(VaultOwner.organization(org.id)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            if previewsSidebar {
+                Text(ownerName).lineLimit(1).fontWeight(.semibold)
+            } else {
+                Label(ownerName, systemImage: "lock.square").lineLimit(1).fontWeight(.semibold)
+            }
+        }
+        .menuStyle(.borderlessButton)
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+            if previewsSidebar { trackingScopeMenu = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in
+            trackingScopeMenu = false
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
+        .padding(.top, 1)
+        .padding(.leading, previewsSidebar ? 0 : 12)
+        .padding(.trailing, 12)
+    }
+
+    private func groupTitle(_ key: String) -> some View {
+        Group {
+            if navigation.isSideNavigationCollapsed && !previewsSidebar {
+                Divider().padding(.horizontal, 10)
+            } else {
+                Text(BWText[key]).font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.7))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 19).padding(.top, 8)
+            }
+        }
+        .frame(height: 30)
+    }
+
     private var sideNavigation: some View {
-        SideNavigation(isCollapsed: navigation.isSideNavigationCollapsed, onHome: {
-            navigation.leaveForm {
-                navigation.itemForm = nil
-                navigation.sendForm = nil
-                navigation.openItemID = nil
-                navigation.page = .vault
-                navigation.filter = .allItems
-                navigation.owner = .all
-                navigation.search = ""
-                navigation.checkedItemIDs = []
+        let collapsed = navigation.isSideNavigationCollapsed && !previewsSidebar
+        let counts = vault.sidebarCounts(owner: navigation.owner)
+        let previewWidth = navigation.isSideNavigationCollapsed && previewsSidebar ? navigation.sideNavigation.saved : nil
+        // Reveal the last filter when Send opens, without moving the rail during a hover preview.
+        let sendTarget = navigation.isSendListOpen && !navigation.isSideNavigationCollapsed
+            ? BWScrollTarget(id: SendType.file) : nil
+        return SideNavigation(isCollapsed: collapsed, previewWidth: previewWidth, scrollTarget: sendTarget) {
+            if !navigation.isSideNavigationCollapsed {
+                WindowDragRegion().frame(height: 47)
             }
-        }) {
-            // The group is highlighted only on the rail; open, its children show what is chosen.
-            NavItem(BWText["vault"], icon: .vault, isActive: navigation.isSideNavigationCollapsed && navigation.page == .vault,
-                    chevron: navigation.isVaultGroupOpen ? .open : .closed,
-                    onToggle: { navigation.isVaultGroupOpen.toggle() }) {
-                select(.allItems)
+            HStack(spacing: 0) {
+                if navigation.isSideNavigationCollapsed {
+                    NavItem(BWText["vault"], icon: .vault) { home() }
+                        .environment(\.isSideNavigationCollapsed, true)
+                        .frame(width: 43)
+                }
+                if !collapsed { scope }
             }
-            if navigation.isVaultGroupOpen {
-                // The filters of the vault have "forceActiveStyles" from the chosen filter, not from
-                // the page: they stay marked while the Sends show (docs/reference/send-*.png).
-                NavItem(BWText["allVaults"], icon: .grid, depth: 1, isActive: navigation.owner == .all,
-                        chevron: navigation.isOwnerListOpen ? .open : .closed,
-                        onToggle: { navigation.isOwnerListOpen.toggle() }) {
-                    select(owner: .all)
-                }
-                if navigation.isOwnerListOpen {
-                    NavItem(BWText["myVault"], icon: .user, depth: 2, isActive: navigation.owner == .user) {
-                        select(owner: .user)
-                    }
-                    // organization-filter: one row for each organization of the account.
-                    ForEach(vault.organizations) { organization in
-                        NavItem(organization.name, icon: .business, depth: 2, isActive: navigation.owner == .organization(organization.id)) {
-                            select(owner: .organization(organization.id))
-                        }
-                    }
-                }
-                NavItem(BWText["allItems"], icon: .grid, depth: 1, isActive: isAllItemsChosen,
-                        chevron: navigation.isTypeListOpen ? .open : .closed,
-                        onToggle: { navigation.isTypeListOpen.toggle() }) {
-                    select(.allItems)
-                }
-                if navigation.isTypeListOpen {
-                    filterItem("favorites", .star, .favorites)
-                    filterItem("typeLogin", .globe, .type(.login))
-                    filterItem("typeCard", .creditCard, .type(.card))
-                    filterItem("typeIdentity", .idCard, .type(.identity))
-                    filterItem("typeSecureNote", .stickyNote, .type(.secureNote))
-                    filterItem("typeSshKey", .key, .type(.sshKey))
-                }
-                filterItem("archiveNoun", .archive, .archive, depth: 1)
-                filterItem("trash", .trash, .trash, depth: 1)
-                NavItem(BWText["folders"], icon: .folder, depth: 1, chevron: navigation.isFolderListOpen ? .open : .closed,
-                        onToggle: { navigation.isFolderListOpen.toggle() }) { navigation.isFolderListOpen.toggle() }
-                if navigation.isFolderListOpen {
-                    // app-folder-filter: a folder with folders under it is a group that its arrow
-                    // opens; a click on its name shows its own items.
-                    ForEach(visibleFolders, id: \.node.id) { row in
-                        let isOpen = navigation.openFolderIDs.contains(row.node.id)
-                        NavItem(row.node.name, icon: .folder, depth: row.depth, isActive: navigation.filter == .folder(row.node.id),
-                                chevron: row.node.children.isEmpty ? nil : (isOpen ? .open : .closed),
-                                onToggle: {
-                                    if isOpen { navigation.openFolderIDs.remove(row.node.id) } else { navigation.openFolderIDs.insert(row.node.id) }
-                                }) {
-                            select(.folder(row.node.id))
-                        } trailing: {
-                            NavIconButton(.pencil, label: BWText["editFolder"]) { navigation.folderDialog = .edit(row.node.folder) }
-                        }
-                    }
-                    NavItem(BWText["noneFolder"], icon: .folder, depth: 2, isActive: navigation.filter == .folder(nil)) {
-                        select(.folder(nil))
-                    }
-                }
-                // collection-filter: the collections of the organizations, when the account has any.
-                if !vault.collections.isEmpty {
-                    NavItem(BWText["collections"], icon: .collectionShared, depth: 1,
-                            chevron: navigation.isCollectionListOpen ? .open : .closed,
-                            onToggle: { navigation.isCollectionListOpen.toggle() }) { navigation.isCollectionListOpen.toggle() }
-                    if navigation.isCollectionListOpen {
-                        ForEach(vault.collections.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { collection in
-                            NavItem(collection.name, icon: .collectionShared, depth: 2,
-                                    isActive: navigation.filter == .collection(collection.id)) {
-                                select(.collection(collection.id))
-                            }
-                        }
-                    }
-                }
-            }
+            .frame(height: 37)
+            .padding(.top, navigation.isSideNavigationCollapsed ? 10 : 0)
+        } items: {
+            filterItem("allItems", .grid, .allItems, counts)
+            filterItem("favorites", .star, .favorites, counts)
+            groupTitle("types")
+            filterItem("typeLogin", .globe, .type(.login), counts)
+            filterItem("cards", .creditCard, .type(.card), counts)
+            filterItem("identities", .idCard, .type(.identity), counts)
+            filterItem("notes", .stickyNote, .type(.secureNote), counts)
+            filterItem("sshKeys", .key, .type(.sshKey), counts)
+            locations
+            Divider().padding(.horizontal, collapsed ? 10 : 18).padding(.vertical, 9)
+            filterItem("archiveNoun", .archive, .archive)
+            filterItem("trash", .trash, .trash)
             // send-filters-nav.component.html: the group of the Sends with its two types. A click on
             // the group shows all of them.
             let showsSends = navigation.page == .sends
-            NavItem(BWText["send"], icon: .send, isActive: navigation.isSideNavigationCollapsed && showsSends,
+            NavItem(BWText["send"], icon: .send, isActive: showsSends && (collapsed || !navigation.isSendListOpen),
                     chevron: navigation.isSendListOpen ? .open : .closed,
                     onToggle: { navigation.isSendListOpen.toggle() }) {
                 navigation.showSends(nil)
             }
             if navigation.isSendListOpen {
-                NavItem(BWText["allSends"], icon: .send, depth: 1, isActive: showsSends && navigation.sendFilter == nil) { navigation.showSends(nil) }
+                NavItem(BWText["all"], icon: .send, depth: 1, isActive: showsSends && navigation.sendFilter == nil) { navigation.showSends(nil) }
                 NavItem(BWText["sendTypeText"], icon: .fileText, depth: 1, isActive: showsSends && navigation.sendFilter == .text) {
                     navigation.showSends(.text)
                 }
                 NavItem(BWText["sendTypeFile"], icon: .file, depth: 1, isActive: showsSends && navigation.sendFilter == .file) {
                     navigation.showSends(.file)
                 }
+                .id(SendType.file)
             }
-            // The generator of the reference is a dialog over the vault.
-            NavItem(BWText["generator"], icon: .generate) {
-                navigation.generator = GeneratorSession(purpose: .standalone, options: model.state.settings.generator)
-            }
-            NavItem(BWText["importNoun"], icon: .import) { navigation.isImporting = true }
-            NavItem(BWText["exportNoun"], icon: .download) { navigation.isExporting = true }
+            // Generator, import and export remain in the native application menu.
         } footer: {
-            accountButton
+            HStack(spacing: 2) {
+                accountButton
+                if !collapsed {
+                    Button { Task { await model.lock() } } label: { Image(systemName: "lock").frame(width: 26, height: 28) }
+                        .buttonStyle(.plain).help(BWText["lockVault"]).accessibilityLabel(BWText["lockVault"])
+                }
+            }
         }
+    }
+
+    /// A hover starts with closed groups so that the shortcut under the pointer stays in place.
+    /// Opening a group here leaves the pinned sidebar's disclosure state intact.
+    private func toggleLocation(_ pinned: Binding<Bool>, preview: Binding<Bool>) {
+        if !navigation.isSideNavigationCollapsed {
+            pinned.wrappedValue.toggle()
+        } else if pointerInSidebar {
+            withAnimation(previewAnimation) { previewsSidebar = true }
+            preview.wrappedValue.toggle()
+        } else {
+            // Keyboard activation needs a panel that remains open without a pointer.
+            navigation.sideNavigation.toggle()
+            pinned.wrappedValue = true
+        }
+    }
+
+    @ViewBuilder private var locations: some View {
+        let rail = navigation.isSideNavigationCollapsed
+        let foldersOpen = rail ? previewFoldersOpen : navigation.isFolderListOpen
+        let collectionsOpen = rail ? previewCollectionsOpen : navigation.isCollectionListOpen
+        let toggleFolders = { toggleLocation($navigation.isFolderListOpen, preview: $previewFoldersOpen) }
+        let toggleCollections = { toggleLocation($navigation.isCollectionListOpen, preview: $previewCollectionsOpen) }
+        groupTitle("location")
+        NavItem(BWText["folders"], icon: .folder, isActive: !foldersOpen && navigation.page == .vault && selectedFolder,
+                chevron: foldersOpen ? .open : .closed, onToggle: toggleFolders, action: toggleFolders)
+        if foldersOpen {
+            // app-folder-filter: a folder with folders under it is a group that its arrow
+            // opens; a click on its name shows its own items.
+            ForEach(visibleFolders, id: \.node.id) { row in
+                let isOpen = navigation.openFolderIDs.contains(row.node.id)
+                NavItem(row.node.name, icon: .folder, depth: row.depth, isActive: navigation.filter == .folder(row.node.id),
+                        chevron: row.node.children.isEmpty ? nil : (isOpen ? .open : .closed),
+                        onToggle: {
+                            if isOpen { navigation.openFolderIDs.remove(row.node.id) } else { navigation.openFolderIDs.insert(row.node.id) }
+                        }) {
+                    select(.folder(row.node.id))
+                } trailing: {
+                    NavIconButton(.pencil, label: BWText["editFolder"]) { navigation.folderDialog = .edit(row.node.folder) }
+                }
+            }
+            NavItem(BWText["noneFolder"], icon: .folder, depth: 1, isActive: navigation.filter == .folder(nil)) {
+                select(.folder(nil))
+            }
+        }
+        // collection-filter: the collections of the organizations, when the account has any.
+        if !vault.collections.isEmpty {
+            NavItem(BWText["collections"], icon: .collectionShared,
+                    isActive: !collectionsOpen && navigation.page == .vault && selectedCollection,
+                    chevron: collectionsOpen ? .open : .closed, onToggle: toggleCollections, action: toggleCollections)
+            if collectionsOpen {
+                ForEach(vault.collections.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { collection in
+                    NavItem(collection.name, icon: .collectionShared, depth: 1,
+                            isActive: navigation.filter == .collection(collection.id)) {
+                        select(.collection(collection.id))
+                    }
+                }
+            }
+        }
+    }
+
+    private var selectedFolder: Bool {
+        if case .folder = navigation.filter { return true }
+        return false
+    }
+
+    private var selectedCollection: Bool {
+        if case .collection = navigation.filter { return true }
+        return false
     }
 
     /// The folders of the tree that show now, each with its depth in the side navigation.
@@ -330,24 +485,35 @@ struct VaultScreen: View {
                 [(node, depth)] + (navigation.openFolderIDs.contains(node.id) ? rows(node.children, depth: depth + 1) : [])
             }
         }
-        return rows(vault.folderTree, depth: 2)
+        return rows(vault.folderTree, depth: 1)
     }
 
-    private func filterItem(_ key: String, _ icon: BWIcon, _ filter: VaultFilter, depth: Int = 2) -> some View {
-        NavItem(BWText[key], icon: icon, depth: depth, isActive: navigation.filter == filter) { select(filter) }
+    private func filterItem(_ key: String, _ icon: BWIcon, _ filter: VaultFilter,
+                            _ counts: [VaultFilter: Int]? = nil) -> some View {
+        NavItem(BWText[key], icon: icon, isActive: navigation.page == .vault && navigation.filter == filter) {
+            select(filter)
+        } trailing: {
+            if let counts {
+                Text(counts[filter, default: 0].formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func home() {
+        navigation.leaveForm {
+            navigation.itemForm = nil
+            navigation.sendForm = nil
+            navigation.openItemID = nil
+            navigation.page = .vault
+            navigation.filter = .allItems
+            navigation.owner = .all
+            navigation.search = ""
+            navigation.checkedItemIDs = []
+        }
     }
 
     private func select(_ filter: VaultFilter) {
         navigation.showVault(filter)
-    }
-
-    /// "All items" of type-filter.component.html is marked while no type is chosen: a folder
-    /// and a collection leave the type alone (docs/reference/vault-folder-*.png).
-    private var isAllItemsChosen: Bool {
-        switch navigation.filter {
-        case .allItems, .folder, .collection: true
-        case .favorites, .type, .archive, .trash: false
-        }
     }
 
     /// organization-filter: another owner keeps the type and leaves the folder and the
@@ -362,112 +528,221 @@ struct VaultScreen: View {
 
     // MARK: Main area
 
-    private func main(width: CGFloat) -> some View {
-        // The table has what "tw-px-6" and the scrollbar leave of the main content. The owner
-        // column has "tw-hidden @xl:tw-table-cell": it is there while the table is 36 rem wide.
-        let tableWidth = width - 2 * Metric.space(6) - (listScrolls ? BWScrollbar.width : 0)
-        let showsOwner = tableWidth >= 36 * Metric.rem
-        return VStack(spacing: 0) {
-            header
-            BWScrollView(onScroll: { listScrolls = $0.isScrollable }) {
-                // "tw-mb-4 tw-px-6"; the viewport has "tw-pb-[9rem]" while the bar of bulk actions is there.
-                table(showsOwner: showsOwner, width: tableWidth)
-                    .padding(.horizontal, Metric.space(6))
-                    .padding(.bottom, Metric.space(4) + (checkedItems.isEmpty ? 0 : 9 * Metric.rem))
-            }
-            .overlay(alignment: .top) { BWHeaderFade() }
+    private func vaultList(_ rows: [VaultItemSummary], width: CGFloat) -> some View {
+        let checkedItems = navigation.checkedItemIDs.isEmpty ? [] : rows.filter { navigation.checkedItemIDs.contains($0.id) }
+        let tableWidth = width - 20 - (listScrolls ? BWScrollbar.width : 0)
+        let showsOwner = tableWidth >= 650
+        return BWScrollView(scrollTarget: navigation.openItemID.map { BWScrollTarget(id: $0) }, onScroll: { listScrolls = $0.isScrollable }) {
+            // Leave room to scroll the last row clear of the floating actions.
+            table(items: rows, showsOwner: showsOwner, width: tableWidth)
+                .padding(.horizontal, 10)
+                .padding(.bottom, Metric.space(4) + (checkedItems.isEmpty ? 0 : 60))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // main: "tw-bg-background"
-        .background(.theme(.bgPrimary))
-        // bit-bulk-actions-bar: in the middle of the bottom of the list, over its rows.
         .overlay(alignment: .bottom) {
             if !checkedItems.isEmpty {
-                BWBulkActionsBar(count: checkedItems.count, onClear: { navigation.checkedItemIDs = [] }, actions: bulkActions)
+                BWBulkActionsBar(count: checkedItems.count, onClear: { navigation.checkedItemIDs = [] }, actions: bulkActions(checkedItems))
             }
         }
     }
 
     /// `visibleActions` of vault-batch-action.component.ts with the rules of vault-batch-bar.service.ts
     /// for a personal vault: "add to folder" and the archive outside the trash, "restore" in it.
-    private var bulkActions: [BWBulkActionsBar.Action] {
-        let chosen = checkedItems
+    private func bulkActions(_ chosen: [VaultItemSummary]) -> [BWMenuItem] {
         let actions = ItemActions(model: model, navigation: navigation)
         let inTrash = navigation.filter == .trash
         // An item that cannot be decrypted can only be deleted.
         let canChange = !chosen.contains(where: \.isUndecryptable)
-        var bar: [BWBulkActionsBar.Action] = []
+        var bar: [BWMenuItem] = []
         if !inTrash, canChange {
-            bar.append(.init(BWText["addToFolder"], icon: .folder) { actions.bulkMoveToFolder(chosen) })
+            bar.append(.init(BWText["addToFolder"], systemImage: "folder") { actions.bulkMoveToFolder(chosen) })
             if !chosen.contains(where: \.isArchived) {
-                bar.append(.init(BWText["archiveVerb"], icon: .archive) { actions.bulkArchive(chosen) })
+                bar.append(.init(BWText["archiveVerb"], systemImage: "archivebox") { actions.bulkArchive(chosen) })
             } else if chosen.allSatisfy(\.isArchived) {
-                bar.append(.init(BWText["unArchive"], icon: .unarchive) { actions.bulkUnarchive(chosen) })
+                bar.append(.init(BWText["unArchive"], systemImage: "tray.and.arrow.up") { actions.bulkUnarchive(chosen) })
             }
         }
         if inTrash, canChange {
-            bar.append(.init(BWText["restore"], icon: .undo) { actions.bulkRestore(chosen) })
+            bar.append(.init(BWText["restore"], systemImage: "arrow.uturn.backward") { actions.bulkRestore(chosen) })
         }
-        bar.append(.init(BWText[inTrash ? "permanentlyDelete" : "delete"], icon: .trash) { actions.bulkDelete(chosen) })
+        bar.append(.init(BWText[inTrash ? "permanentlyDelete" : "delete"], systemImage: "trash", kind: .danger) { actions.bulkDelete(chosen) })
         return bar
     }
 
-    /// The opaque list title shares the detail header's height.
-    private var header: some View {
-        HStack(alignment: .center, spacing: 0) {
-            // h1 bitTypography="h1" noMargin. Its "!tw-text-3xl" wins over "tw-leading-10".
-            Text(BWText["vault"])
-                .textStyle(.h1)
-                .foregroundStyle(.theme(.textMain))
-                .fixedSize()
-            Spacer(minLength: Metric.space(4))
-            BWSearchField(text: $navigation.search, placeholder: BWText[navigation.searchPlaceholderKey],
-                          takesFocus: true, focusRequest: navigation.searchFocusRequest, isSmall: true)
-                .frame(minWidth: 0, maxWidth: Metric.windowSearchWidth)
+    private var filterTitle: String {
+        switch navigation.filter {
+        case .allItems: BWText["allItems"]
+        case .favorites: BWText["favorites"]
+        case .archive: BWText["archiveNoun"]
+        case .trash: BWText["trash"]
+        case .type(.login): BWText["typeLogin"]
+        case .type(.identity): BWText["identities"]
+        case .type(.card): BWText["cards"]
+        case .type(.secureNote): BWText["notes"]
+        case .type(.sshKey): BWText["sshKeys"]
+        case .folder(let id): vault.folders.first { $0.id == id }?.name ?? BWText["noneFolder"]
+        case .collection(let id): vault.collections.first { $0.id == id }?.name ?? BWText["collections"]
         }
-        .padding(.horizontal, Metric.space(6))
-        .frame(minHeight: Metric.panelHeaderHeight)
-        .background(.theme(.bgPrimary))
-        .clipped()
+    }
+
+    private var search: some View {
+        let send = navigation.page == .sends
+        return BWSearchField(text: send ? $navigation.sendSearch : $navigation.search,
+                      placeholder: BWText[send ? "search" : navigation.searchPlaceholderKey],
+                      takesFocus: !hasPanel, focusRequest: navigation.searchFocusRequest, vaultStyle: true)
+    }
+
+    private func header(width: CGFloat) -> some View {
+        let besideRail = navigation.isSideNavigationCollapsed || !navigation.sideNavigation.isPushMode
+        let leadingInset = besideRail ? Metric.windowButtonsWidth + 40 - SideNavigationSize.rail - 16 : 0
+        let inline = width - leadingInset >= 580
+        return VStack(spacing: 0) {
+            HStack(spacing: 9) {
+                if navigation.page == .sends {
+                    Image(systemName: "paperplane.fill").font(.system(size: 16)).foregroundStyle(.theme(.vaultSymbol))
+                        .accessibilityHidden(true)
+                } else {
+                    Button(action: home) {
+                        Illustration(.brandMark).foregroundStyle(.theme(.vaultSymbol)).frame(width: 19, height: 19)
+                    }
+                    .buttonStyle(.plain).help(BWText["vault"]).accessibilityLabel(BWText["vault"])
+                }
+                Text(navigation.page == .sends ? BWText["send"] : filterTitle).font(.system(size: 18, weight: .semibold)).lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if inline { search.frame(width: min(320, width * 0.46)).transition(.identity) }
+                VaultNewButton(model: model, navigation: navigation)
+            }
+            .padding(.leading, leadingInset)
+            .frame(height: 61)
+            .background { WindowDragRegion() }
+            if !inline { search.padding(.bottom, 6).transition(.identity) }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @FocusState private var compactFocused: Bool
+
+    private func compactHeader(_ rows: [VaultItemSummary]) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                dismissResults()
+                navigation.leaveForm {
+                    navigation.itemForm = nil
+                    navigation.openItemID = nil
+                }
+            } label: { Label(BWText["allItems"], systemImage: "chevron.left").lineLimit(1) }
+                .buttonStyle(.link)
+            Spacer(minLength: 0)
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(BWText[navigation.searchPlaceholderKey], text: $navigation.search)
+                    .textFieldStyle(.plain)
+                    .focused($compactFocused)
+                    .onSubmit { if let item = rows.first(where: { $0.id == resultID }) { open(item) } }
+                    .onKeyPress(.upArrow) { moveResult(-1, in: rows) }
+                    .onKeyPress(.downArrow) { moveResult(1, in: rows) }
+                    .onExitCommand { dismissResults() }
+                if !navigation.search.isEmpty {
+                    Button { navigation.search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).accessibilityLabel(BWText["resetSearch"])
+                } else {
+                    Text(verbatim: "⌘F").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 12).frame(maxWidth: 310).frame(height: 35)
+            .glassEffect(.regular, in: .capsule)
+            .overlay(Capsule().stroke(Color.accentColor, lineWidth: compactFocused ? 2 : 0))
+            .onChange(of: navigation.searchFocusRequest) { compactFocused = true }
+            .onChange(of: compactFocused) {
+                if compactFocused {
+                    showsResults = true
+                    resultID = rows.first { $0.id == navigation.openItemID }?.id ?? rows.first?.id
+                }
+            }
+            .onChange(of: navigation.search) { resultID = rows.first?.id }
+            VaultNewButton(model: model, navigation: navigation)
+        }
+        .onChange(of: navigation.isNewMenuOpen) { if navigation.isNewMenuOpen { dismissResults() } }
+        .onChange(of: navigation.sideNavigation.isOpen) { if navigation.sideNavigation.isOpen { dismissResults() } }
+        .padding(.leading, Metric.windowButtonsWidth + 40).padding(.trailing, 15).frame(height: Metric.windowStripHeight)
+        .background { WindowDragRegion() }
+    }
+
+    private func moveResult(_ delta: Int, in rows: [VaultItemSummary]) -> KeyPress.Result {
+        guard !rows.isEmpty else { return .handled }
+        let current = rows.firstIndex { $0.id == resultID } ?? 0
+        resultID = rows[min(rows.count - 1, max(0, current + delta))].id
+        return .handled
+    }
+
+    private func resultsOverlay(_ rows: [VaultItemSummary]) -> some View {
+        return ZStack(alignment: .topTrailing) {
+            Color.clear.contentShape(Rectangle()).onTapGesture { dismissResults() }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(rows.isEmpty ? BWText["noSearchResults"] : ownerName)
+                    .font(.headline).foregroundStyle(.secondary).padding(.horizontal, 10)
+                if !rows.isEmpty {
+                    BWScrollView(scrollTarget: resultID.map { BWScrollTarget(id: $0) }) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(rows) { item in
+                                Button { open(item) } label: {
+                                    rowTitle(item, selected: resultID == item.id)
+                                        .padding(.horizontal, 10).frame(height: 48)
+                                        .background(resultID == item.id ? Color.accentColor : .clear,
+                                                    in: RoundedRectangle(cornerRadius: 9))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .frame(height: CGFloat(min(6, rows.count)) * 48)
+                    Divider()
+                    HStack(spacing: 12) {
+                        Label(BWText["select"], systemImage: "arrow.up.arrow.down")
+                        Label(BWText["viewItem"], systemImage: "return")
+                        Label(BWText["back"], systemImage: "escape")
+                    }
+                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
+                }
+            }
+            .padding(11).frame(width: 360)
+            .background { VaultMenuSurface() }
+            .padding(.trailing, 30)
+        }
+        .padding(.top, 53)
     }
 
     /// The account at the bottom of the side navigation, which opens the menu of the accounts
     /// (app-account-switcher-v2, which the reference has in the header).
     private var accountButton: some View {
-        AccountNavButton(model: model, account: account, opensMenu: navigation.accountMenuStartsOpen)
+        AccountNavButton(model: model, account: account, opensMenu: navigation.accountMenuStartsOpen, isMenuOpen: $accountMenuOpen)
     }
 
     // MARK: Table
 
-    private static let checkboxColumn: CGFloat = Metric.space(10)
-    private static let ownerColumn: CGFloat = Metric.space(40)
+    private static let checkboxColumn: CGFloat = 38
+    private static let ownerColumn: CGFloat = 210
     private static let optionsColumn: CGFloat = Metric.space(56)
 
-    /// The width of the options column: "tw-w-56". In a table too narrow for it, beside an open
-    /// item, the auto layout of the reference takes the missing width from this column: the
-    /// name cell keeps its paddings, its icon and the gap after it
-    /// (docs/reference/item-login-*.png).
     private func optionsColumn(in width: CGFloat, showsOwner: Bool) -> CGFloat {
-        if width < 30 * Metric.rem { return Metric.space(30) }
+        if width < 425 { return 84 }
         let nameCell = 2 * Metric.space(3) + 29 + Metric.space(2)
         let rest = width - Self.checkboxColumn - (showsOwner ? Self.ownerColumn : 0) - nameCell
         return min(Self.optionsColumn, max(0, rest))
     }
 
-    /// bit-table: thead "tw-border-b-2 tw-border-border-base tw-font-medium tw-text-muted", cells "tw-p-3",
-    /// rows "tw-border-b tw-border-border-base" and 76.5 pixels high.
-    private func table(showsOwner: Bool, width: CGFloat) -> some View {
-        let items = items
+    private func table(items: [VaultItemSummary], showsOwner: Bool, width: CGFloat) -> some View {
         let optionsColumn = optionsColumn(in: width, showsOwner: showsOwner)
         return LazyVStack(spacing: 0) {
             tableHeader(items: items, showsOwner: showsOwner, optionsColumn: optionsColumn)
-            Rectangle().fill(.theme(.borderBase)).frame(height: 2)
+            Rectangle().fill(.theme(.vaultLine)).frame(height: 1)
             ForEach(items) { item in
                 // One child per item lets the lazy stack count rows without building their contents.
                 VStack(spacing: 0) {
                     row(item, showsOwner: showsOwner, optionsColumn: optionsColumn)
                     if item.id != items.last?.id {
-                        Rectangle().fill(.theme(.borderBase)).frame(height: 1)
+                        Rectangle().fill(.theme(.vaultLine)).frame(height: 1).padding(.leading, 79)
                     }
                 }
             }
@@ -480,9 +755,8 @@ struct VaultScreen: View {
         HStack(spacing: 0) {
             checkboxCell(BWCheckboxBox(isOn: Binding(get: { !items.isEmpty && items.allSatisfy { navigation.checkedItemIDs.contains($0.id) } },
                                                      set: { navigation.checkedItemIDs = $0 ? Set(items.map(\.id)) : [] }),
-                                       label: BWText["selectAll"])
+                                       label: BWText["selectAll"], vaultStyle: true)
                 .disabled(items.isEmpty))
-            // The title does not break: in a narrow table it reaches out of its column.
             sortableHeader(BWText["name"], .name)
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             if showsOwner {
@@ -490,13 +764,12 @@ struct VaultScreen: View {
                     .frame(width: Self.ownerColumn, alignment: .leading)
             }
             Text(BWText["options"])
-                .textStyle(TextStyle(size: TextStyle.body.size, lineHeight: TextStyle.base.lineHeight, weight: 500))
+                .font(.system(size: 12, weight: .medium))
                 .padding(Metric.space(3))
                 .frame(width: optionsColumn, alignment: .trailing)
         }
-        .foregroundStyle(.theme(.textMuted))
-        // The header row is 43.5 pixels high (measured in docs/reference/vault-all-items-*.png).
-        .frame(height: 43.5)
+        .foregroundStyle(.secondary)
+        .frame(height: 36)
     }
 
     /// td "tw-p-3" "tw-w-10" around a checkbox with "!-tw-ms-px"; the box sits 1.5 pixels above the
@@ -509,7 +782,6 @@ struct VaultScreen: View {
     }
 
     /// bitSortable: a button with the label and an icon after "tw-ms-2", in a one pixel transparent border.
-    /// The icon is "bwi-up-down-btn" until the column sorts the list, then "bwi-up-solid" or "bwi-down-solid".
     /// A click on another column sorts upwards; a click on the same column turns the order.
     private func sortableHeader(_ label: String, _ column: VaultSort.Column) -> some View {
         let active = navigation.sort?.column == column ? navigation.sort : nil
@@ -518,8 +790,9 @@ struct VaultScreen: View {
         } label: {
             // The icon has "tw-ms-2" after the space that follows the label.
             HStack(spacing: Metric.space(2) + 0.28 * TextStyle.body.size) {
-                Text(label).lineLimit(1).textStyle(.body.weight(500))
-                IconView(active.map { $0.isAscending ? .upSolid : .downSolid } ?? .upDownBtn, size: TextStyle.body.size)
+                Text(label).lineLimit(1).font(.system(size: 12, weight: .medium))
+                Image(systemName: active.map { $0.isAscending ? "arrow.up" : "arrow.down" } ?? "arrow.up.arrow.down")
+                    .font(.system(size: 10))
             }
             .fixedSize()
             .padding(1)
@@ -531,7 +804,8 @@ struct VaultScreen: View {
     }
 
     private func row(_ item: VaultItemSummary, showsOwner: Bool, optionsColumn: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        let selected = item.id == navigation.openItemID || (navigation.itemForm?.mode == .edit && item.id == navigation.itemForm?.original.id)
+        return HStack(spacing: 0) {
             checkboxCell(BWCheckboxBox(isOn: Binding(get: { navigation.checkedItemIDs.contains(item.id) },
                                                      set: { isOn in
                                                          if isOn {
@@ -540,77 +814,94 @@ struct VaultScreen: View {
                                                              navigation.checkedItemIDs.remove(item.id)
                                                          }
                                                      }),
-                                       label: item.name)
-                .onHover { isOver in
-                    if isOver { hoveredCheckboxItemID = item.id } else if hoveredCheckboxItemID == item.id { hoveredCheckboxItemID = nil }
-                })
-            // td "tw-flex tw-items-center tw-gap-2"
-            HStack(spacing: Metric.space(2)) {
-                itemIcon(item)
-                VStack(alignment: .leading, spacing: 0) {
-                    // button bitLink "tw-leading-snug" with the "tw-py-0.5" of a link.
-                    HStack(alignment: .center, spacing: 0) {
-                        // An item that could not be decrypted has no name; its row says so and
-                        // opens the dialog that names it.
-                        BWLink(item.isUndecryptable ? BWText["errorCannotDecrypt"] : item.name,
-                               lineHeight: 1.375 * TextStyle.body.size) {
-                            guard !item.isUndecryptable else {
-                                navigation.decryptionFailureItemID = item.id
-                                return
-                            }
-                            navigation.perform(on: item) {
-                                // Another item takes the place of an open form, which asks first when it has changes.
-                                navigation.leaveForm {
-                                    navigation.itemForm = nil
-                                    navigation.openItemID = item.id
-                                }
-                            }
-                        }
-                        if item.attachmentCount > 0 {
-                            // i "bwi bwi-paperclip tw-ml-2 tw-leading-normal"
-                            IconView(.paperclip, size: TextStyle.body.size)
-                                .foregroundStyle(.theme(.textMain))
-                                .padding(.leading, Metric.space(2))
-                                .help(BWText["attachments"])
-                        }
-                    }
-                        .padding(.vertical, Metric.space(0.5))
-                    if !item.subtitle.isEmpty {
-                        // span "tw-text-sm tw-text-muted" on its own line of the cell, which is 21 pixels high.
-                        Text(item.subtitle)
-                            .lineLimit(1)
-                            .textStyle(TextStyle(size: TextStyle.sm.size, lineHeight: TextStyle.base.lineHeight))
-                            .foregroundStyle(.theme(.textMuted))
-                    }
-                }
-            }
-            .padding(Metric.space(3))
-            .frame(maxWidth: .infinity, alignment: .leading)
+                                       label: item.name, vaultStyle: true)
+                .environment(\.vaultRowSelected, selected))
+            Button { open(item) } label: { rowTitle(item, selected: selected) }
+                .buttonStyle(.plain)
+                .focused($focusedRowID, equals: item.id)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             if showsOwner {
-                // app-org-badge: the name of the organization, or "me" for an item of the personal vault.
-                BWChip(vault.organizationName(of: item) ?? BWText["me"])
-                    .padding(Metric.space(3))
+                Label(vault.organizationName(of: item) ?? BWText["myVault"],
+                      systemImage: item.organizationID == nil ? "person" : "building.2")
+                    .font(.system(size: 12)).lineLimit(1)
+                    .foregroundStyle(selected ? Color.white : Color.secondary)
+                    .padding(.horizontal, 8)
                     .frame(width: Self.ownerColumn, alignment: .leading)
+                    .contentShape(Rectangle()).onTapGesture { open(item) }
             }
             // td bitCell "tw-text-right tw-whitespace-nowrap" with the "tw-p-3" of a cell.
             quickActions(item, isCompact: optionsColumn < Self.optionsColumn)
-                .padding(.trailing, Metric.space(3))
+                .environment(\.vaultRowActions, true)
+                .environment(\.vaultRowSelected, selected)
+                .environment(\.vaultRowCompact, optionsColumn <= 84)
+                .padding(.trailing, 3)
                 .frame(width: optionsColumn, alignment: .trailing)
         }
-        .frame(height: 76.5)
-        // "has-[input[type=checkbox]:hover]:tw-bg-bg-brand-softer" and "has-[input[type=checkbox]:checked]:tw-bg-bg-brand-soft".
-        // Under the pointer the softer one shows for a ticked row too (docs/reference/vault-row-checked-*.png).
-        .background(.theme((hoveredCheckboxItemID ?? navigation.pointerOnCheckboxItemID) == item.id ? .bgBrandSofter
-            : navigation.checkedItemIDs.contains(item.id) ? .bgBrandSoft : .clear))
+        .frame(height: 61)
+        .onHover { inside in
+            if inside { hoveredRowID = item.id } else if hoveredRowID == item.id { hoveredRowID = nil }
+        }
+        .overlay {
+            if focusedRowID == item.id {
+                RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.white : Color.accentColor, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
+        .background {
+            let hovered = (hoveredRowID ?? navigation.pointerOnCheckboxItemID) == item.id
+            let checked = navigation.checkedItemIDs.contains(item.id)
+            RoundedRectangle(cornerRadius: 10)
+                .fill(selected ? Color.accentColor.mix(with: .black, by: 0.095) : Color.accentColor.opacity(checked ? 0.16 : hovered ? 0.08 : 0))
+        }
+        .overlay(alignment: .leading) {
+            if selected { Capsule().fill(.white).frame(width: 3, height: 18).padding(.leading, 4) }
+        }
     }
 
-    /// app-vault-icon: the picture of a card brand, else the icon of the type with "bwi-lg" in "tw-text-muted".
-    /// The desktop styles give it a box of 34 by 36 pixels with "margin-left: -5px" (apps/desktop/src/scss/misc.scss).
-    /// A login shows the picture of its website: img "tw-rounded-md" "tw-size-6", and the icon until it is there.
-    private func itemIcon(_ item: VaultItemSummary) -> some View {
-        ItemRowIcon(model: model, item: item)
-            .frame(width: 34, height: 36)
-            .padding(.leading, -5)
+    private func dismissResults() {
+        compactFocused = false
+        showsResults = false
+    }
+
+    private func open(_ item: VaultItemSummary) {
+        dismissResults()
+        guard !item.isUndecryptable else {
+            navigation.decryptionFailureItemID = item.id
+            return
+        }
+        navigation.perform(on: item) {
+            navigation.leaveForm {
+                navigation.itemForm = nil
+                navigation.openItemID = item.id
+            }
+        }
+    }
+
+    private func rowTitle(_ item: VaultItemSummary, selected: Bool) -> some View {
+        HStack(spacing: 9) {
+            ItemRowIcon(model: model, item: item, badgeSize: 32).frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(item.isUndecryptable ? BWText["errorCannotDecrypt"] : item.name)
+                        .font(.system(size: 13.5, weight: .semibold))
+                    if item.isFavorite {
+                        Image(systemName: "star.fill").font(.caption2).foregroundStyle(.orange)
+                            .accessibilityLabel(BWText["favorite"])
+                    }
+                    if item.attachmentCount > 0 {
+                        Image(systemName: "paperclip").font(.caption).help(BWText["attachments"])
+                    }
+                }
+                if !item.subtitle.isEmpty {
+                    Text(item.subtitle).font(.system(size: 12))
+                        .foregroundStyle(selected ? Color.white.opacity(0.92) : Color.secondary)
+                }
+            }
+            .lineLimit(1)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     static func icon(for type: ItemType) -> BWIcon {
@@ -638,41 +929,39 @@ struct VaultScreen: View {
                 .bwMenu(isOpen: Binding(get: { navigation.openMenuItemID == item.id },
                                         set: { if !$0 { navigation.openMenuItemID = nil } })) { menuItems(item) }
         }
-        .environment(\.iconButtonGlyphSize, Metric.vaultActionIconSize)
-        .environment(\.iconButtonHoverSize, Metric.vaultActionHoverSize)
+        .environment(\.iconButtonGlyphSize, isCompact ? 14 : Metric.vaultActionIconSize)
+        .environment(\.iconButtonHoverSize, isCompact ? 25 : Metric.vaultActionHoverSize)
     }
 
     /// The `bit-menu` of vault-cipher-row.component.html for an item of the personal vault.
     private func menuItems(_ item: VaultItemSummary) -> [BWMenuItem] {
         let actions = ItemActions(model: model, navigation: navigation)
         if item.isUndecryptable {
-            return [BWMenuItem(BWText[item.isInTrash ? "permanentlyDelete" : "delete"], icon: .trash, kind: .danger,
-                               iconPlace: .startSlot) { actions.delete(item) }]
+            return [BWMenuItem(BWText[item.isInTrash ? "permanentlyDelete" : "delete"], systemImage: "trash", kind: .danger) { actions.delete(item) }]
         }
         var items = [
-            BWMenuItem(BWText[item.isFavorite ? "unfavorite" : "favorite"], icon: .star) { actions.toggleFavorite(item) },
+            BWMenuItem(BWText[item.isFavorite ? "unfavorite" : "favorite"], systemImage: "star") { actions.toggleFavorite(item) },
             // The reference shows "edit" for an item in the trash too, where its form saves nothing; PassVault has no form there.
-            BWMenuItem(BWText["edit"], icon: .pencilSquare, isEnabled: !item.isInTrash && !item.isReadOnly) { actions.edit(item) },
-            BWMenuItem(BWText["attachments"], icon: .paperclip, isEnabled: !item.isInTrash && !item.isReadOnly) {
+            BWMenuItem(BWText["edit"], systemImage: "square.and.pencil", isEnabled: !item.isInTrash && !item.isReadOnly) { actions.edit(item) },
+            BWMenuItem(BWText["attachments"], systemImage: "paperclip", isEnabled: !item.isInTrash && !item.isReadOnly) {
                 actions.showAttachments(item)
             },
         ]
         if !item.isInTrash {
             // An item of an organization is copied only by one who may change it.
-            if !item.isReadOnly { items.append(BWMenuItem(BWText["clone"], icon: .files) { actions.clone(item) }) }
+            if !item.isReadOnly { items.append(BWMenuItem(BWText["clone"], systemImage: "plus.square.on.square") { actions.clone(item) }) }
             // "Assign to collections": while the account has an organization, for an item the user may change.
             if !vault.organizations.isEmpty, !item.isReadOnly {
-                items.append(BWMenuItem(BWText["assignToCollections"], icon: .collectionShared) { actions.assignToCollections(item) })
+                items.append(BWMenuItem(BWText["assignToCollections"], systemImage: "rectangle.stack.badge.plus") { actions.assignToCollections(item) })
             }
             items.append(item.isArchived
-                ? BWMenuItem(BWText["unArchive"], icon: .unarchive) { actions.unarchive(item) }
-                : BWMenuItem(BWText["archiveVerb"], icon: .archive) { actions.archive(item) })
+                ? BWMenuItem(BWText["unArchive"], systemImage: "tray.and.arrow.up") { actions.unarchive(item) }
+                : BWMenuItem(BWText["archiveVerb"], systemImage: "archivebox") { actions.archive(item) })
         } else {
-            items.append(BWMenuItem(BWText["restore"], icon: .undo) { actions.restore(item) })
+            items.append(BWMenuItem(BWText["restore"], systemImage: "arrow.uturn.backward") { actions.restore(item) })
         }
         if item.canDelete {
-            items.append(BWMenuItem(BWText[item.isInTrash ? "permanentlyDelete" : "delete"], icon: .trash, kind: .danger,
-                                    iconPlace: .startSlot) { actions.delete(item) })
+            items.append(BWMenuItem(BWText[item.isInTrash ? "permanentlyDelete" : "delete"], systemImage: "trash", kind: .danger) { actions.delete(item) })
         }
         return items
     }

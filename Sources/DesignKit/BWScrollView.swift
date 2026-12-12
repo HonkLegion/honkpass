@@ -1,14 +1,5 @@
 import SwiftUI
 
-public extension ThemeColor {
-    /// The scrollbar thumb of the desktop app: `scrollbarColor` in apps/desktop/src/scss/variables.scss.
-    static let scrollbar = ThemeColor(light: 0x64646433, dark: 0x6E788AFF)
-    /// `scrollbarHoverColor`
-    static let scrollbarHover = ThemeColor(light: 0x64646466, dark: 0x8D94A5FF)
-    /// `scrollbarColorNav`: the thumb in the side navigation.
-    static let scrollbarNavigation = ThemeColor(light: 0xFFFFFFFF, dark: 0x6E788AFF)
-}
-
 /// Where a `BWScrollView` is: the offset from the top, the height of the content and of the area.
 public struct BWScrollMetrics: Equatable, Sendable {
     public var offset: CGFloat = 0
@@ -47,38 +38,33 @@ public enum BWScrollbar {
     public static let width: CGFloat = 6
 }
 
-/// A vertical scroll area with the scrollbar of the desktop app (apps/desktop/src/scss/base.scss):
-/// a round thumb on a transparent track. The reference has it ten pixels wide; PassVault six
-/// (PLAN.md, "Differences from the reference"). As with `overflow: auto`, the scrollbar
-/// takes its room only while the content is higher than the area.
+/// Reserve a small gutter only when content overflows. Keep the thumb slim even during a drag.
 public struct BWScrollView<Content: View>: View {
     private typealias Metrics = BWScrollMetrics
 
     public static var scrollbarWidth: CGFloat { BWScrollbar.width }
 
-    private let isNavigation: Bool
     private let scrollTarget: BWScrollTarget?
     private let startsAtEnd: Bool
     private let topInset: CGFloat
     private let onScroll: ((BWScrollMetrics) -> Void)?
     private let content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var metrics = Metrics()
     @State private var position = ScrollPosition()
     @State private var isHovered = false
     @State private var dragStart: CGFloat?
 
-    /// - Parameter isNavigation: the thumb of `#bit-side-nav--scroll`: a transparent pixel on each
-    ///   side and the navigation colour.
+    /// - Parameters:
     ///   - startsAtEnd: the area shows the end of its content first.
     ///   - onScroll: called when the scroll position or a size changes.
     ///   - scrollTarget: a view of the content that has to be in sight; the area scrolls as little
     ///     as that needs, at the start and when the target changes.
     ///   - topInset: reserved space for an overlaid header. Content can scroll beneath it;
     ///     the scrollbar and metrics describe the unobscured viewport.
-    public init(isNavigation: Bool = false, startsAtEnd: Bool = false, scrollTarget: BWScrollTarget? = nil,
+    public init(startsAtEnd: Bool = false, scrollTarget: BWScrollTarget? = nil,
                 topInset: CGFloat = 0,
                 onScroll: ((BWScrollMetrics) -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.isNavigation = isNavigation
         self.scrollTarget = scrollTarget
         self.startsAtEnd = startsAtEnd
         self.topInset = max(0, topInset)
@@ -117,15 +103,16 @@ public struct BWScrollView<Content: View>: View {
     private var thumb: some View {
         let scrollable = metrics.content - metrics.viewport
         if isScrollable {
-            let height = max(metrics.viewport * metrics.viewport / metrics.content, 24)
+            let height = min(metrics.viewport, max(metrics.viewport * metrics.viewport / metrics.content, 24))
             let travel = metrics.viewport - height
             let top = min(max(metrics.offset / scrollable, 0), 1) * travel
-            RoundedRectangle(cornerRadius: Self.scrollbarWidth / 2)
-                .fill(.theme(isNavigation ? .scrollbarNavigation : (isHovered || dragStart != nil ? .scrollbarHover : .scrollbar)))
-                .padding(.horizontal, isNavigation ? 1 : 0)
-                .frame(width: Self.scrollbarWidth, height: height)
+            let active = isHovered || dragStart != nil
+            Capsule()
+                .fill(Color.primary.opacity(active ? 0.62 : contrast == .increased ? 0.5 : 0.27))
+                .frame(width: 4, height: height)
+                .padding(.trailing, 1)
+                .frame(width: 9, alignment: .trailing)
                 .contentShape(Rectangle())
-                .offset(y: topInset + top)
                 .onHover { isHovered = $0 }
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { drag in
@@ -135,6 +122,7 @@ public struct BWScrollView<Content: View>: View {
                         position.scrollTo(y: min(max(target, 0), scrollable))
                     }
                     .onEnded { _ in dragStart = nil })
+                .offset(y: topInset + top)
         }
     }
 }

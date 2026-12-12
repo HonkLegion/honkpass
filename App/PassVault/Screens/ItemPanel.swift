@@ -15,6 +15,9 @@ struct ItemPanel: View {
     let navigation: VaultNavigation
     let itemID: String
     var isStandalone = false
+    var rows: [VaultItemSummary] = []
+    var open: ((VaultItemSummary) -> Void)?
+    @State private var showsActions = false
 
     @State private var item: VaultItem?
 
@@ -27,13 +30,20 @@ struct ItemPanel: View {
     }
 
     var body: some View {
-        BWDrawer(title: title, startsAtEnd: navigation.itemPanelStartsAtEnd, floatingFooter: true, fadingHeader: true,
-                 onClose: { navigation.openItemID = nil }) {
-            if let item {
-                sections(item)
+        VaultInspector(startsAtEnd: navigation.itemPanelStartsAtEnd) {
+            if isStandalone {
+                Text(title).font(.headline).lineLimit(1)
+                Spacer(minLength: 0)
+            } else {
+                if let index = rows.firstIndex(where: { $0.id == itemID }) {
+                    pager(index)
+                }
+                Spacer(minLength: 0)
+                if let summary { actions(summary) }
             }
-        } footer: {
-            if !isStandalone { footer }
+            VaultCircleButton("xmark", label: BWText["close"]) { navigation.openItemID = nil }
+        } content: {
+            if let item { sections(item) }
         }
         // The reference moves the focus from the search field to the opened panel.
         .onAppear { NSApp.keyWindow?.makeFirstResponder(nil) }
@@ -113,58 +123,55 @@ struct ItemPanel: View {
         .padding(.bottom, hasMargin ? Metric.space(5) : 0)
     }
 
-    /// The form fields of one card, "tw-mb-4" apart.
     private func fields(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Metric.space(4), content: content)
-    }
-
-    // MARK: Item details
-
-    /// item-details-v2: the picture and the name, then where the item is.
-    private func details(_ item: VaultItem) -> some View {
-        section(nil, hasMargin: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 0) {
-                    // A box of 40 pixels around app-vault-icon. The desktop styles give the icon
-                    // "margin-left: -5px", which leaves it half a pixel left of the box.
-                    picture(item)
-                        .frame(width: 36, height: 36)
-                        .frame(width: 40, height: 40, alignment: .leading)
-                        .offset(x: -0.5)
-                    // h2 bitTypography="h4" "tw-ml-2 tw-mt-2 tw-flex-1 tw-break-all tw-line-clamp-2" with the "tw-mb-2" of h4.
-                    Text(item.name)
-                        .lineLimit(2)
-                        .textSelection(.enabled)
-                        .textStyle(.h4)
-                        .foregroundStyle(.theme(.textMain))
-                        .padding(.vertical, Metric.space(2))
-                        .padding(.leading, Metric.space(2))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 8) {
+            Group(subviews: content()) { rows in
+                ForEach(rows) { row in
+                    if row.id != rows.first?.id { Divider() }
+                    row
                 }
-                // div "tw-flex tw-flex-col tw-mt-2 md:tw-flex-row md:tw-flex-wrap" with one
-                // span "tw-flex tw-items-center tw-mt-2 tw-mr-4" bitTypography="body2" for the
-                // organization, each collection and the folder; "no folder" when there is none of them.
-                let places = places(of: item)
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(places.enumerated()), id: \.offset) { _, place in
-                        HStack(alignment: .center, spacing: 0) {
-                            // i "bwi bwi-lg"
-                            IconView(place.icon, size: TextStyle.sm.size * 4 / 3)
-                            // span "tw-pl-1.5"
-                            Text(place.name)
-                                .lineLimit(1)
-                                .textStyle(.sm)
-                                .padding(.leading, Metric.space(1.5))
-                        }
-                        .padding(.top, Metric.space(2))
-                    }
-                }
-                .padding(.top, Metric.space(2))
             }
         }
     }
 
-    /// `allItems` of item-details-v2: the organization, its collections the item is in, the folder.
+    private func details(_ item: VaultItem) -> some View {
+        HStack(spacing: 13) {
+            if let summary {
+                ItemRowIcon(model: model, item: summary, badgeSize: 46).frame(width: 46, height: 46)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.name).lineLimit(2).textSelection(.enabled).font(.system(size: 21, weight: .semibold))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 9) { locations(item) }.fixedSize()
+                    VStack(alignment: .leading, spacing: 3) { locations(item) }
+                }
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if let summary, !isStandalone, !summary.isInTrash, !summary.isReadOnly {
+                Button {
+                    ItemActions(model: model, navigation: navigation, isPanel: true).toggleFavorite(summary)
+                } label: {
+                    Image(systemName: summary.isFavorite ? "star.fill" : "star")
+                        .font(.system(size: 17)).foregroundStyle(summary.isFavorite ? Color.orange : .secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(BWText[summary.isFavorite ? "unfavorite" : "favorite"])
+            }
+        }
+    }
+
+    @ViewBuilder private func locations(_ item: VaultItem) -> some View {
+        if summary?.organizationID == nil { Text(BWText["myVault"]) }
+        ForEach(Array(places(of: item).enumerated()), id: \.offset) { _, place in
+            HStack(spacing: 5) {
+                IconView(place.icon, size: 13)
+                Text(place.name).lineLimit(2)
+            }
+        }
+    }
+
     private func places(of item: VaultItem) -> [(icon: BWIcon, name: String)] {
         let vault = model.state.vault
         var places: [(icon: BWIcon, name: String)] = []
@@ -181,29 +188,6 @@ struct ItemPanel: View {
     private func folderName(of item: VaultItem) -> String? {
         guard let id = item.folderID else { return nil }
         return model.state.vault.folders.first { $0.id == id }?.name
-    }
-
-    /// app-vault-icon with `coloredIcon`: the picture of the website or of the card brand at 36 pixels,
-    /// else the icon of the type on a round ground.
-    @ViewBuilder
-    private func picture(_ item: VaultItem) -> some View {
-        if case .card(let card) = item.content, let brand = card.brand, CardBrandImage.exists(for: brand) {
-            // The card pictures are 36 by 30 pixels here.
-            CardBrandImage(brand: brand, width: 36, height: 30)
-        } else if let host = summary?.websiteHost {
-            WebsiteIcon(model: model, host: host, size: 36) { typeIcon(.login) }
-        } else {
-            typeIcon(item.type)
-        }
-    }
-
-    /// div "tw-bg-illustration-bg-primary tw-rounded-full" around i "bwi bwi-lg" in the colour
-    /// "--color-illustration-outline".
-    private func typeIcon(_ type: ItemType) -> some View {
-        IconView(VaultScreen.icon(for: type), size: TextStyle.body.size * 4 / 3)
-            .foregroundStyle(.theme(.illustrationOutline))
-            .frame(width: 36, height: 36)
-            .background(Circle().fill(.theme(.illustrationBgPrimary)))
     }
 
     // MARK: Login
@@ -264,12 +248,17 @@ struct ItemPanel: View {
 
     /// autofill-options-view: one field for each website, with a launch and a copy button.
     private func websites(_ websites: [String]) -> some View {
-        section(BWText["autofillOptions"]) {
+        section(BWText["website"]) {
             fields {
                 ForEach(Array(websites.enumerated()), id: \.offset) { _, website in
                     let shown = LoginContent.displayText(ofWebsite: website)
                     BWReadOnlyField(BWText["website"]) {
-                        BWFieldValue(shown)
+                        if let url = LoginContent.launchURL(ofWebsite: website) {
+                            Link(shown, destination: url).lineLimit(1).truncationMode(.middle)
+                                .foregroundStyle(.theme(.vaultSymbol))
+                        } else {
+                            BWFieldValue(shown)
+                        }
                     } suffix: {
                         BWIconButton(.externalLink, label: BWText["launch"] + " " + shown, size: .small) {
                             if let url = LoginContent.launchURL(ofWebsite: website) { NSWorkspace.shared.open(url) }
@@ -395,7 +384,7 @@ struct ItemPanel: View {
     /// additional-options: the note in a textarea of five rows. Its label "note" is not in the
     /// desktop locale files, so the field has none; the toast of the copy button has no label either.
     private func notes(_ notes: String) -> some View {
-        section(BWText["additionalOptions"]) {
+        section(BWText["notes"]) {
             BWReadOnlyField("", isTextArea: true) {
                 BWFieldText(notes, rows: 5)
             } suffix: {
@@ -508,7 +497,7 @@ struct ItemPanel: View {
         Text("\(Text(BWText[key] + ":").font(BWFont.inter(TextStyle.xs.size, weight: 500))) \(Self.medium(date))")
             .textSelection(.enabled)
             .textStyle(.xs)
-            .foregroundStyle(.theme(.textMuted))
+            .foregroundStyle(.secondary)
     }
 
     /// The "medium" date of Angular: the medium date and time of the language, joined as its
@@ -579,46 +568,49 @@ struct ItemPanel: View {
         navigation.copied(label.isEmpty ? BWText["copySuccessful"] : BWText["valueCopied", label])
     }
 
-    // MARK: Footer
+    // MARK: Toolbar
 
-    /// The footer of vault-item-dialog in view mode: "edit", then at the end the archive or the
-    /// unarchive button and the delete button; for an item in the trash "restore" and the delete button.
-    /// The marks come from the list, which follows every change at once.
-    @ViewBuilder
-    private var footer: some View {
+    private func pager(_ index: Int) -> some View {
+        HStack(spacing: 3) {
+            Button { if index > 0 { open?(rows[index - 1]) } } label: {
+                Image(systemName: "chevron.left").frame(width: 22, height: 28)
+            }
+            .disabled(index == 0).accessibilityLabel(BWText["back"])
+            Text(verbatim: "\(index + 1) / \(rows.count)")
+                .monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Button { if index + 1 < rows.count { open?(rows[index + 1]) } } label: {
+                Image(systemName: "chevron.right").frame(width: 22, height: 28)
+            }
+            .disabled(index + 1 >= rows.count).accessibilityLabel(BWText["next"])
+        }
+        .font(.system(size: 12)).buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func actions(_ row: VaultItemSummary) -> some View {
         let actions = ItemActions(model: model, navigation: navigation, isPanel: true)
-        let isInTrash = summary?.isInTrash ?? item?.isInTrash ?? false
-        let isArchived = summary?.isArchived ?? item?.isArchived ?? false
-        if isInTrash {
-            BWButton(BWText["restore"], kind: .primary, isBlock: false) {
-                if let summary { actions.restore(summary) }
-            }
-        } else if summary?.isReadOnly != true {
-            BWButton(BWText["edit"], kind: .primary, isBlock: false) {
-                if let summary { actions.edit(summary) }
+        if row.isInTrash || !row.isReadOnly {
+            VaultToolbarButton {
+                if row.isInTrash { actions.restore(row) } else { actions.edit(row) }
+            } label: {
+                Label(BWText[row.isInTrash ? "restore" : "edit"], systemImage: row.isInTrash ? "arrow.uturn.backward" : "pencil")
             }
         }
-        Spacer(minLength: 0)
-        // div "tw-ml-auto": the buttons follow each other; the archive button has "tw-mr-1".
-        HStack(spacing: 0) {
-            if !isInTrash {
-                Group {
-                    if isArchived {
-                        BWIconButton(.unarchive, label: BWText["unArchive"]) { if let summary { actions.unarchive(summary) } }
-                    } else {
-                        BWIconButton(.archive, label: BWText["archiveVerb"]) { if let summary { actions.archive(summary) } }
+        if !row.isInTrash || row.canDelete {
+            VaultCircleButton("ellipsis", label: BWText["moreOptions"]) { showsActions = true }
+                .bwMenu(isOpen: $showsActions) {
+                    var entries: [BWMenuItem] = []
+                    if !row.isInTrash {
+                        entries.append(row.isArchived
+                            ? BWMenuItem(BWText["unArchive"], systemImage: "tray.and.arrow.up") { actions.unarchive(row) }
+                            : BWMenuItem(BWText["archiveVerb"], systemImage: "archivebox") { actions.archive(row) })
                     }
+                    if row.canDelete {
+                        entries.append(BWMenuItem(BWText[row.isInTrash ? "permanentlyDelete" : "delete"],
+                                                  systemImage: "trash", kind: .danger) { actions.delete(row) })
+                    }
+                    return entries
                 }
-                .padding(.trailing, Metric.space(1))
-            }
-            if summary?.canDelete != false {
-                BWIconButton(.trash, label: BWText["delete"], kind: .dangerGhost) {
-                    if let summary { actions.delete(summary) }
-                }
-            }
         }
-        .floatingActionCapsule()
-        .disabled(summary == nil)
     }
 }
 
@@ -681,7 +673,7 @@ private struct QuickItemWindowContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.theme(.bgTertiary))
+        .background(.theme(.vaultDetail))
         .onChange(of: canShowItem) { if !canShowItem { close() } }
     }
 }
@@ -700,7 +692,9 @@ private struct VerificationCodeField: View {
             let remaining = code?.remainingSeconds(at: timeline.date)
             BWReadOnlyField(BWText["verificationCodeTotp"]) {
                 // input "tw-font-mono"; "*** ***" until the code is there.
-                BWFieldValue(code?.formatted ?? "*** ***", isMonospaced: true)
+                Text(verbatim: code?.formatted ?? "*** ***")
+                    .font(.system(size: 17, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(.theme(.vaultSymbol))
             } suffix: {
                 if let code, let remaining {
                     BWTotpCountdown(remaining: remaining, period: code.period)

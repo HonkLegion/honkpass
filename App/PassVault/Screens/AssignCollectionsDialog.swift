@@ -21,7 +21,7 @@ struct AssignCollectionsDialog: View {
 
     var body: some View {
         let isOwn = item?.organizationID == nil
-        BWDialog(title: BWText["assignToCollections"], onClose: close) {
+        BWDialog(title: BWText["assignToCollections"], symbol: "rectangle.stack.fill", onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(BWText["bulkCollectionAssignmentDialogDescriptionSingular"])
                     .textStyle(.body)
@@ -51,9 +51,9 @@ struct AssignCollectionsDialog: View {
             }
             .foregroundStyle(.theme(.textMain))
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["assign"], kind: .primary, isBlock: false, action: assign)
                 .disabled(isSending || chosen.isEmpty || organization == nil)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
         }
         .onAppear {
             // An item of an organization starts with the collections it is in; an item of the

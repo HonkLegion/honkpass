@@ -17,10 +17,14 @@ struct ItemFormPanel: View {
     @State private var revealedField: UUID?
 
     var body: some View {
-        // The cross asks before it throws changes away; "cancel" is the answer already.
-        BWDrawer(title: title, startsAtEnd: navigation.itemPanelStartsAtEnd,
-                 floatingFooter: true, fadingHeader: true, headerBackground: .bgTertiary, layeredHeader: true,
-                 onClose: { navigation.leaveForm { navigation.itemForm = nil } }) {
+        VaultInspector(startsAtEnd: navigation.itemPanelStartsAtEnd) {
+            Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(title)
+            Spacer(minLength: 0)
+            VaultToolbarButton(action: cancel) { Text(BWText["cancel"]) }
+            VaultToolbarButton(prominent: true, action: save) { Text(BWText["save"]) }
+                .disabled(form.isSaving || form.isUpdatingSSHKey)
+            VaultCircleButton("xmark", label: BWText["close"]) { navigation.leaveForm { navigation.itemForm = nil } }
+        } content: {
             VStack(alignment: .leading, spacing: 0) {
                 itemDetails
                 switch form.draft.content {
@@ -43,25 +47,24 @@ struct ItemFormPanel: View {
                 if form.mode == .edit, let id = form.draft.id {
                     BWItem(BWText["attachments"]) { navigation.attachmentsItemID = id } start: { EmptyView() }
                         .contentEnd(.angleRight)
+                    deleteButton.padding(.top, 14)
                 }
             }
             // Return in a field submits the form, as in the reference.
             .onSubmit(save)
-        } footer: {
-            footer
         }
         .onAppear { if form.mode != .edit { focus = "name" } }
     }
 
     /// `updateTitle` of vault-item-dialog.component.ts.
     private var title: String {
-        let isEdit = form.mode == .edit
+        if form.mode == .edit { return BWText["editItem"] }
         return switch form.draft.type {
-        case .login: BWText[isEdit ? "editItemHeaderLoginSentenceCase" : "addItemHeaderLogin"]
-        case .card: BWText[isEdit ? "editItemHeaderCardSentenceCase" : "addItemHeaderCard"]
-        case .identity: BWText[isEdit ? "editItemHeaderIdentitySentenceCase" : "addItemHeaderIdentity"]
-        case .secureNote: BWText[isEdit ? "editItemHeaderNoteSentenceCase" : "addItemHeaderNote"]
-        case .sshKey: BWText[isEdit ? "editItemHeaderSshKey" : "addItemHeaderSshKey"]
+        case .login: BWText["addItemHeaderLogin"]
+        case .card: BWText["addItemHeaderCard"]
+        case .identity: BWText["addItemHeaderIdentity"]
+        case .secureNote: BWText["addItemHeaderNote"]
+        case .sshKey: BWText["addItemHeaderSshKey"]
         }
     }
 
@@ -119,7 +122,7 @@ struct ItemFormPanel: View {
             // bit-section-header: "tw-flex tw-justify-between tw-items-end tw-gap-1 tw-px-1 tw-pb-1"
             HStack(alignment: .bottom, spacing: Metric.space(1)) {
                 Text(BWText["itemDetails"])
-                    .textStyle(.sm.weight(500))
+                    .textStyle(TextStyle(size: 13, lineHeight: 18, weight: 600))
                     .foregroundStyle(.theme(.textMain))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
@@ -138,7 +141,7 @@ struct ItemFormPanel: View {
                     // the vault stays where it is ("assign to collections" moves it).
                     let showsOwner = form.mode != .edit && !organizations.isEmpty
                     BWSelect(BWText["folder"], selection: $form.draft.folderID, options: folderOptions,
-                             bottomMargin: showsOwner ? Metric.space(4) : 0)
+                             bottomMargin: showsOwner ? Metric.space(4) : 0, startsOpen: form.startsWithFolderList)
                     if showsOwner {
                         let owner = Binding(get: { form.draft.organizationID }, set: { id in
                             form.draft.organizationID = id
@@ -204,7 +207,7 @@ struct ItemFormPanel: View {
             (Text(BWText["useGeneratorHelpTextPartOne"] + " ") + Text(Image(systemName: BWIcon.generate.systemName)).font(.system(size: TextStyle.xs.size))
                 + Text(" " + BWText["useGeneratorHelpTextPartTwo"]))
                 .textStyle(.xs)
-                .foregroundStyle(.theme(.textMuted))
+                .foregroundStyle(.secondary)
                 .padding(.top, Metric.space(2))
                 .padding(.bottom, Metric.space(4))
             if let created = login.wrappedValue.passkeyCreated {
@@ -231,7 +234,7 @@ struct ItemFormPanel: View {
     /// (PLAN.md, "Differences from the reference"). The apps have their section below.
     private var websites: some View {
         let rows = form.websiteRows
-        return section(BWText["autofillOptions"]) {
+        return section(BWText["website"]) {
             ReorderRows(ids: rows, label: { index in
                 let place = rows.firstIndex(of: index) ?? 0
                 return BWText["reorderToggleButton", place == 0 ? BWText["websiteUri"] : BWText["websiteUriCount", String(place + 1)]]
@@ -241,17 +244,17 @@ struct ItemFormPanel: View {
                     websiteRow(index, place: place, count: rows.count)
                 }
             }
-            .padding(.bottom, Metric.space(3))
             BWLink(BWText["addWebsiteOrApp"], startIcon: .plus) { form.isAddWebsiteMenuOpen = true }
                 .frame(height: Self.linkLine)
                 .disabled(form.isReadingApp)
                 .bwMenu(isOpen: $form.isAddWebsiteMenuOpen) {
-                    [BWMenuItem(BWText["website"]) {
+                    [BWMenuItem(BWText["website"], systemImage: "globe") {
                         if let added = form.addWebsite() { focus = "website-\(added)" }
-                    }, BWMenuItem(BWText["app"]) {
+                    }, BWMenuItem(BWText["app"], systemImage: "app") {
                         chooseApp()
                     }]
                 }
+                .padding(rows.isEmpty ? .vertical : .top, rows.isEmpty ? Metric.space(1.5) : Metric.space(3))
         }
     }
 
@@ -493,8 +496,8 @@ struct ItemFormPanel: View {
         }
         .padding(.leading, Metric.space(3)).padding(.trailing, Metric.space(1))
         .padding(.vertical, Metric.space(2))
-        .background(shape.fill(.theme(.bgSecondary)))
-        .overlay(shape.strokeBorder(.theme(active ? .borderBrand : .borderBase), lineWidth: active ? 2 : 1).allowsHitTesting(false))
+        .background(shape.fill(.theme(.vaultInput)))
+        .overlay(shape.strokeBorder(.theme(active ? .borderBrand : .vaultLine), lineWidth: active ? 2 : 1).allowsHitTesting(false))
     }
 
     @ViewBuilder
@@ -547,16 +550,9 @@ struct ItemFormPanel: View {
 
     // MARK: Footer
 
-    /// The footer of vault-item-dialog in form mode: "save" and "cancel", and for the change of an
-    /// item the delete button at the end.
-    @ViewBuilder
-    private var footer: some View {
-        BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
-            .disabled(form.isSaving || form.isUpdatingSSHKey)
-        BWButton(BWText["cancel"], isBlock: false, action: cancel)
-        Spacer(minLength: 0)
-        if form.mode == .edit, let id = form.draft.id, let item = model.state.vault.items.first(where: { $0.id == id }) {
-            BWIconButton(.trash, label: BWText["delete"], kind: .dangerGhost) {
+    @ViewBuilder private var deleteButton: some View {
+        if form.mode == .edit, let id = form.draft.id, let item = model.state.vault.items.first(where: { $0.id == id }), item.canDelete {
+            Button(BWText["delete"], systemImage: "trash", role: .destructive) {
                 ItemActions(model: model, navigation: navigation, isPanel: true).delete(item)
             }
         }
@@ -590,7 +586,7 @@ struct CustomFieldDialog: View {
     }
 
     var body: some View {
-        BWDialog(title: BWText["addField"], onClose: close) {
+        BWDialog(title: BWText["addField"], symbol: "plus", onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 BWSelect(BWText["fieldType"], selection: $kind, options: kinds, hint: hint)
                 BWFormField(BWText["fieldLabel"], isFocused: isLabelFocused,
@@ -601,9 +597,9 @@ struct CustomFieldDialog: View {
                 }
             }
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["add"], kind: .primary, isBlock: false, action: confirm)
                 .disabled(label.isEmpty)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
 
         }
         .onAppear { isLabelFocused = true }
@@ -655,7 +651,7 @@ struct SSHKeyPasswordDialog: View {
     @FocusState private var isFieldFocused: Bool
 
     var body: some View {
-        BWDialog(title: BWText["enterSshKeyPassword"], onClose: close) {
+        BWDialog(title: BWText["enterSshKeyPassword"], symbol: "key.fill", onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 // The text stands in the body of the dialog without an element of its own.
                 Text(BWText["enterSshKeyPasswordDesc"])
@@ -675,8 +671,8 @@ struct SSHKeyPasswordDialog: View {
                 .padding(.top, Metric.space(6))
             }
         } footer: {
-            BWButton(BWText["importSshKey"], kind: .primary, isBlock: false, action: confirm)
             BWButton(BWText["cancel"], isBlock: false, action: close)
+            BWButton(BWText["importSshKey"], kind: .primary, isBlock: false, action: confirm)
         }
         .onAppear { isFieldFocused = true }
         .onExitCommand(perform: close)
@@ -794,7 +790,7 @@ private struct WebsiteMatchPopover: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Metric.space(3))
-            .background(.theme(.bgBrandSofter), in: RoundedRectangle(cornerRadius: Metric.fieldCornerRadius))
+            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: Metric.fieldCornerRadius))
             HStack {
                 Spacer()
                 BWIconButton(.close, label: BWText["cancel"], size: .small, action: cancel)

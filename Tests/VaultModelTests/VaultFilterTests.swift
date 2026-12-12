@@ -42,6 +42,18 @@ import VaultModel
         #expect(VaultContents(items: [], folders: []).quickAccessSections(search: "").isEmpty)
     }
 
+    @Test func sidebarCountsFollowTheActiveOwnerAndExcludeArchivedAndDeletedItems() {
+        var vault = contents
+        vault.items.append(VaultItemSummary(id: "6", type: .card, name: "Archived", isArchived: true))
+        vault.items.append(VaultItemSummary(id: "7", type: .login, name: "Team", organizationID: "org"))
+        for owner in [VaultOwner.all, .user, .organization("org"), .organization("empty")] {
+            let counts = vault.sidebarCounts(owner: owner)
+            for filter in [VaultFilter.allItems, .favorites, .type(.login), .type(.card), .type(.secureNote)] {
+                #expect(counts[filter, default: 0] == vault.items(in: filter, owner: owner).count)
+            }
+        }
+    }
+
     @Test func allItemsAreSortedByNameWithoutTheTrash() {
         #expect(names(.allItems) == ["Árvíz note", "Example Card", "Example Mail", "example shop"])
     }

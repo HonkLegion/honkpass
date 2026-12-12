@@ -2,8 +2,6 @@ import DesignKit
 import Engine
 import SwiftUI
 
-/// The dialog that sets the PIN, opened by the checkbox "unlock with PIN" of the settings.
-/// Source: apps/desktop/src/auth/components/set-pin.component.html. There is no reference picture yet.
 struct SetPinDialog: View {
     let model: AppModel
     let toasts: ToastCenter
@@ -18,15 +16,11 @@ struct SetPinDialog: View {
     @FocusState private var isPinFocused: Bool
 
     var body: some View {
-        BWDialog(title: BWText["unlockWithPin"], onClose: close) {
-            VStack(alignment: .leading, spacing: 0) {
-                // p: the body text with the 10 pixel bottom margin of the desktop styles.
+        BWDialog(title: BWText["unlockWithPin"], symbol: "lock.fill", onClose: close) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text(BWText["setYourPinCode"])
-                    .textStyle(.body)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 10)
-                // bit-form-field; the control is required and at least four characters long.
-                BWFormField(BWText["pin"], isRequired: true, isFocused: isPinFocused, error: problem) {
+                    .fixedSize(horizontal: false, vertical: true)
+                BWFormField(BWText["pin"], isRequired: true, isFocused: isPinFocused, error: problem, bottomMargin: 0) {
                     BWTextInput(text: $pin, isSecure: !showsPin, isMonospaced: true)
                         .focused($isPinFocused)
                         .onSubmit(submit)
@@ -36,29 +30,19 @@ struct SetPinDialog: View {
                         isPinFocused = true
                     }
                 }
-                // label "tw-flex tw-items-start tw-gap-2" around a bitCheckbox and a span: not a
-                // bit-form-control, so the text has the body style.
-                HStack(alignment: .top, spacing: Metric.space(2)) {
-                    BWCheckboxBox(isOn: $asksForMasterPassword, label: BWText["lockWithMasterPassOnRestart1"])
-                        // "!-tw-mt-px !-tw-mb-px !-tw-ms-px"
-                        .padding(.top, -1)
-                        .padding(.bottom, -1)
-                        .padding(.leading, -1)
-                    Text(BWText["lockWithMasterPassOnRestart1"])
-                        .textStyle(.body)
-                        .onTapGesture { asksForMasterPassword.toggle() }
-                }
+                Toggle(BWText["lockWithMasterPassOnRestart1"], isOn: $asksForMasterPassword)
+                    .toggleStyle(.checkbox)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         } footer: {
             if isSaving {
                 ProgressView().controlSize(.small)
-                Text(BWText["loading"]).textStyle(.sm)
+                Text(BWText["loading"])
             }
-            BWButton(BWText["ok"], kind: .primary, isBlock: false, action: submit)
-                .disabled(isSaving)
             BWButton(BWText["cancel"], isBlock: false, action: close)
-                .disabled(isSaving)
+            BWButton(BWText["ok"], kind: .primary, isBlock: false, action: submit)
         }
+        .onAppear { isPinFocused = true }
         .disabled(isSaving)
         .onExitCommand(perform: close)
         .onChange(of: pin) { problem = nil }

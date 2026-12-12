@@ -36,7 +36,11 @@ public struct Illustration: View {
     }
 
     public var body: some View {
-        if let image = Self.image(name, dark: colorScheme == .dark) {
+        if !isTemplate, !name.isBrand {
+            StatusArtwork(name: name)
+                .aspectRatio(1, contentMode: .fit)
+                .accessibilityHidden(true)
+        } else if let image = Self.image(name, dark: colorScheme == .dark) {
             Image(nsImage: image)
                 .renderingMode(isTemplate || name.isBrand ? .template : .original)
                 .resizable()
@@ -86,5 +90,40 @@ public struct Illustration: View {
         }
         cache[file] = image
         return image
+    }
+}
+
+/// Scalable artwork for empty lists and two-step sign-in. The same geometry works at picker and window sizes.
+private struct StatusArtwork: View {
+    let name: Illustration.Name
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var symbol: String {
+        switch name {
+        case .noSend: "paperplane.fill"
+        case .noResults: "magnifyingglass"
+        case .noCredentials: "clock.arrow.circlepath"
+        case .emptyTrash: "trash.fill"
+        case .favorites: "star.fill"
+        case .itemTypes: "square.grid.2x2.fill"
+        case .twoFactorAuthenticator: "iphone"
+        case .twoFactorWebAuthn: "key.fill"
+        case .emailCodeSent: "envelope.fill"
+        default: "lock.shield.fill"
+        }
+    }
+
+    var body: some View {
+        let accent = name == .favorites ? Color.orange : Color.theme(.vaultSymbol)
+        let gradient = LinearGradient(colors: [accent, name == .favorites ? .yellow : .cyan],
+                                      startPoint: .top, endPoint: .bottomTrailing)
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height) * 2 / 3
+            Image(systemName: symbol)
+                .resizable().scaledToFit().fontWeight(.semibold)
+                .foregroundStyle(contrast == .increased ? AnyShapeStyle(Color.primary) : AnyShapeStyle(gradient))
+                .frame(width: side, height: side)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }

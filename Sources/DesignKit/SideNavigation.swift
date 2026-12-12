@@ -1,8 +1,6 @@
 import SwiftUI
 
-// The side navigation of the vault window: libs/components/src/navigation (version "default").
-
-/// `bit-nav-item`: nav-item.component.html. A group is the same row with a chevron before it.
+/// A filter, folder or collapsible group in the vault sidebar.
 public struct NavItem<Trailing: View>: View {
     public enum Chevron: Sendable {
         case open, closed
@@ -16,9 +14,13 @@ public struct NavItem<Trailing: View>: View {
     private let onToggle: () -> Void
     private let action: () -> Void
     private let trailing: Trailing
+    @Environment(\.colorScheme) private var appearance
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var isHovered = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isSideNavigationCollapsed) private var isCollapsed
+
+    @Environment(\.sidebarPreview) private var preview
 
     public init(_ text: String, icon: BWIcon, depth: Int = 0, isActive: Bool = false, chevron: Chevron? = nil,
                 onToggle: @escaping () -> Void = {}, action: @escaping () -> Void,
@@ -33,12 +35,16 @@ public struct NavItem<Trailing: View>: View {
         self.trailing = trailing()
     }
 
-    /// "padding-inline-start = (2.25 + treeDepth * 1.5)rem"
-    private var indentation: CGFloat { (2.25 + CGFloat(depth) * 1.5) * Metric.rem }
+    private var indentation: CGFloat {
+        if depth == 0 {
+            if preview { return 0 }
+            return chevron == nil ? 11 : 22
+        }
+        return 22 + CGFloat(depth) * 15
+    }
 
     public var body: some View {
         if isCollapsed {
-            // The rail shows the items of the top level only, as icons: "tw-text-center tw-justify-center".
             if depth == 0 { rail }
         } else {
             row
@@ -47,31 +53,32 @@ public struct NavItem<Trailing: View>: View {
 
     private var rail: some View {
         Button(action: action) {
-            IconView(icon, size: Metric.rem)
+            IconView(icon, size: 15)
                 .frame(maxWidth: .infinity)
-                .frame(height: Metric.space(10))
-                .foregroundStyle(.theme(.navFgPrimary))
-                .background(BWControlShape().fill(.theme(background)))
+                .frame(height: 30)
+                .foregroundStyle(Color.theme(isActive ? .sidebarSelection : .vaultSymbol))
+                .background(RoundedRectangle(cornerRadius: 9).fill(background))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
         .onHover { isHovered = $0 }
         .pointerStyle(isEnabled ? .link : .default)
         .opacity(isEnabled ? 1 : 0.5)
         .help(text)
         .accessibilityLabel(text)
-        .padding(.horizontal, Metric.space(3))
+        .padding(.horizontal, 4)
     }
 
     private var row: some View {
-        // The row: "tw-rounded-xl tw-h-10 tw-bg-bg-nav hover:tw-bg-bg-nav-hover"; active swaps in the strong colours.
         HStack(spacing: 0) {
             Button(action: action) {
-                // "tw-gap-2 tw-py-0 tw-flex tw-items-center tw-h-full", icon "tw-w-4", text "tw-font-normal" | "tw-font-semibold"
                 HStack(spacing: Metric.space(2)) {
-                    IconView(icon, size: Metric.rem).frame(width: Metric.space(4))
+                    IconView(icon, size: 15).frame(width: 17).foregroundStyle(Color.theme(.vaultSymbol))
+                        .padding(.leading, preview && depth == 0 ? 9 : 0)
                     Text(text)
-                        .font(BWFont.inter(TextStyle.body.size, weight: isActive ? 600 : 400))
+                        .font(.system(size: 13, weight: isActive ? .semibold : .regular))
+                        .foregroundStyle(isActive && contrast == .standard ? Color.theme(.sidebarSelection) : Color.primary)
                         .lineLimit(1)
                     Spacer(minLength: 0)
                 }
@@ -79,35 +86,42 @@ public struct NavItem<Trailing: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // end slot: "tw-flex tw-items-center tw-gap-1 tw-pe-3 [&:has(button)]:tw-pe-2"
+
             if Trailing.self != EmptyView.self {
                 trailing.padding(.trailing, Metric.space(2))
             }
-        }
-        .padding(.leading, indentation)
-        .frame(height: Metric.space(10))
-        .foregroundStyle(.theme(.navFgPrimary))
-        .background(BWControlShape().fill(.theme(background)))
-        // The chevron of a group sits before the content: "tw-absolute tw-left-[0px] tw--translate-x-[calc(100%_+_4px)]".
-        .overlay(alignment: .leading) {
-            if let chevron {
-                NavIconButton(.downSolid, label: BWText["toggleCollapse"] + " " + text, size: .xsmall, action: onToggle)
-                    .rotationEffect(.degrees(chevron == .closed ? -90 : 0))
-                    .offset(x: indentation - Metric.space(6) - 4)
+            if preview, depth == 0, let chevron {
+                disclosure(chevron).padding(.trailing, 5)
             }
         }
+        .padding(.leading, indentation)
+        .frame(height: 30)
+        .foregroundStyle(Color.primary)
+        .background(RoundedRectangle(cornerRadius: 9).fill(background))
+        .overlay(alignment: .leading) {
+            if isActive { Capsule().fill(.theme(.sidebarSelection)).frame(width: 2, height: 13) }
+            if let chevron, !preview || depth != 0 {
+                disclosure(chevron).offset(x: indentation - 20)
+            }
+        }
+        .accessibilityAddTraits(isActive ? .isSelected : [])
         .onHover { isHovered = $0 }
         .pointerStyle(isEnabled ? .link : .default)
-        // A row of a part PassVault does not have yet is dimmed; the reference has no such state.
         .opacity(isEnabled ? 1 : 0.5)
-        // "tw-ps-3 tw-pe-3"
-        .padding(.horizontal, Metric.space(3))
+        .padding(.horizontal, preview && depth == 0 ? 4 : 10)
     }
 
-    private var background: ThemeColor {
-        let hovered = isHovered && isEnabled
-        if isActive { return hovered ? .navBgPrimaryHoverStrong : .navBgPrimaryStrong }
-        return hovered ? .navBgPrimaryHover : .clear
+    private func disclosure(_ chevron: Chevron) -> some View {
+        NavIconButton(.downSolid, label: BWText["toggleCollapse"] + " " + text, size: .xsmall, action: onToggle)
+            .rotationEffect(.degrees(chevron == .closed ? -90 : 0))
+    }
+
+    private var background: Color {
+        if isActive {
+            if contrast == .increased { return appearance == .dark ? .black : .white }
+            return Color.theme(.sidebarSelectedFill)
+        }
+        return isHovered && isEnabled ? Color.primary.opacity(0.07) : .clear
     }
 }
 
@@ -117,6 +131,10 @@ public extension NavItem where Trailing == EmptyView {
         self.init(text, icon: icon, depth: depth, isActive: isActive, chevron: chevron, onToggle: onToggle,
                   action: action) { EmptyView() }
     }
+}
+
+private extension EnvironmentValues {
+    @Entry var sidebarPreview = false
 }
 
 public extension EnvironmentValues {
@@ -152,8 +170,8 @@ public struct NavIconButton: View {
         Button(action: action) {
             IconView(icon, size: size == .xsmall ? Metric.navigationChevronSize : 1.25 * Metric.rem)
                 .frame(width: box, height: box)
-                .foregroundStyle(.theme(.navFgPrimary))
-                .background(RoundedRectangle(cornerRadius: radius).fill(.theme(isHovered ? .navBgPrimaryHover : .clear)))
+                .foregroundStyle(Color.primary)
+                .background(RoundedRectangle(cornerRadius: radius).fill(Color.primary.opacity(isHovered ? 0.07 : 0)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -184,8 +202,8 @@ public struct SidebarToggleButton: View {
             Image(systemName: "sidebar.left")
                 .font(.system(size: 15, weight: .regular))
                 .frame(width: box, height: box)
-                .foregroundStyle(.theme(.navFgPrimary))
-                .background(BWControlShape().fill(.theme(isHovered ? .navBgPrimaryHover : .clear)))
+                .foregroundStyle(Color.primary)
+                .background(BWControlShape().fill(Color.primary.opacity(isHovered ? 0.07 : 0)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -196,10 +214,7 @@ public struct SidebarToggleButton: View {
     }
 }
 
-/// The account at the bottom of the side navigation, as the reference has it behind the flag
-/// `vfo1-foundation`: apps/desktop/src/auth/components/account-switcher/account-switcher-v2.component.html
-/// with `expanded` and the menu "above-start" (PLAN.md, "Differences from the reference"). The
-/// avatar is the button; beside it in the open navigation the name and the address.
+/// The full account row opens the switcher. The rail shows only its avatar.
 public struct NavAccountButton: View {
     private let name: String?
     private let email: String
@@ -220,126 +235,121 @@ public struct NavAccountButton: View {
         self.action = action
     }
 
-    /// The body text of the desktop app: `$font-size-base` 14 px, `$line-height-base` 1.42857143.
-    static let nameStyle = TextStyle(size: 14, lineHeight: 20)
-    /// `<small>` without a style of its own: the browser makes it "smaller", 14 / 1.2 px, with the
-    /// same line height factor.
-    static let emailStyle = TextStyle(size: 14 / 1.2, lineHeight: 14 / 1.2 * 1.42857143)
-
     public var body: some View {
-        // "tw-flex tw-w-full tw-overflow-hidden tw-gap-2"; open "tw-justify-start tw-pl-1", on the rail "tw-justify-center"
-        HStack(spacing: Metric.space(2)) {
-            // button "tw-border-0 tw-bg-transparent tw-px-0 tw-py-3" around bit-avatar of the size "base"
-            Button(action: action) {
+        Button(action: action) {
+            HStack(spacing: 7) {
                 BWAvatar(text: name ?? email, id: id, image: image)
-                    .padding(.vertical, Metric.space(3))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .pointerStyle(.link)
-            // The aria-label of the avatar: "name ?? email".
-            .accessibilityLabel(name ?? email)
-            if !isCollapsed {
-                // "tw-flex tw-justify-center tw-flex-col tw-overflow-hidden", the colour of the navigation
-                VStack(alignment: .leading, spacing: 0) {
-                    // "tw-truncate"
-                    Text(name ?? email)
-                        .lineLimit(1)
-                        .textStyle(Self.nameStyle)
-                        .foregroundStyle(.theme(.navFgPrimary))
-                    // small "tw-truncate tw-text-fg-body-subtle"
-                    if let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                       name.caseInsensitiveCompare(email) != .orderedSame {
-                        Text(email)
-                        .lineLimit(1)
-                        .textStyle(Self.emailStyle)
-                        .foregroundStyle(.theme(.navFgPrimary).opacity(0.85))
+                if !isCollapsed {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name ?? email).font(.system(size: 12))
+                        if let name, name.caseInsensitiveCompare(email) != .orderedSame {
+                            Text(email).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 }
             }
+            .padding(.leading, isCollapsed ? 0 : 4)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: isCollapsed ? .center : .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.leading, isCollapsed ? 0 : Metric.space(1))
-        .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .leading)
+        .buttonStyle(.plain)
+        .accessibilityLabel(name ?? email)
+        .help(email)
     }
 }
 
-/// The side navigation: the logo block, the items in a scroll area, and the bar at its bottom.
-/// Source: side-nav.component.html and nav-logo.component.html. The bar of the reference has
-/// the button that closes the navigation; PassVault has that button in the strip at the top
-/// of the window and gives the bar to the account (PLAN.md, "Differences from the reference").
-public struct SideNavigation<Items: View, Footer: View>: View {
+/// Three overlapping pools of colour fade into the list without a hard edge.
+public struct VaultSidebarBackdrop: View {
+    @Environment(\.colorScheme) private var appearance
+
+    public init() {}
+
+    private func glow(_ color: ThemeColor, at center: UnitPoint, width: CGFloat, height: CGFloat) -> some View {
+        // Scale from the leading edge so the gradient always covers the left window corners.
+        let scale = width / height
+        let origin = UnitPoint(x: center.x / scale, y: center.y)
+        return EllipticalGradient(colors: [.theme(color), .clear], center: origin, endRadiusFraction: height)
+            .scaleEffect(x: scale, anchor: .leading)
+    }
+
+    public var body: some View {
+        ZStack {
+            Color.theme(.vaultList)
+            if appearance == .dark {
+                glow(.vaultAqua, at: UnitPoint(x: -0.03, y: 0.94), width: 0.31, height: 0.55)
+                glow(.vaultSky, at: UnitPoint(x: 0.02, y: -0.10), width: 0.28, height: 0.65)
+            } else {
+                glow(.vaultLavender, at: UnitPoint(x: 0.10, y: 0.62), width: 0.26, height: 0.43)
+                glow(.vaultAqua, at: UnitPoint(x: 0.02, y: 1.02), width: 0.24, height: 0.43)
+                glow(.vaultSky, at: UnitPoint(x: -0.03, y: 0.12), width: 0.32, height: 0.50)
+            }
+        }
+    }
+}
+
+/// Keep the scope picker and account actions visible while the folder tree scrolls.
+public struct SideNavigation<Header: View, Items: View, Footer: View>: View {
     private let isCollapsed: Bool
+    private let previewWidth: CGFloat?
+    private let scrollTarget: BWScrollTarget?
+    private let header: Header
     private let items: Items
     private let footer: Footer
-    private let onHome: () -> Void
-    @State private var isLogoHovered = false
-    @State private var headerFadeOpacity: Double = 0
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorScheme) private var appearance
 
-    /// - Parameters:
-    ///   - isCollapsed: the rail of icons. It is as wide as one item: 56 pixels.
-    ///   - footer: what stands in the bar at the bottom, under the divider.
-    public init(isCollapsed: Bool = false, onHome: @escaping () -> Void = {}, @ViewBuilder items: () -> Items, @ViewBuilder footer: () -> Footer) {
+    public init(isCollapsed: Bool, previewWidth: CGFloat? = nil, scrollTarget: BWScrollTarget? = nil,
+                @ViewBuilder header: () -> Header,
+                @ViewBuilder items: () -> Items, @ViewBuilder footer: () -> Footer) {
         self.isCollapsed = isCollapsed
-        self.onHome = onHome
+        self.previewWidth = previewWidth
+        self.scrollTarget = scrollTarget
+        self.header = header()
         self.items = items()
         self.footer = footer()
     }
 
-    public static var railWidth: CGFloat { Metric.space(10) + 2 * Metric.space(3) }
-
     public var body: some View {
+        let windowInset: CGFloat = 9
+        let trailing: CGFloat = 4
+        // The inset glass follows the window's continuous corner at a constant distance.
+        let windowRadius: CGFloat = 17
+        let shape = RoundedRectangle(cornerRadius: windowRadius - windowInset, style: .continuous)
         VStack(spacing: 0) {
-            logo
-            BWScrollView(isNavigation: true, onScroll: { metrics in
-                headerFadeOpacity = min(max(metrics.offset / Metric.headerFadeHeight, 0), 1)
-            }) {
+            header
+            BWScrollView(scrollTarget: scrollTarget) {
                 VStack(spacing: 0) { items }
-                    .environment(\.isSideNavigationCollapsed, isCollapsed)
+                    .padding(.vertical, 8)
             }
-            .overlay(alignment: .top) {
-                BWHeaderFade(background: .navBgPrimary)
-                    .opacity(headerFadeOpacity)
-            }
-            // data-footer: "tw-shrink-0 tw-py-3 tw-flex tw-flex-col tw-gap-2 tw-border-solid tw-border-0 tw-border-t
-            // tw-border-border-nav-divider", open "tw-px-3", on the rail a padding that centres 2.5 rem.
-            Rectangle()
-                .fill(.theme(.navBorderPrimary))
-                .frame(height: 1)
+            Divider()
             footer
-                .environment(\.isSideNavigationCollapsed, isCollapsed)
-                .padding(.horizontal, isCollapsed ? 0 : Metric.space(3))
-                .padding(.vertical, Metric.space(3))
-                .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .leading)
+                .padding(.horizontal, isCollapsed ? 0 : 10)
+                .frame(minHeight: 54)
         }
-        // "tw-bg-bg-nav tw-text-fg-nav"
-        .background(.theme(.navBgPrimary))
-    }
-
-    /// Compact home link approved in PLAN.md. The collapsed rail keeps only the brand mark.
-    private var logo: some View {
-        Button(action: onHome) {
-            Group {
-                if isCollapsed {
-                    Illustration(.brandMark)
-                        .frame(width: Metric.space(8), height: Metric.space(8))
-                } else {
-                    Wordmark(colour: .navFgPrimary, includesMark: true)
-                }
+        .environment(\.isSideNavigationCollapsed, isCollapsed)
+        .environment(\.sidebarPreview, previewWidth != nil)
+        // Reveal full-size rows inside the expanding glass without reflowing their labels.
+        .frame(width: previewWidth.map { $0 - windowInset - trailing })
+        .animation(nil, value: previewWidth)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .clipShape(shape)
+        .background {
+            if opaque {
+                shape.fill(Color(nsColor: .controlBackgroundColor))
+            } else {
+                shape.fill(LinearGradient(colors: [.theme(.sidebarFrostTop), .theme(.sidebarFrostMiddle),
+                                                   .theme(.sidebarFrostBottom)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .glassEffect(.regular, in: shape)
             }
-            .foregroundStyle(.theme(.navFgPrimary))
-            .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .leading)
-            .frame(height: Metric.space(16))
-            .padding(.horizontal, Metric.space(3))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .background(isLogoHovered ? Color.theme(.navBgPrimaryHover) : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: Metric.space(2)))
-        .onHover { isLogoHovered = $0 }
-        .pointerStyle(.link)
-        .accessibilityLabel(BWText["vault"])
-        .help(BWText["vault"])
-        .padding(.horizontal, Metric.space(2))
-        .padding(.vertical, Metric.space(2))
+        .overlay {
+            shape.strokeBorder(.white.opacity(appearance == .dark ? 0.14 : 0.85), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .padding([.vertical, .leading], windowInset)
+        .padding(.trailing, trailing)
     }
 }

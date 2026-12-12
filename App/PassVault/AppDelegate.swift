@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private let navigation = VaultNavigation()
     private var appUpdater: MacAppUpdater?
     private var mainWindow: MainWindowController?
+    private var settingsWindow: SettingsWindowController?
     private var pendingCodeSetup: ItemDraft?
     private var codeSetupExpiry: Task<Void, Never>?
     private var statusItem: StatusItemController?
@@ -84,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             var fakePorts = fake.ports
             if launch.scene == "auth-feedback" {
                 fakePorts.crypto = FakeCrypto(authenticationDelay: .seconds(5))
+            } else if launch.scene == "vault-opening" {
+                fakePorts.crypto = FakeCrypto(authenticationDelay: .milliseconds(350))
             }
             // The check of filling writes into its fixture app through the real port.
             if launch.runsFillCheck { fakePorts.activeField = MacActiveField() }
@@ -163,6 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
         let mainWindow = MainWindowController(model: model, flow: flow, navigation: navigation, preferences: preferences,
                                               size: launch.windowSize, remembersFrame: !launch.isDevelopmentRun)
+        let settingsWindow = SettingsWindowController(model: model, preferences: preferences, remembersFrame: !launch.isDevelopmentRun)
+        self.settingsWindow = settingsWindow
         navigation.afterCopy = { [preferences, weak mainWindow] in
             if preferences.minimizesOnCopy { mainWindow?.window.miniaturize(nil) }
         }
@@ -192,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         self.quickAccess = quickAccess
         // A lock or a logout also ends what the panel had open.
         model.onVaultClosed = { [weak self, navigation, weak quickAccess] in
+            if let window = self?.settingsWindow?.window, window.contentViewController != nil { window.close() }
             navigation.closeItemViews()
             quickAccess?.navigation.closeItemViews()
             quickAccess?.state.reset()
@@ -263,16 +269,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             guard let self else { return }
             self.statusItem?.isShown = self.preferences.runsInBackground
         }
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: mainWindow.window,
-                                               queue: .main) { [weak self] _ in
-            // Wait for the close to finish. A reopen in the same turn must keep its Dock entry.
-            DispatchQueue.main.async { [weak self] in
-                guard let self, let mainWindow = self.mainWindow,
-                      !mainWindow.isVisible, !mainWindow.window.isMiniaturized else { return }
-                if self.preferences.runsInBackground {
-                    NSApp.setActivationPolicy(.accessory)
-                } else {
-                    NSApp.terminate(nil)
+        for window in [mainWindow.window, settingsWindow.window] {
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                                   queue: .main) { [weak self] _ in
+                // A close and a reopen can occur in the same event loop turn.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, let main = self.mainWindow?.window, let settings = self.settingsWindow?.window,
+                          !main.isVisible, !main.isMiniaturized, !settings.isVisible, !settings.isMiniaturized else { return }
+                    if self.preferences.runsInBackground {
+                        NSApp.setActivationPolicy(.accessory)
+                    } else {
+                        NSApp.terminate(nil)
+                    }
                 }
             }
         }
@@ -310,12 +318,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         if launch.runsFillCheck {
             FillCheck(model: model).run()
         } else if launch.runsSmokeTest {
-            SmokeTest(model: model, navigation: navigation, mainWindow: mainWindow, statusItem: statusItem,
+            SmokeTest(model: model, navigation: navigation, mainWindow: mainWindow, settingsWindow: settingsWindow,
+                      statusItem: statusItem,
                       quickAccess: quickAccess, autoFill: EngineAnswers(engine: engine), preferences: preferences,
                       fakeActiveField: fakeActiveField, fakeSSHAgent: fakeSSHAgent, fakeBiometrics: fakeBiometrics, fakeServer: fakeServer,
                       sshApprovalWindow: sshApprovalWindow).run()
         } else if let scene = launch.scene {
-            SceneDriver(model: model, flow: flow, navigation: navigation, mainWindow: mainWindow, quickAccess: quickAccess,
+            SceneDriver(model: model, flow: flow, navigation: navigation, mainWindow: mainWindow,
+                        settingsWindow: settingsWindow, quickAccess: quickAccess,
                         autoFill: EngineAnswers(engine: engine), fakeSSHAgent: fakeSSHAgent, preferences: preferences,
                         fakeBiometrics: fakeBiometrics, fakeServer: fakeServer, fakeActiveField: fakeActiveField,
                         sshApprovalWindow: sshApprovalWindow)
@@ -343,6 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private func applyScreenshotSetting() {
         let sharing: NSWindow.SharingType = preferences.allowsScreenshots ? .readOnly : .none
         mainWindow?.window.sharingType = sharing
+        settingsWindow?.window.sharingType = sharing
         quickAccess?.window.sharingType = sharing
         for window in itemWindows { window.sharingType = sharing }
         sshApprovalWindow?.window?.sharingType = sharing
@@ -457,8 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     /// The settings belong to an unlocked account, as in the reference.
     @objc func openSettings(_ sender: Any?) {
         guard model.state.session.isUnlocked else { return }
-        mainWindow?.show()
-        if navigation.settingsTab == nil { navigation.settingsTab = .security }
+        settingsWindow?.show()
     }
 
     @objc func lockVault(_ sender: Any?) {
@@ -566,6 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc func toggleAlwaysOnTop(_ sender: Any?) {
         preferences.isAlwaysOnTop.toggle()
         mainWindow?.window.level = preferences.isAlwaysOnTop ? .floating : .normal
+        settingsWindow?.window.level = preferences.isAlwaysOnTop ? .floating : .normal
     }
 
     /// The reference sends the user to the web app for both, after a question.

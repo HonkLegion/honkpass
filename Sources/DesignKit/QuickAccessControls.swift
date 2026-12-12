@@ -1,14 +1,32 @@
 import SwiftUI
 
+/// Reduce the light from behind each popup by a tenth of its previous level.
+public enum PopupGlass {
+    public static let fillOpacity = 0.10
+    static let menuFillOpacity = 0.65 + (1 - 0.65) * fillOpacity
+
+    @MainActor public static func panel(cornerRadius: CGFloat) -> NSGlassEffectView {
+        let glass = NSGlassEffectView()
+        glass.style = .regular
+        glass.cornerRadius = cornerRadius
+        // Keep the material's own shadow out of the panel's transparent corners.
+        glass.wantsLayer = true
+        glass.layer?.cornerRadius = cornerRadius
+        glass.layer?.cornerCurve = .continuous
+        glass.layer?.masksToBounds = true
+        return glass
+    }
+}
+
 /// Native type and selection treatment for HonkPass's floating glass picker.
 public enum QuickAccessStyle {
     public static let title = Font.system(size: 14, weight: .semibold)
     public static let subtitle = Font.system(size: 12)
     public static let caption = Font.system(size: 11)
     public static let menu = Font.system(size: 13)
-    public static let search = Font.system(size: 23)
-    public static let selection = Color.primary.opacity(0.08)
-    public static let hover = Color.primary.opacity(0.04)
+    public static let search = Font.system(size: 20, weight: .medium)
+    public static let selection = Color.accentColor.opacity(0.18)
+    public static let hover = Color.accentColor.opacity(0.08)
 
     public static func panelHeight(rowCount: Int, isUnlocked: Bool, showsQuestion: Bool = false) -> CGFloat {
         if showsQuestion { return Metric.quickAccessQuestionHeight }
@@ -22,13 +40,24 @@ public enum QuickAccessStyle {
 /// Shared hover treatment for the keyboard and pointer actions in the glass picker.
 public struct QuickAccessButtonStyle: ButtonStyle {
     @State private var hovered = false
+    private let isCircular: Bool
 
-    public init() {}
+    public init(isCircular: Bool = false) {
+        self.isCircular = isCircular
+    }
+
     public func makeBody(configuration: Configuration) -> some View {
+        let idleOpacity = isCircular ? 0.06 : 0
+        let fill = Color.primary.opacity(configuration.isPressed ? 0.18 : hovered ? 0.13 : idleOpacity)
         configuration.label
             .foregroundStyle(Color.primary.opacity(hovered || configuration.isPressed ? 1 : 0.82))
-            .background(RoundedRectangle(cornerRadius: 7)
-                .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovered ? 0.13 : 0)))
+            .background {
+                if isCircular {
+                    Circle().fill(fill)
+                } else {
+                    RoundedRectangle(cornerRadius: 7).fill(fill)
+                }
+            }
             .contentShape(Rectangle())
             .onHover { hovered = $0 }
     }
@@ -50,7 +79,7 @@ public struct QuickAccessSearchField: View {
         PickerSearchField(text: $text, isFocused: $isFocused, prompt: BWText["honkpassQuickSearch"],
                           height: Metric.quickAccessSearchHeight, iconStyle: .secondary) {
             Illustration(.brandMark)
-                .foregroundStyle(.theme(.textMain))
+                .foregroundStyle(.theme(.vaultSymbol))
                 .frame(width: 24, height: 24)
         }
             .onAppear { isFocused = true }
@@ -70,8 +99,8 @@ struct PickerSearchField<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: "magnifyingglass")
-                .font(QuickAccessStyle.search)
-                .foregroundStyle(iconStyle)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(.theme(.vaultSymbol))
                 .accessibilityHidden(true)
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)

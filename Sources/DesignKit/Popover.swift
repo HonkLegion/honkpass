@@ -196,7 +196,7 @@ private struct BWPopoverPanel: View {
     private static let padding = Metric.space(6)
 
     var body: some View {
-        let radius = Metric.containerCornerRadius
+        let radius: CGFloat = 15
         // The texts behind the question marks are sentences, so the popover is as wide as it may be.
         content
             .frame(width: Self.maxWidth - 2 * Self.padding, alignment: .leading)
@@ -206,15 +206,15 @@ private struct BWPopoverPanel: View {
             BWIconButton(.close, label: BWText["close"], size: .small, action: dismiss)
                 .padding(Metric.space(3))
         }
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary)))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderBase), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.vaultCard)))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.vaultLine), lineWidth: 1))
         // ".bit-popover-arrow": "tw-size-3 tw-rotate-45" with the ground and the border of the
         // popover, under its content, so that only the half outside the edge shows.
         .background(alignment: .topLeading) {
             if let arrow {
                 Rectangle()
-                    .fill(.theme(.bgPrimary))
-                    .overlay(Rectangle().strokeBorder(.theme(.borderBase), lineWidth: 1))
+                    .fill(.theme(.vaultCard))
+                    .overlay(Rectangle().strokeBorder(.theme(.vaultLine), lineWidth: 1))
                     .frame(width: Metric.space(3), height: Metric.space(3))
                     .rotationEffect(.degrees(45))
                     .position(arrow)
@@ -222,7 +222,7 @@ private struct BWPopoverPanel: View {
         }
         // "tw-shadow-md": 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1)
         .compositingGroup()
-        .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 4)
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
         // `cdkTrapFocus cdkTrapFocusAutoCapture`: the popover has the keyboard while it is open.
         .focusable(interactions: .edit)
         .focusEffectDisabled()
@@ -241,13 +241,13 @@ private struct BWPopoverPanel: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: Metric.space(3)) {
             Text(help.title)
-                .textStyle(.h4)
+                .font(.headline)
                 .foregroundStyle(.theme(.fgHeading))
                 .padding(.trailing, Metric.space(7))
             VStack(alignment: .leading, spacing: 0) {
                 Text(help.text)
-                    .textStyle(.sm)
-                    .foregroundStyle(.theme(.fgBody))
+                    .font(.body)
+                    .foregroundStyle(.secondary)
                     .padding(.bottom, help.link == nil ? 0 : 10)
                 if let link = help.link {
                     // div "tw-flex tw-gap-1.5 tw-items-center": the link and "bwi-external-link tw-text-primary-600".
@@ -257,7 +257,7 @@ private struct BWPopoverPanel: View {
                             link.open()
                         }
                         IconView(.externalLink, size: TextStyle.sm.size)
-                            .foregroundStyle(.theme(.primary600))
+                            .foregroundStyle(.theme(.vaultSymbol))
                     }
                 }
             }

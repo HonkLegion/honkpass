@@ -51,8 +51,6 @@ public struct AnonLayout<HeaderActions: View, Content: View, Secondary: View, Fo
                 .frame(minHeight: area.size.height)
             }
         }
-        // "tw-bg-background-alt"
-        .background(.theme(.bgTertiary))
     }
 
     /// header: "tw-flex tw-w-full tw-bg-background-alt tw-px-5"
@@ -94,16 +92,17 @@ public struct AnonLayout<HeaderActions: View, Content: View, Secondary: View, Fo
         VStack(spacing: 0) {
             // "tw-size-20 sm:tw-size-24 [&_svg]:tw-w-full [&_svg]:tw-max-w-24 tw-mx-auto tw-content-center"
             Illustration(illustration)
-                .frame(width: Metric.space(24), height: Metric.space(24))
+                .frame(width: 60, height: 60)
+                .foregroundStyle(.theme(.vaultSymbol))
             // h1 bitTypography="h1": "tw-mt-2", "!tw-text-3xl tw-text-main tw-font-medium", "tw-mb-2"
             // Without a subtitle the bottom margin of the title collapses into the margin of the hero.
             Text(title)
-                .textStyle(.h1)
+                .font(.system(size: 24, weight: .semibold))
                 .padding(.top, Metric.space(2))
                 .padding(.bottom, subtitle == nil ? 0 : Metric.space(2))
             if let subtitle {
                 // "tw-text-sm tw-mt-4 sm:tw-mt-0 sm:tw-text-base"
-                Text(subtitle).textStyle(.base)
+                Text(subtitle).font(.body).foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(.theme(.textMain))
@@ -115,17 +114,13 @@ public struct AnonLayout<HeaderActions: View, Content: View, Secondary: View, Fo
     /// sm:tw-border-solid sm:tw-border-secondary-100 sm:tw-shadow sm:tw-p-8", "tw-text-fg-heading".
     private var card: some View {
         content
-            .foregroundStyle(.theme(.fgHeading))
+            .environment(\.vaultInspector, true)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Metric.space(8))
-            .padding(1)
-            // "tw-shadow": 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1). Only the card casts it.
-            .background(RoundedRectangle(cornerRadius: Metric.containerCornerRadius).fill(.theme(.bgPrimary))
-                .shadow(color: .black.opacity(0.1), radius: 1.5, x: 0, y: 1))
-            .overlay(RoundedRectangle(cornerRadius: Metric.containerCornerRadius).strokeBorder(.theme(.secondary100), lineWidth: 1))
-            .padding(.bottom, Metric.space(10))
+            .padding(22)
+            .modifier(DialogSurface(grouped: false))
+            .padding(.bottom, 24)
     }
-
 }
 
 /// The HonkPass text wordmark in authentication headers.

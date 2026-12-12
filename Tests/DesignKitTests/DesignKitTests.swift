@@ -37,10 +37,10 @@ import Testing
     @Test func theHandleOfTheSideNavigationPaintsWhileDraggedAndChoosesWhenLetGo() {
         let rem = Metric.rem
         var size = SideNavigationSize()
-        #expect(size.displayWidth == 18.5 * rem && size.saved == 18.5 * rem)
+        #expect(size.displayWidth == 234 && size.saved == 234)
         // A drag paints the width; the choice is made when the handle is let go.
         size.drag(to: 25 * rem)
-        #expect(size.displayWidth == 25 * rem && size.saved == 18.5 * rem)
+        #expect(size.displayWidth == 25 * rem && size.saved == 234)
         size.endDrag()
         #expect(size.saved == 25 * rem)
         // Wider than the largest width: it stays at it.

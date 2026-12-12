@@ -15,7 +15,7 @@ public enum Metric {
     }
 
     /// HonkPass's top strip adds two points above and below the original controls.
-    public static let windowStripHeight: CGFloat = 44
+    public static let windowStripHeight: CGFloat = 60
 
     /// PassVault's window frame and aligned list/detail headers (PLAN.md, M7 polish).
     public static let panelHeaderHeight: CGFloat = 64

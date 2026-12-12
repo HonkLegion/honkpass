@@ -12,20 +12,28 @@ struct LayoutTests {
         return [layout.navigation, layout.main, layout.drawer]
     }
 
+    @Test func vaultInspectorPreservesTheListAndFitsWideWindows() {
+        var size = SideNavigationSize()
+        let width = BWLayout.inspectorWidth(window: 1200, sidebar: size.width)
+        size.fit(window: 1200, drawer: width)
+        #expect(columns(1200, size, drawer: width) == [234, 353, 613])
+        #expect(BWLayout.inspectorWidth(window: 1800, sidebar: size.width) == 740)
+        #expect(BWLayout.inspectorWidth(window: 720, sidebar: size.width) == panel)
+    }
+
     @Test func aWindowWithRoomHasTheNavigationTheContentAndTheWholePanel() {
         var size = SideNavigationSize()
         size.fit(window: 1272, drawer: 0)
-        #expect(size.isOpen && columns(1272, size) == [18.5 * rem, 1272 - 18.5 * rem, 0])
-        // The reference pictures of an open item: the navigation, 425 pixels of list, the panel.
+        #expect(size.isOpen && columns(1272, size) == [234, 1272 - 234, 0])
         size.fit(window: 1272, drawer: panel)
-        #expect(size.isOpen && columns(1272, size, drawer: panel) == [18.5 * rem, 1272 - 18.5 * rem - 42 * rem, 42 * rem])
+        #expect(size.isOpen && columns(1272, size, drawer: panel) == [234, 1272 - 234 - 42 * rem, 42 * rem])
     }
 
     @Test func theSmallestWindowKeepsANavigationOfTheStandardWidth() {
         var size = SideNavigationSize()
         size.fit(window: 600, drawer: 0)
         #expect(size.isOpen && size.isPushMode)
-        #expect(columns(600, size) == [18.5 * rem, 600 - 18.5 * rem, 0])
+        #expect(columns(600, size) == [234, 600 - 234, 0])
     }
 
     @Test func aNavigationTooWideForTheWindowClosesToItsRailAndComesBack() {
@@ -54,14 +62,14 @@ struct LayoutTests {
     @Test func thePanelOfAnItemTakesTheRoomOfTheNavigationFirst() {
         var size = SideNavigationSize()
         size.fit(window: 900, drawer: 0)
-        // 900 - 259 - 336 leaves 305: the navigation yields, and the panel gets what the rail
+        // 900 - 234 - 336 leaves 330: the navigation yields, and the panel gets what the rail
         // and the least content leave.
         size.fit(window: 900, drawer: panel)
         #expect(!size.isOpen)
         #expect(columns(900, size, drawer: panel) == [4 * rem, 24 * rem, 900 - 28 * rem])
         // The panel closes: the navigation is back.
         size.fit(window: 900, drawer: 0)
-        #expect(size.isOpen && columns(900, size) == [18.5 * rem, 900 - 18.5 * rem, 0])
+        #expect(size.isOpen && columns(900, size) == [234, 900 - 234, 0])
     }
 
     @Test func inANarrowWindowThePanelLiesOverTheContent() {

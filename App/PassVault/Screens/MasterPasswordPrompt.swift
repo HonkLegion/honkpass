@@ -11,7 +11,7 @@ struct MasterPasswordPrompt: View {
     @FocusState private var isFieldFocused: Bool
 
     var body: some View {
-        BWDialog(title: BWText["passwordConfirmation"], onClose: cancel) {
+        BWDialog(title: BWText["passwordConfirmation"], symbol: "lock.fill", onClose: cancel) {
             VStack(alignment: .leading, spacing: 0) {
                 // The text stands in the body of the dialog without an element of its own.
                 Text(BWText["passwordConfirmationDesc"])
@@ -31,8 +31,8 @@ struct MasterPasswordPrompt: View {
                 .padding(.top, Metric.space(6))
             }
         } footer: {
-            BWButton(BWText["ok"], kind: .primary, isBlock: false, action: confirm)
             BWButton(BWText["cancel"], isBlock: false, action: cancel)
+            BWButton(BWText["ok"], kind: .primary, isBlock: false, action: confirm)
         }
         .onAppear { isFieldFocused = true }
         .onExitCommand(perform: cancel)

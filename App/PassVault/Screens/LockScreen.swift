@@ -20,6 +20,7 @@ struct LockScreen: View {
     let account: Account
     @State private var masterPassword = ""
     @State private var pin = ""
+    @State private var showsAccounts = false
     @State private var showsSecret = false
     @State private var problem: String?
     /// The form the user is at. A way that stops working gives its place to the next one.
@@ -48,13 +49,71 @@ struct LockScreen: View {
     private var showsPinForm: Bool { option == .pin }
 
     var body: some View {
-        AnonLayout(illustration: .brandMark, title: BWText["yourVaultIsLockedV2"], subtitle: account.email) {
-            EmptyView()
-        } content: {
-            if option == .touchID { touchIDForm } else { secretForm }
-        } footer: {
-            // "showReadonlyHostname": the host, with its port, and no link.
-            Text("\(BWText["accessing"]) \(hostname)")
+        GeometryReader { geometry in
+            BWScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 18)
+                    Illustration(.brandMark).foregroundStyle(.theme(.vaultSymbol))
+                        .frame(width: 56, height: 56)
+                    Text(verbatim: BWText["unlock"] + " HonkPass")
+                        .font(.system(size: 24, weight: .semibold)).padding(.top, 21)
+                    Button { showsAccounts = true } label: {
+                        HStack(spacing: 6) {
+                            Text(account.email).lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                        }
+                        .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .bwMenu(isOpen: $showsAccounts) { AccountSwitcher.items(model: model, hasAccount: true) }
+                    .padding(.top, 12).padding(.bottom, 26)
+                    VStack(spacing: 11) {
+                        if option == .touchID {
+                            Button(action: unlockWithTouchID) { touchLabel }
+                                .buttonStyle(.glassProminent)
+                                .disabled(isAskingForTouchID || model.state.activity != nil)
+                        } else {
+                            secretForm
+                        }
+                        if option != .masterPassword || model.state.biometrics.canUnlock || model.state.pin.canUnlock {
+                            HStack(spacing: 12) {
+                                Rectangle().fill(.separator).frame(height: 1)
+                                Text(BWText["or"]).font(.callout).foregroundStyle(.secondary).fixedSize()
+                                Rectangle().fill(.separator).frame(height: 1)
+                            }
+                        }
+                        if option != .touchID && model.state.biometrics.canUnlock {
+                            Button { use(.touchID) } label: { touchLabel }
+                        }
+                        if !showsPinForm && model.state.pin.canUnlock {
+                            Button { use(.pin) } label: {
+                                Text(BWText["unlockWithPin"]).frame(maxWidth: .infinity, minHeight: 28)
+                            }
+                        }
+                        if option != .masterPassword {
+                            Button { use(.masterPassword) } label: {
+                                Text(BWText["masterPass"]).frame(maxWidth: .infinity, minHeight: 28)
+                            }
+                        }
+                    }
+                    .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    Spacer(minLength: 30)
+                    HStack(spacing: 24) {
+                        Label(hostname, systemImage: "lock").foregroundStyle(.secondary)
+                        Button(BWText["logOut"], action: logOut).buttonStyle(.link)
+                    }
+                    .font(.system(size: 12)).padding(.bottom, 24)
+                }
+                .frame(width: 362)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+            }
+        }
+        .environment(\.vaultInspector, true)
+        .onChange(of: account.id) {
+            showsAccounts = false
+            use(model.state.pin.canUnlock ? .pin : .masterPassword)
+            if model.state.biometrics.canUnlock { chosen = .touchID }
         }
         .onAppear { isFieldFocused = true }
         .task {
@@ -71,79 +130,38 @@ struct LockScreen: View {
         }
         // The first lock screen after a start is over: a later lock does not ask by itself.
         .onDisappear { model.hasAskedForTouchIDAtStart = true }
-        .disabled(model.state.activity == .unlocking)
-        .overlay {
-            if model.state.activity == .unlocking {
-                LoginProgressScreen(phase: model.state.authenticationPhase ?? .authenticating)
-            }
-        }
     }
 
-    /// "Biometrics Unlock" of lock.component.html: the button, "or", and the other ways.
-    private var touchIDForm: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // button bitButton buttonType="primary" block class="tw-mb-3", [loading] while the system asks
-            BWButton(BWText["unlockWithTouchId"], kind: .primary, action: unlockWithTouchID)
-                .disabled(isAskingForTouchID || model.state.activity != nil)
-                .padding(.bottom, Metric.space(3))
-            Text(BWText["or"])
-                .textStyle(.body)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 10)
-            if model.state.pin.canUnlock {
-                BWButton(BWText["unlockWithPin"]) { use(.pin) }
-                    .padding(.top, Metric.space(3))
-            }
-            BWButton(BWText["unlockWithMasterPassword"]) { use(.masterPassword) }
-                .padding(.top, Metric.space(3))
-            BWButton(BWText["logOut"], action: logOut)
-                .padding(.top, Metric.space(3))
-        }
+    private var touchLabel: some View {
+        Label(BWText["unlockWithTouchId"], systemImage: "touchid")
+            .frame(maxWidth: .infinity, minHeight: 31)
+    }
+
+    private func submitSecret() {
+        if showsPinForm { unlockWithPin() } else { unlockWithMasterPassword() }
     }
 
     private var secretForm: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsPinForm {
-                    // input type="password" class="tw-font-mono" required
-                    BWFormField(BWText["pin"], isRequired: true, isFocused: isFieldFocused) {
-                        BWTextInput(text: $pin, isSecure: !showsSecret, isMonospaced: true)
-                            .focused($isFieldFocused)
-                            .onSubmit(unlockWithPin)
-                    } suffix: {
-                        visibilityButton
-                    }
-                } else {
-                    BWFormField(BWText["masterPass"], isRequired: true, isFocused: isFieldFocused, error: problem) {
-                        BWTextInput(text: $masterPassword, isSecure: !showsSecret, isMonospaced: true)
-                            .focused($isFieldFocused)
-                            .onSubmit(unlockWithMasterPassword)
-                    } suffix: {
-                        visibilityButton
-                    }
-                }
-                // "tw-flex tw-flex-col tw-space-y-3"; the paragraph also has the 10 pixel bottom margin of the desktop styles.
-                BWButton(BWText["unlock"], kind: .primary, action: showsPinForm ? unlockWithPin : unlockWithMasterPassword)
-                    .disabled(model.state.activity != nil)
-                Text(BWText["or"])
-                    .textStyle(.body)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Metric.space(3))
-                    .padding(.bottom, 10)
-                // The buttons that change the way to unlock, Touch ID first, then "log out".
-                if model.state.biometrics.canUnlock {
-                    BWButton(BWText["unlockWithTouchId"]) { use(.touchID) }
-                        .padding(.top, Metric.space(3))
-                }
-                if showsPinForm {
-                    BWButton(BWText["unlockWithMasterPassword"]) { use(.masterPassword) }
-                        .padding(.top, Metric.space(3))
-                } else if model.state.pin.canUnlock {
-                    BWButton(BWText["unlockWithPin"]) { use(.pin) }
-                        .padding(.top, Metric.space(3))
-                }
-                BWButton(BWText["logOut"], action: logOut)
-                    .padding(.top, Metric.space(3))
+        VStack(alignment: .leading, spacing: 0) {
+            if showsPinForm {
+                BWFormField(BWText["pin"], isRequired: true, isFocused: isFieldFocused) {
+                    BWTextInput(text: $pin, isSecure: !showsSecret, isMonospaced: true)
+                        .focused($isFieldFocused)
+                        .onSubmit(unlockWithPin)
+                } suffix: { visibilityButton }
+            } else {
+                BWFormField(BWText["masterPass"], isRequired: true, isFocused: isFieldFocused, error: problem) {
+                    BWTextInput(text: $masterPassword, isSecure: !showsSecret, isMonospaced: true)
+                        .focused($isFieldFocused)
+                        .onSubmit(unlockWithMasterPassword)
+                } suffix: { visibilityButton }
             }
+            Button(action: submitSecret) {
+                Text(BWText["unlock"]).frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(model.state.activity != nil)
+        }
     }
 
     private var visibilityButton: some View {
@@ -266,12 +284,12 @@ struct AccountNavButton: View {
     let account: Account
     /// Set, it opens the menu. For a picture of it.
     var opensMenu = false
-    @State private var isMenuOpen = false
+    @Binding var isMenuOpen: Bool
     @State private var avatar: NSImage?
 
     var body: some View {
         NavAccountButton(name: model.state.accountName, email: account.email, id: account.id, image: avatar) { isMenuOpen = true }
-            .bwMenu(isOpen: $isMenuOpen, minWidth: 13 * Metric.rem, rowGap: 0) { AccountSwitcher.items(model: model, hasAccount: true) }
+            .bwMenu(isOpen: $isMenuOpen) { AccountSwitcher.items(model: model, hasAccount: true) }
             .onChange(of: opensMenu, initial: true) {
                 if opensMenu { isMenuOpen = true }
             }
@@ -290,8 +308,7 @@ enum AccountSwitcher {
         let others = model.state.otherAccounts
         // One row for each account that waits: its address and its server. It is locked there.
         var items = others.map { other in
-            BWMenuItem(other.email + " · " + (other.serverURL.host ?? other.serverURL.absoluteString), icon: .lock,
-                       iconPlace: .startSlot) {
+            BWMenuItem(other.email + " · " + (other.serverURL.host ?? other.serverURL.absoluteString), systemImage: "lock") {
                 Task { try? await model.switchAccount(to: other.id) }
             }
         }
@@ -300,8 +317,7 @@ enum AccountSwitcher {
         if !items.isEmpty { items.append(.divider) }
         // "view.numberOfAccounts < 4": four accounts beside the active one are the limit.
         if others.count + 1 < Engine.accountLimit {
-            // A bit-icon without `fixedWidth` before the text.
-            items.append(BWMenuItem(BWText["addAccount"], icon: .plus, iconPlace: .inlineNarrow) {
+            items.append(BWMenuItem(BWText["addAccount"], systemImage: "person.badge.plus") {
                 Task {
                     guard (try? await model.addAccount()) != nil else { return }
                     onAdd?()

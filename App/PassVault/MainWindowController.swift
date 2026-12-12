@@ -15,7 +15,22 @@ final class MainWindow: NSWindow {
 /// Keeps the window at its smallest size or larger. `contentMinSize` alone does not hold:
 /// the hosting controller of SwiftUI sets it back to nothing once the window shows, as a
 /// trial outside the app showed, and the window could then be made as small as its buttons.
-private final class SmallestSize: NSObject, NSWindowDelegate {
+@MainActor private final class SmallestSize: NSObject, NSWindowDelegate {
+    weak var navigation: VaultNavigation?
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard let navigation, navigation.itemForm?.isDirty == true || navigation.sendForm?.isDirty == true else {
+            return true
+        }
+        guard navigation.question == nil else { return false }
+        navigation.leaveForm { [weak sender, weak navigation] in
+            navigation?.itemForm = nil
+            navigation?.sendForm = nil
+            sender?.close()
+        }
+        return false
+    }
+
     /// "minWidth: 600, minHeight: 500" of apps/desktop/src/main/window.main.ts.
     static let content = NSSize(width: 600, height: 500)
 
@@ -28,22 +43,25 @@ private final class SmallestSize: NSObject, NSWindowDelegate {
         return NSSize(width: max(frameSize.width, smallest.width), height: max(frameSize.height, smallest.height))
     }
 
-    /// Keep native window buttons on the same centre line as the SwiftUI controls.
-    static func alignWindowButtons(_ window: NSWindow) {
-        guard !window.styleMask.contains(.fullScreen) else { return }
-        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            guard let button = window.standardWindowButton(kind), let bar = button.superview else { continue }
-            button.setFrameOrigin(NSPoint(x: button.frame.minX,
-                y: bar.bounds.height - Metric.windowStripHeight / 2 - button.frame.height / 2))
-        }
-    }
-
     func windowDidResize(_ notification: Notification) {
-        if let window = notification.object as? NSWindow { Self.alignWindowButtons(window) }
+        if let window = notification.object as? NSWindow { WindowButtons.align(window) }
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
-        if let window = notification.object as? NSWindow { Self.alignWindowButtons(window) }
+        if let window = notification.object as? NSWindow { WindowButtons.align(window) }
+    }
+}
+
+@MainActor
+enum WindowButtons {
+    /// Keep native window buttons on the same centre line as the SwiftUI controls.
+    static func align(_ window: NSWindow) {
+        guard !window.styleMask.contains(.fullScreen) else { return }
+        for (index, kind) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
+            guard let button = window.standardWindowButton(kind), let bar = button.superview else { continue }
+            button.setFrameOrigin(NSPoint(x: 19 + CGFloat(index) * 21,
+                y: bar.bounds.height - Metric.windowStripHeight / 2 - button.frame.height / 2))
+        }
     }
 }
 
@@ -78,6 +96,7 @@ final class MainWindowController {
         window.contentViewController = content
         window.setContentSize(size)
         window.contentMinSize = SmallestSize.content
+        smallestSize.navigation = navigation
         window.delegate = smallestSize
         window.center()
         if remembersFrame { window.setFrameAutosaveName("PassVaultMainWindow") }
@@ -116,7 +135,7 @@ final class MainWindowController {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
-        SmallestSize.alignWindowButtons(window)
+        WindowButtons.align(window)
         NSApp.activate()
     }
 

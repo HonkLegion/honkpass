@@ -16,7 +16,7 @@ public struct BWSimpleDialog: View {
         var icon: BWIcon {
             switch self {
             case .info: .infoCircle
-            case .warning: .exclamationTriangle
+            case .warning: .exclamationTriangleFill
             case .danger: .error
             }
         }
@@ -24,7 +24,7 @@ public struct BWSimpleDialog: View {
         var colour: ThemeColor {
             switch self {
             case .info: .info600
-            case .warning: .warning600
+            case .warning: .warningSymbol
             case .danger: .danger600
             }
         }
@@ -59,11 +59,11 @@ public struct BWSimpleDialog: View {
             ZStack {
                 // backdrop: "tw-fixed tw-bg-bg-overlay tw-inset-0"
                 Rectangle()
-                    .fill(.theme(.bgOverlay))
+                    .fill(.black.opacity(0.26))
                     .onTapGesture { onAnswer(false) }
                 panel
                     // "tw-w-96 tw-max-w-90vw", "tw-my-4"
-                    .frame(width: min(24 * Metric.rem, 0.9 * window.size.width))
+                    .frame(width: min(360, 0.92 * window.size.width))
                     .padding(.vertical, Metric.space(4))
             }
             .frame(width: window.size.width, height: window.size.height)
@@ -75,40 +75,25 @@ public struct BWSimpleDialog: View {
     /// "tw-pb-6 tw-pt-8 tw-flex tw-flex-col tw-overflow-hidden tw-rounded-3xl tw-border tw-border-solid
     /// tw-border-secondary-100 tw-shadow-lg tw-bg-text-contrast tw-text-main"
     private var panel: some View {
-        let radius = Metric.containerCornerRadius
-        return VStack(spacing: 0) {
-            // "tw-flex tw-px-6 tw-flex-col tw-items-center tw-gap-2 tw-text-center"
-            VStack(spacing: Metric.space(2)) {
-                // i "bwi tw-text-3xl": 1.875 rem on a line of 150 %.
-                IconView(kind.icon, size: 1.875 * Metric.rem)
+        VStack(spacing: 18) {
+            VStack(spacing: 10) {
+                Image(systemName: kind.icon.systemName)
+                    .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.theme(kind.colour))
-                    .frame(height: 1.5 * 1.875 * Metric.rem)
-                // h1 bitTypography="h3" noMargin, "tw-w-full tw-text-main tw-break-words"
-                Text(title)
-                    .textStyle(.h3)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .frame(width: 50, height: 50)
+                    .background(.theme(kind == .warning ? .warning600 : kind.colour).opacity(0.12), in: Circle())
+                    .accessibilityHidden(true)
+                Text(title).font(.system(size: 17, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(text).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            // "tw-px-6 tw-mb-6 tw-text-center tw-text-base tw-break-words"
-            Text(text)
-                .textStyle(.base)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, Metric.space(6))
-            // "tw-flex tw-flex-col tw-gap-2 tw-px-6"
-            VStack(spacing: Metric.space(2)) {
+            .multilineTextAlignment(.center)
+            VStack(spacing: 8) {
                 BWButton(acceptTitle, kind: kind == .danger ? .danger : .primary) { onAnswer(true) }
                 if hasCancel { BWButton(cancelTitle) { onAnswer(false) } }
             }
         }
-        .padding(.horizontal, Metric.space(6))
-        .padding(.top, Metric.space(8))
-        .padding(.bottom, Metric.space(6))
-        .foregroundStyle(.theme(.textMain))
-        .padding(1)
-        // "tw-shadow-lg": 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.textContrast))
-            .shadow(color: .black.opacity(0.1), radius: 7.5, x: 0, y: 8))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.secondary100), lineWidth: 1))
+        .padding(22)
+        .modifier(DialogSurface(grouped: false))
     }
 }

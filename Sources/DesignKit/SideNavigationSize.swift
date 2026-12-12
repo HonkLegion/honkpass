@@ -3,10 +3,10 @@ import SwiftUI
 /// How wide the side navigation is, and what a drag of its handle and the arrow keys make of it.
 /// Source: side-nav.service.ts, side-nav-resize.ts and side-nav-width.service.ts.
 public struct SideNavigationSize: Equatable, Sendable {
-    /// `SIDE_NAV_WIDTH_BOUNDS`: 15, 37.5 and 18.5 rem.
+    /// `SIDE_NAV_WIDTH_BOUNDS`: 15 and 37.5 rem.
     public static let minimum = 15 * Metric.rem
     public static let maximum = 37.5 * Metric.rem
-    public static let standard = 18.5 * Metric.rem
+    public static let standard: CGFloat = 234
     /// `SIDERAIL_WIDTH_REM`: the rail of icons of the closed navigation.
     public static let rail = 4 * Metric.rem
     /// `SNAP_TO_CLOSED_THRESHOLD_REM`: an open navigation dragged narrower than this closes.

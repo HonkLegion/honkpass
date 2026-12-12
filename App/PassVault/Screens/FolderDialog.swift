@@ -25,7 +25,7 @@ struct FolderDialog: View {
     private var actions: FolderActions { FolderActions(model: model, navigation: navigation) }
 
     var body: some View {
-        BWDialog(title: BWText[dialog == .add ? "addFolder" : "editFolder"], onClose: close) {
+        BWDialog(title: BWText[dialog == .add ? "addFolder" : "editFolder"], symbol: "folder.fill", onClose: close) {
             // bit-form-field disableMargin with a required input and a hint
             BWFormField(BWText["folderName"], isRequired: true, isFocused: isNameFocused, hint: BWText["folderHintText"],
                         bottomMargin: 0) {
@@ -34,14 +34,13 @@ struct FolderDialog: View {
                     .onSubmit(save)
             }
         } footer: {
-            // `disableSubmit`: no save while the name is missing.
+            if case .edit(let folder) = dialog {
+                BWIconButton(.trash, label: BWText["deleteFolder"], kind: .dangerGhost) { actions.delete(folder) }
+                Spacer(minLength: 0)
+            }
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
                 .disabled(name.isEmpty || isSaving)
-            BWButton(BWText["cancel"], isBlock: false, action: close)
-            if case .edit(let folder) = dialog {
-                Spacer(minLength: 0)
-                BWIconButton(.trash, label: BWText["deleteFolder"], kind: .dangerGhost) { actions.delete(folder) }
-            }
         }
         .onAppear { isNameFocused = true }
         .onExitCommand(perform: close)
@@ -139,17 +138,17 @@ struct DecryptionFailureDialog: View {
                     .padding(.horizontal, Metric.space(3))
                     .padding(.vertical, Metric.space(2))
                     .padding(1)
-                    .background(RoundedRectangle(cornerRadius: Metric.containerCornerRadius).fill(.theme(.bgSecondary)))
-                    .overlay(RoundedRectangle(cornerRadius: Metric.containerCornerRadius).strokeBorder(.theme(.borderStrong), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(.theme(.vaultInput)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.theme(.vaultLine), lineWidth: 1))
             }
         } footer: {
+            BWButton(BWText["close"], isBlock: false, action: close)
             BWButton(BWText["copyId"], kind: .primary, startIcon: .clone, isBlock: false) {
                 Task {
                     guard (try? await model.copy(text: itemID, isSensitive: false)) != nil else { return }
                     navigation.toasts.show(.success, message: BWText["valueCopied", BWText["itemId"]])
                 }
             }
-            BWButton(BWText["close"], isBlock: false, action: close)
         }
         .onExitCommand(perform: close)
     }
@@ -168,7 +167,7 @@ struct BulkMoveDialog: View {
     @State private var folderID: String?
 
     var body: some View {
-        BWDialog(title: BWText["addToFolder"], size: .small, onClose: close) {
+        BWDialog(title: BWText["addToFolder"], symbol: "folder.fill", size: .small, onClose: close) {
             VStack(alignment: .leading, spacing: 0) {
                 // p, with the 10 pixels the desktop styles give every paragraph
                 Text(BWText["moveSelectedItemsDesc", String(itemIDs.count)])
@@ -178,11 +177,11 @@ struct BulkMoveDialog: View {
                 BWSelect(BWText["selectFolder"], selection: $folderID, options: folders)
             }
         } footer: {
+            BWButton(BWText["cancel"], isBlock: false, action: close)
             BWButton(BWText["save"], kind: .primary, isBlock: false) {
                 let items = model.state.vault.items.filter { itemIDs.contains($0.id) }
                 ItemActions(model: model, navigation: navigation).sendBulk(.moveToFolder(folderID), of: items, done: "movedItems")
             }
-            BWButton(BWText["cancel"], isBlock: false, action: close)
         }
         .onExitCommand(perform: close)
     }

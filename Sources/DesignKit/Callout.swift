@@ -20,38 +20,20 @@ public struct BWCallout<Content: View>: View {
     }
 
     public var body: some View {
-        let radius = Metric.containerCornerRadius
-        // "tw-flex tw-flex-col tw-gap-2"
-        VStack(alignment: .leading, spacing: Metric.space(2)) {
-            // "tw-flex tw-justify-between"
-            HStack(alignment: .top, spacing: 0) {
-                // "tw-flex tw-gap-2 tw-items-baseline": the icon of the type, then the header
-                // "tw-text-base tw-font-medium" in the strong colour of the type, with "tw-pt-1.5"
-                HStack(alignment: .firstTextBaseline, spacing: Metric.space(2)) {
-                    if isWarning { IconView(.exclamationTriangle, size: TextStyle.base.size) }
-                    Text(title).textStyle(.base.weight(500))
-                }
-                .foregroundStyle(.theme(isWarning ? .fgWarningStrong : .fgBrandStrong))
-                .padding(.top, Metric.space(1.5))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let onDismiss { BWIconButton(.close, label: BWText["close"], size: .small, action: onDismiss) }
+        let tint = isWarning ? Color.orange : Color.theme(.vaultSymbol)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: isWarning ? "exclamationmark.triangle.fill" : "lightbulb.fill")
+                .font(.system(size: 15)).foregroundStyle(tint).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                content.font(.callout).fixedSize(horizontal: false, vertical: true)
             }
-            // div bitTypography="body2" "tw-pr-4"
-            content
-                .textStyle(.sm)
-                .foregroundStyle(.theme(.textMain))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, Metric.space(4))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let onDismiss { BWIconButton(.close, label: BWText["close"], size: .small, action: onDismiss) }
         }
-        .padding(.top, Metric.space(3))
-        .padding(.bottom, Metric.space(4))
-        .padding(.leading, Metric.space(4))
-        .padding(.trailing, Metric.space(2))
-        .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(isWarning ? .bgWarningSoft : .bgBrandSofter)))
-        .overlay(RoundedRectangle(cornerRadius: radius)
-            .strokeBorder(.theme(isWarning ? .borderWarningSoft : .borderBrandSoft), lineWidth: 1))
-        .padding(.bottom, Metric.space(4))
+        .padding(13)
+        .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.bottom, 14)
     }
 }
 
@@ -77,7 +59,7 @@ public struct BWStatusCallout: View {
     }
 
     public var body: some View {
-        let radius = Metric.containerCornerRadius
+        let radius: CGFloat = 10
         HStack(alignment: .firstTextBaseline, spacing: Metric.space(2)) {
             IconView(icon, size: TextStyle.sm.size)
                 .foregroundStyle(.theme(kind == .success ? .fgSuccessStrong : .fgWarningStrong))
@@ -91,9 +73,9 @@ public struct BWStatusCallout: View {
         .padding(.vertical, Metric.space(2))
         .padding(.leading, Metric.space(4))
         .padding(.trailing, Metric.space(2))
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(kind == .success ? .bgSuccessSoft : .bgWarningSoft)))
+        .background(RoundedRectangle(cornerRadius: radius).fill((kind == .success ? Color.green : Color.orange).opacity(0.10)))
         .overlay(RoundedRectangle(cornerRadius: radius)
-            .strokeBorder(.theme(kind == .success ? .borderSuccessSoft : .borderWarningSoft), lineWidth: 1))
+            .strokeBorder((kind == .success ? Color.green : Color.orange).opacity(0.30), lineWidth: 1))
         .padding(.bottom, Metric.space(4))
         .accessibilityElement(children: .combine)
     }

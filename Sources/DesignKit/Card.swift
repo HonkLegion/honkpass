@@ -10,6 +10,7 @@ import SwiftUI
 /// tw-border-border-base tw-rounded-xl", "tw-p-4 [@media(min-width:769px)]:tw-p-6".
 public struct BWCard<Content: View>: View {
     private let content: Content
+    @Environment(\.vaultInspector) private var inspector
     @Environment(\.bwWindowWidth) private var windowWidth
 
     public init(@ViewBuilder content: () -> Content) {
@@ -17,20 +18,21 @@ public struct BWCard<Content: View>: View {
     }
 
     public var body: some View {
-        let radius = Metric.containerCornerRadius
+        let radius = inspector ? 14 : Metric.containerCornerRadius
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.theme(.fgHeading))
-            .padding(windowWidth >= 769 ? Metric.space(6) : Metric.space(4))
+            .padding(inspector ? 14 : (windowWidth >= 769 ? Metric.space(6) : Metric.space(4)))
             .padding(1)
-            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary)))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderBase), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(inspector ? .vaultCard : .bgPrimary)))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(inspector ? .vaultLine : .borderBase), lineWidth: 1))
     }
 }
 
 public extension EnvironmentValues {
     /// The width of the window content, for the classes of the reference that ask the viewport
     /// (media queries). The default is a wide window.
+    @Entry var vaultInspector = false
     @Entry var bwWindowWidth: CGFloat = 1200
 }
 
@@ -38,6 +40,7 @@ public extension EnvironmentValues {
 /// "!tw-text-sm tw-text-main tw-font-medium" without its margin.
 public struct BWSectionHeader: View {
     private let title: String
+    @Environment(\.vaultInspector) private var inspector
     private let isLarge: Bool
 
     /// - Parameter isLarge: the heading has bitTypography "h5", "!tw-text-base", where the
@@ -49,11 +52,11 @@ public struct BWSectionHeader: View {
 
     public var body: some View {
         Text(title)
-            .textStyle((isLarge ? TextStyle.base : .sm).weight(500))
+            .textStyle(inspector ? TextStyle(size: 13, lineHeight: 18, weight: 600) : (isLarge ? TextStyle.base : .sm).weight(500))
             .foregroundStyle(.theme(.textMain))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Metric.space(1))
-            .padding(.bottom, Metric.space(1))
+            .padding(.bottom, inspector ? 6 : Metric.space(1))
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -67,6 +70,7 @@ public struct BWSectionHeader: View {
 /// `VStack` with that spacing.
 public struct BWReadOnlyField<Value: View, Suffix: View>: View {
     private let label: String
+    @Environment(\.vaultInspector) private var inspector
     private let isTextArea: Bool
     private let value: Value
     private let suffix: Suffix
@@ -91,7 +95,8 @@ public struct BWReadOnlyField<Value: View, Suffix: View>: View {
                 // label: "tw-flex tw-items-center tw-gap-0.5 tw-text-sm/5 tw-font-medium"
                 Text(label)
                     .lineLimit(1)
-                    .textStyle(.smTight.weight(500))
+                    .textStyle(inspector ? TextStyle(size: 11.5, lineHeight: 15) : .smTight.weight(500))
+                    .foregroundStyle(inspector ? Color.secondary : Color.theme(.fgHeading))
             }
             HStack(alignment: isTextArea ? .top : .center, spacing: 0) {
                 value
@@ -101,7 +106,7 @@ public struct BWReadOnlyField<Value: View, Suffix: View>: View {
                     .padding(.top, isTextArea ? Metric.space(1) : 0)
             }
             .padding(.trailing, hasSuffix ? Metric.space(1) : Metric.space(3))
-            .frame(minHeight: Metric.space(10) - 2)
+            .frame(minHeight: inspector ? 23 : Metric.space(10) - 2)
             // The transparent border of the container.
             .padding(1)
         }
@@ -159,7 +164,7 @@ public struct BWRevealedValue<Content: View>: View {
         ScrollView(multiline ? [.horizontal, .vertical] : .horizontal) {
             content.fixedSize()
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: TextStyle.body.lineHeight)
     }
@@ -186,7 +191,7 @@ public struct BWFieldText: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         // "[&:is(textarea)]:tw-min-h-[30px]": one line of text still makes an area of 30 pixels.
         if let rows {
-            ScrollView { lines }
+            BWScrollView { lines }
                 .frame(height: max(CGFloat(rows) * style.lineHeight, 30))
         } else {
             lines.frame(minHeight: 30, alignment: .top)
@@ -228,7 +233,7 @@ public struct BWColorPassword: View {
                     }
                     .padding(.vertical, Metric.space(1))
                     .frame(width: Metric.space(7))
-                    .background(.theme(index.isMultiple(of: 2) ? .secondary100 : .bgPrimary))
+                    .background(.theme(index.isMultiple(of: 2) ? .vaultLine : .vaultCard))
                 }
             }
         } else {
@@ -241,10 +246,10 @@ public struct BWColorPassword: View {
 
     private static func colour(of character: Character) -> ThemeColor {
         if character.isLetter { return .textMain }
-        if character.isNumber { return .primary600 }
+        if character.isNumber { return .vaultSymbol }
         // An emoji keeps the text colour.
         if character.unicodeScalars.contains(where: \.properties.isEmojiPresentation) { return .textMain }
-        return .danger600
+        return .vaultDanger
     }
 
     private static func coloured(_ password: String) -> AttributedString {

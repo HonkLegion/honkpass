@@ -4,34 +4,19 @@ import Engine
 import SwiftUI
 import VaultModel
 
-/// The window strip holds native window controls, the navigation toggle and the current
-/// page's New menu. Its empty surface supports native window dragging.
+/// Branding and drag region above the locked vault.
 struct WindowTopBar: View {
-    let model: AppModel
-    @Bindable var navigation: VaultNavigation
-
     @State private var isFullScreen = false
 
     var body: some View {
-        Group {
-            if model.state.session.isUnlocked {
-                HStack(spacing: 0) {
-                    SidebarToggleButton(label: BWText["toggleSideNavigation"]) { navigation.sideNavigation.toggle() }
-                        .padding(.leading, isFullScreen ? Metric.space(3) : Metric.windowButtonsWidth)
-                        .padding(.trailing, Metric.space(3))
-                    Spacer(minLength: 0)
-                    newButton
-                        .padding(.horizontal, Metric.space(3))
-                }
-                .background { WindowDragRegion() }
-            } else {
-                WindowDragRegion()
-                    .padding(.leading, isFullScreen ? 0 : Metric.windowButtonsWidth)
-            }
+        HStack(spacing: 8) {
+            Illustration(.brandMark).foregroundStyle(.theme(.vaultSymbol)).frame(width: 20, height: 20)
+            Text(verbatim: "HonkPass").font(.system(size: 19, weight: .bold, design: .serif))
+            Spacer()
         }
-        .frame(maxWidth: .infinity)
+        .padding(.leading, isFullScreen ? 16 : 98)
         .frame(height: Metric.windowStripHeight)
-        .background(.theme(model.state.session.isUnlocked ? .navBgPrimary : .bgTertiary))
+        .background { WindowDragRegion() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { notification in
             if notification.object is MainWindow { isFullScreen = true }
         }
@@ -40,22 +25,28 @@ struct WindowTopBar: View {
         }
     }
 
+}
+
+struct VaultNewButton: View {
+    let model: AppModel
+    @Bindable var navigation: VaultNavigation
+
     /// vault-new-cipher-menu and tools-new-send-dropdown-v2: "add" with the menu of the item
     /// types and "folder", or "create" with the two types of a Send.
-    @ViewBuilder private var newButton: some View {
+    @ViewBuilder var body: some View {
         if navigation.page == .sends {
-            NavIconButton(.plus, label: BWText["create"]) {
+            VaultCircleButton("plus", label: BWText["create"]) {
                 navigation.isNewSendMenuOpen = true
             }
             .bwMenu(isOpen: $navigation.isNewSendMenuOpen) {
                 let actions = SendActions(model: model, navigation: navigation)
                 return [
-                    BWMenuItem(BWText["sendTypeText"], icon: .fileText, iconPlace: .startSlot) { actions.add(.text) },
-                    BWMenuItem(BWText["sendTypeFile"], icon: .file, iconPlace: .startSlot) { actions.add(.file) },
+                    BWMenuItem(BWText["sendTypeText"], systemImage: "doc.text", badgeTint: .theme(.vaultLogin)) { actions.add(.text) },
+                    BWMenuItem(BWText["sendTypeFile"], systemImage: "doc", badgeTint: .theme(.vaultIdentity)) { actions.add(.file) },
                 ]
             }
         } else {
-            NavIconButton(.plus, label: BWText["add"]) {
+            VaultCircleButton("plus", label: BWText["add"]) {
                 navigation.isNewMenuOpen = true
             }
             .bwMenu(isOpen: $navigation.isNewMenuOpen) { newMenuItems }
@@ -68,19 +59,45 @@ struct WindowTopBar: View {
             newItem("typeNote", .secureNote),
             newItem("typeSshKey", .sshKey),
             .divider,
-            BWMenuItem(BWText["folder"], icon: .folder, iconPlace: .startSlot) { navigation.folderDialog = .add },
+            BWMenuItem(BWText["folder"], systemImage: "folder") { navigation.folderDialog = .add },
         ]
     }
 
     private func newItem(_ key: String, _ type: ItemType) -> BWMenuItem {
-        BWMenuItem(BWText[key], icon: ItemRowIcon.icon(for: type), iconPlace: .startSlot) {
+        let badge = ItemRowIcon.badge(for: type)
+        return BWMenuItem(BWText[key], systemImage: badge.symbol, badgeTint: badge.tint) {
             ItemActions(model: model, navigation: navigation).add(type)
         }
     }
 }
 
+/// Detail and editor share the same fixed toolbar and scroll margins.
+struct VaultInspector<Header: View, Content: View>: View {
+    let startsAtEnd: Bool
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 7, content: header)
+                .padding(.horizontal, 18)
+                .frame(height: 61)
+                .background { WindowDragRegion() }
+            BWScrollView(startsAtEnd: startsAtEnd) {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 7)
+                    .padding(.bottom, 24)
+            }
+        }
+        .environment(\.vaultInspector, true)
+        .environment(\.iconButtonGlyphSize, 15)
+    }
+}
+
 /// Only the empty strip receives mouse events. Buttons and modal overlays keep their own events.
-private struct WindowDragRegion: NSViewRepresentable {
+struct WindowDragRegion: NSViewRepresentable {
     func makeNSView(context: Context) -> WindowDragView { WindowDragView() }
     func updateNSView(_ view: WindowDragView, context: Context) {}
 }

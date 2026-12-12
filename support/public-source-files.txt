@@ -327,6 +327,7 @@ App/PassVault/Screens/VaultScreen.swift
 App/PassVault/Screens/WebsiteIcon.swift
 App/PassVault/Screens/WindowTopBar.swift
 App/PassVault/SendForm.swift
+App/PassVault/SettingsWindowController.swift
 App/PassVault/SmokeTest.swift
 App/PassVault/StartGuard.swift
 App/PassVault/StatusItemController.swift
@@ -501,6 +502,7 @@ Sources/DesignKit/Resources/Locales/sv.json
 Sources/DesignKit/Resources/Locales/tr.json
 Sources/DesignKit/Resources/Locales/uk.json
 Sources/DesignKit/Select.swift
+Sources/DesignKit/SettingsControls.swift
 Sources/DesignKit/ShortcutLabel.swift
 Sources/DesignKit/SideNavigation.swift
 Sources/DesignKit/SideNavigationSize.swift

@@ -12,6 +12,11 @@ public struct BWLayout: Equatable, Sendable {
     /// `drawerSizeToWidthRem.large`: what the panel of an item asks for.
     public static let drawerMaxWidth = 42 * Metric.rem
 
+    /// Keep a readable list beside the inspector. Extra space returns to the list on large displays.
+    public static func inspectorWidth(window: CGFloat, sidebar: CGFloat) -> CGFloat {
+        min(740, max(drawerMaxWidth, window - sidebar - 353))
+    }
+
     /// What fits beside the least main content in a window: the decisions of `update()`.
     public struct Fit: Equatable, Sendable {
         /// The open navigation has room for a column of its own.

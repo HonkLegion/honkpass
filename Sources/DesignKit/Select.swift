@@ -26,6 +26,7 @@ public struct BWSelect<Value: Hashable>: View {
         }
     }
 
+    @Environment(\.inSettingsGroup) private var inSettings
     private let label: String
     private let options: [Option]
     private let isRequired: Bool
@@ -76,6 +77,16 @@ public struct BWSelect<Value: Hashable>: View {
     }
 
     public var body: some View {
+        if inSettings {
+            SettingsRow(label, hint: hint) {
+                control.frame(width: 198)
+            }
+        } else {
+            standardField
+        }
+    }
+
+    private var standardField: some View {
         // "tw-flex tw-flex-col tw-gap-2"
         VStack(alignment: .leading, spacing: Metric.space(2)) {
             BWFieldLabel(label, isRequired: isRequired)
@@ -85,7 +96,7 @@ public struct BWSelect<Value: Hashable>: View {
         .padding(.bottom, bottomMargin)
     }
 
-    private var control: some View {
+    private var standardControl: some View {
         // ".ng-select-focused": the border of the focus, open or not.
         BWFieldContainer(isFocused: isOpen || hasFocus, isHovered: isHovered && isEnabled) {
             HStack(spacing: 0) {
@@ -116,6 +127,28 @@ public struct BWSelect<Value: Hashable>: View {
                         .frame(width: 25 - Metric.space(3))
                         .padding(.trailing, Metric.space(3))
                 }
+            }
+        }
+    }
+
+    private var control: some View {
+        Group {
+            if inSettings {
+                HStack(spacing: 6) {
+                    Text(search.isEmpty ? chosenLabel : search)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .medium))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .frame(minHeight: 28)
+                .background(Color.primary.opacity(isHovered ? 0.1 : 0.055), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(hasFocus || isOpen ? Color.accentColor : .clear, lineWidth: 2))
+                .opacity(isEnabled ? 1 : 0.5)
+                .help(chosenLabel)
+            } else {
+                standardControl
             }
         }
         .contentShape(Rectangle())
@@ -152,6 +185,7 @@ public struct BWSelect<Value: Hashable>: View {
             guard !isOpen, hadList else { return }
             for _ in 0..<3 where !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
                 if !hasFocus { hasFocus = true }
             }
         }
@@ -166,7 +200,7 @@ public struct BWSelect<Value: Hashable>: View {
         .anchorPreference(key: BWDropdownPreference.self, value: .bounds) { anchor in
             guard isOpen else { return nil }
             return BWDropdownRequest(
-                anchor: anchor,
+                anchor: anchor, inSettings: inSettings,
                 rows: shown.map { option in
                     BWDropdownRequest.Row(label: option.label, icon: option.icon, isSelected: option.value == selection) {
                         selection = option.value
@@ -244,6 +278,7 @@ struct BWDropdownRequest {
     }
 
     let anchor: Anchor<CGRect>
+    let inSettings: Bool
     let rows: [Row]
     /// What was typed to find a row; the rows are the ones that contain it.
     let search: Binding<String>
@@ -268,21 +303,25 @@ struct BWDropdownPreference: PreferenceKey {
 
 public extension View {
     /// Draws the open list of the selects inside this view over it. A click beside the list closes it.
-    func bwDropdownHost() -> some View {
+    func bwDropdownHost(vaultStyle: Bool = false) -> some View {
         overlayPreferenceValue(BWDropdownPreference.self) { request in
             GeometryReader { proxy in
                 if let request {
                     let field = proxy[request.anchor]
-                    let height = BWDropdownList.height(rows: max(request.rows.count, 1))
-                    // The list opens under the field, or over it when there is no room under it.
-                    let opensUp = field.maxY + 2 + height > proxy.size.height && field.minY - 2 - height >= 0
+                    // The compact settings field is narrower than many translated option names.
+                    let width = request.inSettings ? min(max(field.width, 300), field.maxX - 8) : field.width
+                    let metrics = DropdownMetrics(vault: vaultStyle)
+                    let height = metrics.height(rows: max(request.rows.count, 1))
+                    let below = field.maxY + metrics.gap, above = field.minY - metrics.gap - height
+                    let opensUp = below + height > proxy.size.height && above >= 0
+                    let y = opensUp ? above : below
                     ZStack(alignment: .topLeading) {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture(perform: request.dismiss)
-                        BWDropdownList(rows: request.rows, search: request.search, dismiss: request.dismiss)
-                            .frame(width: field.width)
-                            .offset(x: field.minX, y: opensUp ? field.minY - 2 - height : field.maxY + 2)
+                        BWDropdownList(metrics: metrics, rows: request.rows, search: request.search, dismiss: request.dismiss)
+                            .frame(width: width)
+                            .offset(x: field.maxX - width, y: vaultStyle ? max(8, min(y, proxy.size.height - 8 - height)) : y)
                     }
                     .onExitCommand(perform: request.dismiss)
                     .bwEscapeLayer(close: request.dismiss)
@@ -292,9 +331,25 @@ public extension View {
     }
 }
 
-/// `.ng-dropdown-panel`: "background-color: var(--color-bg-primary); border: 1px solid var(--color-border-light);
-/// border-radius: 0.5rem; padding: 0.5rem" with the shadow of "tw-shadow-md"; the options scroll after 240 pixels.
+private struct DropdownMetrics {
+    let vault: Bool
+    var gap: CGFloat { vault ? 6 : 2 }
+    var padding: CGFloat { vault ? 6 : Metric.space(2) + 1 }
+    var rowGap: CGFloat { vault ? 1 : 4 }
+    var rowHeight: CGFloat { vault ? 31 : 2 * Metric.space(2) + 1.25 * Metric.rem }
+    var maxItemsHeight: CGFloat { vault ? itemsHeight(rows: 8) : 240 }
+
+    func itemsHeight(rows: Int) -> CGFloat {
+        CGFloat(rows) * rowHeight + CGFloat(max(rows - 1, 0)) * rowGap
+    }
+
+    func height(rows: Int) -> CGFloat {
+        min(itemsHeight(rows: rows), maxItemsHeight) + 2 * padding
+    }
+}
+
 private struct BWDropdownList: View {
+    let metrics: DropdownMetrics
     let rows: [BWDropdownRequest.Row]
     let search: Binding<String>
     let dismiss: () -> Void
@@ -303,35 +358,45 @@ private struct BWDropdownList: View {
     @State private var marked: Int?
     /// The marked row has to be in sight: at the start and after an arrow key, not under the pointer.
     @State private var scrollRequest = 0
+    @State private var keyboardPointer = NSEvent.mouseLocation
     @FocusState private var hasFocus: Bool
 
-    init(rows: [BWDropdownRequest.Row], search: Binding<String>, dismiss: @escaping () -> Void) {
+    init(metrics: DropdownMetrics, rows: [BWDropdownRequest.Row], search: Binding<String>, dismiss: @escaping () -> Void) {
+        self.metrics = metrics
         self.rows = rows
         self.search = search
         self.dismiss = dismiss
         _marked = State(initialValue: rows.firstIndex(where: \.isSelected) ?? (rows.isEmpty ? nil : 0))
     }
 
-    private static let rowHeight = 2 * Metric.space(2) + 1.25 * Metric.rem
-    private static let rowGap: CGFloat = 4
-    private static let maxItemsHeight: CGFloat = 240
-
-    private static func itemsHeight(rows: Int) -> CGFloat {
-        CGFloat(rows) * rowHeight + CGFloat(max(rows - 1, 0)) * rowGap
-    }
-
-    static func height(rows: Int) -> CGFloat {
-        min(itemsHeight(rows: rows), maxItemsHeight) + 2 * Metric.space(2) + 2
-    }
-
     var body: some View {
         let radius = Metric.containerCornerRadius
-        let items = VStack(spacing: Self.rowGap) {
+        let items = VStack(spacing: metrics.rowGap) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                Option(row: row, isMarked: marked == index) { marked = index }
-                    .id(index)
+                Group {
+                    if metrics.vault {
+                        Button(action: row.choose) {
+                            VaultMenuLabel(title: row.label, highlighted: marked == index) {
+                                Image(systemName: "checkmark").opacity(row.isSelected ? 1 : 0)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .onContinuousHover { if case .active = $0 { markFromPointer(index) } }
+                        .accessibilityAddTraits(row.isSelected ? .isSelected : [])
+                    } else {
+                        Option(row: row, isMarked: marked == index) { markFromPointer(index) }
+                    }
+                }
+                .id(index)
             }
-            if rows.isEmpty {
+            if rows.isEmpty && metrics.vault {
+                Text(BWText["noMatchingItems"])
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: metrics.rowHeight, alignment: .leading)
+            } else if rows.isEmpty {
                 // `notFoundText` of ng-select, which bit-select leaves at the English text of the
                 // library: an ".ng-option-disabled" row.
                 Text("No items found")
@@ -345,18 +410,23 @@ private struct BWDropdownList: View {
         // One container whatever is in it: a search that makes a long list short must not take
         // the keyboard away with the scroll area.
         VStack(spacing: 0) {
-            if Self.itemsHeight(rows: rows.count) > Self.maxItemsHeight {
+            if metrics.itemsHeight(rows: rows.count) > metrics.maxItemsHeight {
                 BWScrollView(scrollTarget: marked.map { BWScrollTarget(id: $0, request: scrollRequest) }) { items }
-                    .frame(height: Self.maxItemsHeight)
+                    .frame(height: metrics.maxItemsHeight)
             } else {
                 items
             }
         }
-        .padding(Metric.space(2))
-        .padding(1)
-        .background(RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary))
-            .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 4))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderLight), lineWidth: 1))
+        .padding(metrics.padding)
+        .background {
+            if metrics.vault {
+                VaultMenuSurface()
+            } else {
+                RoundedRectangle(cornerRadius: radius).fill(.theme(.bgPrimary))
+                    .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 4)
+                    .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(.borderLight), lineWidth: 1))
+            }
+        }
         // ng-select: the arrows move the mark and go round at the ends, Return takes the marked
         // row, Escape and Tab close the list.
         .focusable(interactions: .edit)
@@ -376,6 +446,7 @@ private struct BWDropdownList: View {
         .onKeyPress { press in
             // The shortcuts of the application menu stay what they are.
             guard !press.modifiers.contains(.command) else { return .ignored }
+            keyboardPointer = NSEvent.mouseLocation
             switch press.key {
             case .downArrow: move(1)
             case .upArrow: move(-1)
@@ -394,6 +465,13 @@ private struct BWDropdownList: View {
             marked = rows.isEmpty ? nil : 0
             scrollRequest += 1
         }
+    }
+
+    // Filtering or scrolling can move an old row under a stationary pointer.
+    // Keep the keyboard selection until the pointer actually moves.
+    private func markFromPointer(_ index: Int) {
+        guard NSEvent.mouseLocation != keyboardPointer, rows.indices.contains(index) else { return }
+        if marked != index { marked = index }
     }
 
     private func move(_ step: Int) {
@@ -425,7 +503,7 @@ private struct BWDropdownList: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .onHover { if $0 { mark() } }
+            .onContinuousHover { if case .active = $0 { mark() } }
             .accessibilityAddTraits(row.isSelected ? .isSelected : [])
         }
 

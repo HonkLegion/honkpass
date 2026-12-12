@@ -14,13 +14,16 @@ public struct VaultOpeningCover: View {
     public var body: some View {
         GeometryReader { area in
             let half = area.size.width / 2
-            HStack(spacing: 0) {
-                Rectangle().fill(.theme(.bgTertiary))
-                    .frame(width: half)
-                    .offset(x: isOpen ? -half : 0)
-                Rectangle().fill(.theme(.bgTertiary))
-                    .frame(width: half)
-                    .offset(x: isOpen ? half : 0)
+            // Reveal the vault through one stationary gradient so the tint stays aligned.
+            VaultWindowBackground().mask {
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .frame(width: half)
+                        .offset(x: isOpen ? -half : 0)
+                    Rectangle()
+                        .frame(width: half)
+                        .offset(x: isOpen ? half : 0)
+                }
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: isOpen)
         }

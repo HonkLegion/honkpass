@@ -5,144 +5,214 @@ import EngineLive
 import SwiftUI
 import VaultModel
 
-/// Both shortcut settings share the checkbox alignment and the existing field appearance.
-private struct ShortcutSettingRow: View {
-    let title: String
-    @Binding var isOn: Bool
-    let shortcut: BWKeyShortcut
-    let isAvailable: Bool
-    var hint: String? = nil
-    let edit: () -> Void
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
+enum SettingsSection: String, CaseIterable, Identifiable {
+    case general, appearance, vault, security, autofill, ssh
+    var id: Self { self }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metric.space(1)) {
-            HStack(alignment: .center, spacing: Metric.space(4)) {
-                BWCheckbox(title, isOn: $isOn)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button(action: edit) {
-                    BWFieldContainer(isFocused: isFocused, isHovered: isHovered) {
-                        ShortcutLabel(shortcut)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, Metric.space(3))
-                    }
-                }
-                .buttonStyle(.plain)
-                .frame(width: Metric.shortcutFieldWidth)
-                .focused($isFocused)
-                .focusEffectDisabled()
-                .onHover { isHovered = $0 }
-                .pointerStyle(.link)
-                .help(BWText["editShortcut"])
-                .accessibilityLabel(title + ": " + BWText["editShortcut"])
-                .accessibilityValue(shortcut.display)
-            }
-            if let hint {
-                BWHint(hint).padding(.leading, Metric.space(8) - 1)
-            }
-            if isOn && !isAvailable {
-                HStack(alignment: .firstTextBaseline, spacing: Metric.space(1)) {
-                    IconView(.error, size: TextStyle.xs.size)
-                    Text(BWText["invalidShortcut"]).textStyle(.xs)
-                }
-                .foregroundStyle(.theme(.fgDanger))
-                .padding(.leading, Metric.space(8) - 1)
-            }
+    var title: String {
+        switch self {
+        case .general: BWText["general"]
+        case .appearance: BWText["appearance"]
+        case .vault: BWText["vault"]
+        case .security: BWText["security"]
+        case .autofill: "AutoFill"
+        case .ssh: "SSH"
         }
-        .padding(.bottom, Metric.space(4))
+    }
+
+    var badge: (symbol: String, tint: Color) {
+        switch self {
+        case .general: ("gearshape.fill", .gray)
+        case .appearance: ("circle.lefthalf.filled", .indigo)
+        case .vault: ("lock.fill", .theme(.vaultLogin))
+        case .security: ("lock.shield.fill", .green)
+        case .autofill: ("key.fill", .theme(.vaultIdentity))
+        case .ssh: ("terminal.fill", .theme(.vaultKey))
+        }
     }
 }
 
-/// The settings dialog: three tabs for the security of the account, its options and the app.
-/// Reference: docs/reference/settings-*.png. Source: apps/desktop/src/app/accounts/settings-dialog.component.html
-/// and libs/key-management-ui/src/session-timeout.
-///
-/// Every control acts at once; there is no button to save. The controls of features PassVault
-/// does not have yet are shown disabled, and the timeout "never" is left out (PLAN.md, allowed deviations).
-struct SettingsDialog: View {
-    enum Tab: Hashable {
-        case security, options, app
-    }
-
+struct SettingsView: View {
     let model: AppModel
-    @Bindable var navigation: VaultNavigation
+    @Bindable var state: SettingsState
     @Bindable var preferences: AppPreferences
     let account: Account
 
-    /// The timeout select shows "custom", with the two number fields under it.
+    private enum CustomField { case hours, minutes }
+    private enum HelpTopic { case websiteIcons, quickCopy }
     @State private var isCustomTimeout = false
     @State private var customHours = ""
     @State private var customMinutes = ""
     @FocusState private var focusedField: CustomField?
+    @FocusState private var focusedSection: SettingsSection?
     @State private var openHelp: HelpTopic?
-    /// The dialog that sets the PIN lies over this one.
-    @State private var isSettingPin: Bool
-    /// The key of the vault is on its way to the Keychain, or out of it.
     @State private var isChangingTouchID = false
-
-    private enum CustomField {
-        case hours, minutes
-    }
-
-    private enum HelpTopic {
-        case websiteIcons, quickCopy
-    }
-
+    @State private var updateMode: MacAppUpdater.Mode = .notify
     private var settings: EngineSettings { model.state.settings }
-    private var tab: Tab { navigation.settingsTab ?? .security }
 
-    init(model: AppModel, navigation: VaultNavigation, preferences: AppPreferences, account: Account) {
-        self.model = model
-        self.navigation = navigation
-        self.preferences = preferences
-        self.account = account
-        _isSettingPin = State(initialValue: navigation.settingsStartWithPinDialog)
-        _openHelp = State(initialValue: navigation.settingsStartWithHelp ? .websiteIcons : nil)
-    }
+    private var hasPrompt: Bool { state.isSettingPin || state.editedShortcut != nil || state.asksWhetherWindowIsVisible }
 
     var body: some View {
-        BWDialog(title: BWText["settingsTitle", account.email], size: .large, onClose: close) {
+        HStack(spacing: 0) {
+            sidebar
             VStack(alignment: .leading, spacing: 0) {
-                BWTabs([(Tab.security, BWText["security"]), (Tab.options, BWText["accountPreferences"]),
-                        (Tab.app, BWText["appPreferences"])],
-                       selection: Binding(get: { tab }, set: { navigation.settingsTab = $0 }))
-                // div "tw-pt-5" around the body of the chosen tab
-                Group {
-                    switch tab {
-                    case .security: security
-                    case .options: options
-                    case .app: app
+                Text(state.section.title)
+                    .font(.system(size: 21, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+                    .background { WindowDragRegion() }
+                BWScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        switch state.section {
+                        case .general: general
+                        case .appearance: appearance
+                        case .vault: vault
+                        case .security: security
+                        case .autofill: autoFill
+                        case .ssh: ssh
+                        }
                     }
+                    .frame(maxWidth: 680)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 25)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.top, Metric.space(5))
+                .id(state.section)
             }
         }
-        .onExitCommand(perform: close)
-        .onAppear(perform: showCurrentTimeout)
+        .background {
+            LinearGradient(colors: [Color.accentColor.opacity(0.11), .clear],
+                           startPoint: .leading, endPoint: UnitPoint(x: 0.44, y: 0.5))
+                .background(.theme(.vaultDetail))
+        }
+        .onAppear {
+            showCurrentTimeout()
+            if state.startsWithHelp { openHelp = .websiteIcons }
+        }
+        .onChange(of: state.section) { openHelp = nil }
+        .bwDropdownHost(vaultStyle: true)
+        .disabled(hasPrompt)
+        .accessibilityHidden(hasPrompt)
         .overlay {
-            if isSettingPin {
-                SetPinDialog(model: model, toasts: navigation.toasts) { isSettingPin = false }
+            if state.isSettingPin {
+                SetPinDialog(model: model, toasts: state.toasts) { state.isSettingPin = false }
+            } else if let which = state.editedShortcut {
+                ShortcutDialog(preferences: preferences, which: which) { state.editedShortcut = nil }
             }
+        }
+        .overlay {
+            if state.asksWhetherWindowIsVisible {
+                BWDialog(title: BWText["confirmWindowStillVisibleTitle"], symbol: "macwindow", onClose: restoreCapture) {
+                    Text(BWText["confirmWindowStillVisibleContent"])
+                        .fixedSize(horizontal: false, vertical: true)
+                } footer: {
+                    BWButton(BWText["ok"], kind: .primary, isBlock: false) { state.asksWhetherWindowIsVisible = false }
+                }
+                .task {
+                    try? await Task.sleep(for: .seconds(10))
+                    guard !Task.isCancelled, state.asksWhetherWindowIsVisible else { return }
+                    restoreCapture()
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) { ToastStack(center: state.toasts) }
+    }
+
+    private func restoreCapture() {
+        state.asksWhetherWindowIsVisible = false
+        preferences.allowsScreenshots = true
+    }
+
+    private var sidebar: some View {
+        SettingsSidebar {
+            VStack(alignment: .leading, spacing: 0) {
+                WindowDragRegion().frame(height: 52)
+                Text(BWText["settings"])
+                    .font(.system(size: 19, weight: .bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 9).padding(.bottom, 16)
+                    .background { WindowDragRegion() }
+                BWScrollView {
+                    VStack(spacing: 3) {
+                        ForEach(SettingsSection.allCases) { section in
+                            if section == .autofill { Divider().padding(.vertical, 7).padding(.horizontal, 8) }
+                            SettingsSidebarLink(section.title, icon: section.badge.symbol, tint: section.badge.tint,
+                                                selected: state.section == section) {
+                                state.section = section
+                            }
+                            .focused($focusedSection, equals: section)
+                        }
+                    }
+                }
+                .onMoveCommand { direction in
+                    let sections = SettingsSection.allCases
+                    guard let index = sections.firstIndex(of: focusedSection ?? state.section) else { return }
+                    if direction == .up && index > 0 { state.section = sections[index - 1] }
+                    if direction == .down && index + 1 < sections.count { state.section = sections[index + 1] }
+                    focusedSection = state.section
+                }
+                Divider()
+                HStack(spacing: 8) {
+                    BWAvatar(text: model.state.accountName ?? account.email, id: account.id)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(account.email).font(.system(size: 12, weight: .medium))
+                        Text(account.serverURL.host ?? "").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1).truncationMode(.middle)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 18)
+                .help(account.email)
+            }
+        }
+    }
+
+    // MARK: Security
+
+    @ViewBuilder private var security: some View {
+        SettingsGroup(BWText["sessionTimeoutHeader"]) {
+            BWSelect(BWText["vaultTimeout1"], selection: timeoutChoice, options: TimeoutChoice.options,
+                     startsOpen: state.startsWithTimeoutList)
+            if isCustomTimeout { customTimeout }
+            BWSelect(BWText["sessionTimeoutSettingsAction"], selection: timeoutAction,
+                     options: [.init(TimeoutAction.logOut, BWText["logOut"]), .init(TimeoutAction.lock, BWText["lock"])])
+        }
+        SettingsGroup(BWText["unlockMethods"]) {
+            SettingsToggle(BWText["unlockWithPin"], isOn: Binding(get: { model.state.pin.isSet || state.isSettingPin }, set: setPinWanted))
+            if model.state.biometrics.isAvailable {
+                SettingsToggle(BWText["unlockWithTouchId"],
+                               isOn: Binding(get: { model.state.biometrics.isEnabled }, set: setTouchIDWanted))
+                    .disabled(isChangingTouchID)
+                if isChangingTouchID {
+                    HStack { ProgressView().controlSize(.small); Text(BWText["loading"]) }
+                }
+                if model.state.biometrics.isEnabled {
+                    SettingsToggle(BWText["autoPromptTouchId"], isOn: Binding(get: { settings.asksForBiometricsOnStart },
+                                   set: { asks in change { $0.asksForBiometricsOnStart = asks } }))
+                }
+            }
+        }
+        .task { await model.refreshBiometrics() }
+        SettingsGroup {
+            SettingsToggle(BWText["allowScreenshots"], isOn: Binding(get: { preferences.allowsScreenshots }, set: { allows in
+                preferences.allowsScreenshots = allows
+                if !allows { state.asksWhetherWindowIsVisible = true }
+            }), hint: BWText["allowScreenshotsDesc"])
         }
     }
 
     private func setPinWanted(_ isWanted: Bool) {
         if isWanted {
-            isSettingPin = true
+            state.isSettingPin = true
         } else {
             Task {
                 do {
                     try await model.removePin()
                 } catch {
-                    navigation.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["unexpectedError"])
+                    state.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["unexpectedError"])
                 }
             }
         }
-    }
-
-    private func close() {
-        navigation.settingsTab = nil
     }
 
     /// Sends a changed copy of the settings to the engine. The controls show what the engine
@@ -154,63 +224,9 @@ struct SettingsDialog: View {
             do {
                 try await model.setSettings(changed)
             } catch {
-                navigation.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["unexpectedError"])
+                state.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["unexpectedError"])
             }
         }
-    }
-
-    // MARK: Security
-
-    /// bit-session-timeout-settings, then the unlock methods.
-    private var security: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // bit-section-header with h2 bitTypography="h6", without a card after it: no padding.
-            Text(BWText["sessionTimeoutHeader"])
-                .textStyle(.sm.weight(500))
-                .foregroundStyle(.theme(.textMain))
-            // bit-session-timeout-input: div "tw-mb-4"; the select has a margin only above the custom fields.
-            VStack(alignment: .leading, spacing: 0) {
-                BWSelect(BWText["vaultTimeout1"], selection: timeoutChoice, options: TimeoutChoice.options,
-                         bottomMargin: isCustomTimeout ? Metric.space(4) : 0, startsOpen: navigation.settingsStartWithOpenList)
-                if isCustomTimeout { customTimeout }
-            }
-            .padding(.bottom, Metric.space(4))
-            // bit-form-field [disableMargin]="true". The control has the validator "required", hence the mark.
-            BWSelect(BWText["sessionTimeoutSettingsAction"], selection: timeoutAction,
-                     options: [.init(TimeoutAction.logOut, BWText["logOut"]), .init(TimeoutAction.lock, BWText["lock"])],
-                     isRequired: true, bottomMargin: 0)
-            // bit-form-control class="tw-mt-4" with its own "tw-mb-4". Ticking it opens the dialog
-            // that sets the PIN; unticking removes the PIN without a question, as in the reference.
-            BWCheckbox(BWText["unlockWithPin"], isOn: Binding(get: { model.state.pin.isSet || isSettingPin }, set: setPinWanted))
-                .padding(.top, Metric.space(4))
-                .padding(.bottom, Metric.space(4))
-            // "@if (supportsBiometric())": only on a Mac that can ask for Touch ID now. Ticked,
-            // it has the hint and, indented ("tw-ms-5"), "ask for Touch ID on app start".
-            if model.state.biometrics.isAvailable {
-                let isOn = model.state.biometrics.isEnabled
-                BWCheckbox(BWText["unlockWithTouchId"], isOn: Binding(get: { isOn }, set: setTouchIDWanted),
-                           hint: isOn ? BWText["additionalTouchIdSettings"] : nil)
-                    .disabled(isChangingTouchID)
-                    .padding(.bottom, Metric.space(4))
-                if isChangingTouchID {
-                    HStack(spacing: Metric.space(2)) {
-                        ProgressView().controlSize(.small)
-                        Text(BWText["loading"]).textStyle(.sm)
-                    }
-                    .padding(.leading, Metric.space(5))
-                    .padding(.bottom, Metric.space(4))
-                }
-                if isOn {
-                    BWCheckbox(BWText["autoPromptTouchId"],
-                               isOn: Binding(get: { settings.asksForBiometricsOnStart },
-                                             set: { asks in change { $0.asksForBiometricsOnStart = asks } }))
-                        .padding(.leading, Metric.space(5))
-                        .padding(.bottom, Metric.space(4))
-                }
-            }
-        }
-        // A keyboard with Touch ID may have come or gone since the engine last looked.
-        .task { await model.refreshBiometrics() }
     }
 
     /// `updateBiometric`: ticked, the key of the vault goes to the Keychain behind Touch ID;
@@ -225,23 +241,23 @@ struct SettingsDialog: View {
             } catch EngineError.invalidState, EngineError.cancelled {
                 // The vault has locked meanwhile.
             } catch EngineError.biometrics(.unavailable) {
-                navigation.toasts.show(.error, title: BWText["errorEnableBiometricTitle"], message: BWText["biometricsNotAvailableDesc"])
+                state.toasts.show(.error, title: BWText["errorEnableBiometricTitle"], message: BWText["biometricsNotAvailableDesc"])
             } catch {
-                navigation.toasts.show(.error, title: BWText["errorEnableBiometricTitle"], message: BWText["unexpectedError"])
+                state.toasts.show(.error, title: BWText["errorEnableBiometricTitle"], message: BWText["unexpectedError"])
             }
         }
     }
 
-    /// div "tw-grid tw-grid-cols-12 tw-gap-4": hours and minutes, each half of the row.
     private var customTimeout: some View {
-        HStack(alignment: .top, spacing: Metric.space(4)) {
-            BWFormField(BWText["hours"], isFocused: focusedField == .hours, bottomMargin: 0) {
-                BWTextInput(text: $customHours).focused($focusedField, equals: .hours)
+        HStack(spacing: 16) {
+            LabeledContent(BWText["hours"]) {
+                TextField(BWText["hours"], text: $customHours).labelsHidden().focused($focusedField, equals: .hours)
             }
-            BWFormField(BWText["minutes"], isFocused: focusedField == .minutes, bottomMargin: 0) {
-                BWTextInput(text: $customMinutes).focused($focusedField, equals: .minutes)
+            LabeledContent(BWText["minutes"]) {
+                TextField(BWText["minutes"], text: $customMinutes).labelsHidden().focused($focusedField, equals: .minutes)
             }
         }
+        .textFieldStyle(.roundedBorder)
         .onChange(of: customHours) { applyCustomTimeout() }
         .onChange(of: customMinutes) { applyCustomTimeout() }
     }
@@ -311,7 +327,7 @@ struct SettingsDialog: View {
     /// The custom time is taken while it is valid: whole hours, minutes up to 59, and not zero in all.
     private func applyCustomTimeout() {
         guard isCustomTimeout, let hours = Int(customHours), let minutes = Int(customMinutes),
-              hours >= 0, (0...59).contains(minutes), hours * 60 + minutes > 0, hours <= 24 * 365 else { return }
+              hours >= 0, (0...59).contains(minutes), hours <= 24 * 365, hours * 60 + minutes > 0 else { return }
         change { $0.lockPolicy.timeout = .afterInactivity(minutes: hours * 60 + minutes) }
     }
 
@@ -334,48 +350,21 @@ struct SettingsDialog: View {
         }
     }
 
-    // MARK: Options
+    // MARK: General
 
-    private var options: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            BWSelect(BWText["hpVaultSyncInterval"], selection: Binding(get: { settings.syncInterval },
-                     set: { interval in change { $0.syncInterval = interval } }), options: [
-                .init(.disabled, BWText["never"]), .init(.fiveMinutes, BWText["fiveMinutes"]),
-                .init(.fifteenMinutes, BWText["fifteenMinutes"]), .init(.thirtyMinutes, BWText["thirtyMinutes"]),
-                .init(.oneHour, BWText["oneHour"]),
-            ])
-            BWSelect(BWText["clearClipboard"], selection: clipboardClearing, options: [
-                .init(ClipboardClearing.never, BWText["never"]),
-                .init(.after(seconds: 10), BWText["tenSeconds"]),
-                .init(.after(seconds: 20), BWText["twentySeconds"]),
-                .init(.after(seconds: 30), BWText["thirtySeconds"]),
-                .init(.after(seconds: 60), BWText["oneMinute"]),
-                .init(.after(seconds: 120), BWText["twoMinutes"]),
-                .init(.after(seconds: 300), BWText["fiveMinutes"]),
-            ], hint: BWText["clearClipboardDesc"])
-            BWCheckbox(BWText["minimizeOnCopyToClipboard"], isOn: $preferences.minimizesOnCopy,
-                       hint: BWText["minimizeOnCopyToClipboardDesc"])
-                .padding(.bottom, Metric.space(4))
-            BWCheckbox("Gravatar", isOn: Binding(get: { settings.usesGravatar }, set: { value in change { $0.usesGravatar = value } }),
-                       hint: BWText["hpGravatarHint"])
-                .padding(.bottom, Metric.space(4))
-            BWCheckbox(BWText["showIconsChangePasswordUrls"],
-                       isOn: Binding(get: { settings.showsWebsiteIcons }, set: { isOn in change { $0.showsWebsiteIcons = isOn } }),
-                       help: help(.websiteIcons, "permitCipherDetailsDescription", "https://bitwarden.com/help/website-icons/"))
-                .padding(.bottom, Metric.space(4))
+    @ViewBuilder private var general: some View {
+        SettingsGroup {
+            SettingsToggle(BWText["openAtLogin"],
+                           isOn: Binding(get: { preferences.isOpenAtLoginOn }, set: { preferences.setOpenAtLogin?($0) }))
+                .disabled(preferences.setOpenAtLogin == nil)
+            SettingsToggle(BWText["runInBackground"], isOn: $preferences.runsInBackground,
+                           hint: BWText["runInBackgroundDescMac"])
         }
+        SettingsGroup(BWText["honkpassQuickAccess"]) {
+            shortcut(.quickAccess, title: BWText["honkpassOpenQuickAccess"], isOn: $preferences.isQuickAccessShortcutOn)
+        }
+        SettingsGroup { updatePreference }
     }
-
-    private var clipboardClearing: Binding<ClipboardClearing> {
-        Binding(get: { settings.clipboardClearing }, set: { clearing in change { $0.clipboardClearing = clearing } })
-    }
-
-    // MARK: App
-
-    /// The settings of the app for all accounts. Two rows of the reference are left out, since
-    /// PassVault has nothing they could turn on: "hardware acceleration", a setting of the
-    /// browser engine the reference runs in, and the browser integration of DuckDuckGo.
-    @State private var updateMode: MacAppUpdater.Mode = .notify
 
     private var updatePreference: some View {
         BWSelect(BWText["hpUpdateMode"], selection: Binding(get: { updateMode }, set: { mode in
@@ -389,86 +378,34 @@ struct SettingsDialog: View {
         .disabled(preferences.updater?.mode == nil)
     }
 
-    private var app: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Group {
-                updatePreference
-                BWCheckbox(BWText["runInBackground"],
-                           isOn: Binding(get: { preferences.runsInBackground }, set: { preferences.runsInBackground = $0 }),
-                           hint: BWText["runInBackgroundDescMac"])
-                    .padding(.bottom, Metric.space(4))
-                BWCheckbox(BWText["openAtLogin"],
-                           isOn: Binding(get: { preferences.isOpenAtLoginOn }, set: { preferences.setOpenAtLogin?($0) }),
-                           hint: BWText["openAtLoginDesc"])
-                    .disabled(preferences.setOpenAtLogin == nil)
-                    .padding(.bottom, Metric.space(4))
-                // settings-dialog.component.html: the agent, and how it asks while it is on.
-                BWCheckbox(BWText["enableSshAgent"],
-                           isOn: Binding(get: { settings.sshAgent.isEnabled }, set: { isOn in change { $0.sshAgent.isEnabled = isOn } }),
-                           hint: BWText["enableSshAgentDesc"])
-                    .padding(.bottom, Metric.space(4))
-                if settings.sshAgent.isEnabled {
-                    BWSelect(BWText["sshAgentPromptBehavior"],
-                             selection: Binding(get: { settings.sshAgent.prompt }, set: { prompt in change { $0.sshAgent.prompt = prompt } }),
-                             options: [.init(.always, BWText["sshAgentPromptBehaviorAlways"]),
-                                       .init(.never, BWText["sshAgentPromptBehaviorNever"]),
-                                       .init(.rememberUntilLock, BWText["sshAgentPromptBehaviorRememberUntilLock"])],
-                             hint: BWText["sshAgentPromptBehaviorDesc"])
-                }
-                BWCheckbox(BWText["allowScreenshots"],
-                           isOn: Binding(get: { preferences.allowsScreenshots }, set: { allows in
-                               preferences.allowsScreenshots = allows
-                               if !allows { navigation.asksWhetherWindowIsVisible = true }
-                           }),
-                           hint: BWText["allowScreenshotsDesc"])
-                    .padding(.bottom, Metric.space(4))
-                BWCheckbox(BWText["showQuickCopyActionsInVault"],
-                           isOn: Binding(get: { preferences.showsQuickCopyActions }, set: { preferences.showsQuickCopyActions = $0 }),
-                           help: help(.quickCopy, "showQuickCopyActionsDetailsDescription",
-                                      "https://bitwarden.com/help/auto-fill-browser/#copy-credentials"))
-                    .padding(.bottom, Metric.space(4))
+    // MARK: Appearance
+
+    @ViewBuilder private var appearance: some View {
+        SettingsGroup(BWText["theme"]) {
+            HStack(alignment: .top, spacing: 14) {
+                theme(.system, title: BWText["systemDefault"], scheme: nil)
+                theme(.light, title: BWText["light"], scheme: .light)
+                theme(.dark, title: BWText["dark"], scheme: .dark)
             }
-            systemAutoFill
-            quickAccessShortcut
-            fillShortcut
-            BWSelect(BWText["theme"], selection: $preferences.theme, options: [
-                .init(AppPreferences.Theme.system, BWText["default"]),
-                .init(.light, BWText["light"]),
-                .init(.dark, BWText["dark"]),
-            ], hint: BWText["themeDesc"])
-            BWSelect(BWText["language"], selection: $preferences.language, options: Self.languages, hint: BWText["languageDesc"])
+        }
+        SettingsGroup {
+            BWSelect(BWText["language"], selection: $preferences.language, options: Self.languages,
+                     hint: BWText["languageDesc"], startsOpen: state.startsWithLanguageList)
+        }
+        SettingsGroup {
+            SettingsToggle("Gravatar", isOn: Binding(get: { settings.usesGravatar }, set: { value in change { $0.usesGravatar = value } }),
+                           hint: BWText["hpGravatarHint"])
+            SettingsRow(BWText["showIconsChangePasswordUrls"]) {
+                help(.websiteIcons, "permitCipherDetailsDescription", "https://bitwarden.com/help/website-icons/")
+                Toggle(BWText["showIconsChangePasswordUrls"],
+                       isOn: Binding(get: { settings.showsWebsiteIcons }, set: { value in change { $0.showsWebsiteIcons = value } }))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+            }
         }
     }
 
-    private var quickAccessShortcut: some View {
-        ShortcutSettingRow(title: BWText["autofillShortcut"], isOn: $preferences.isQuickAccessShortcutOn,
-                           shortcut: preferences.quickAccessShortcut, isAvailable: preferences.isQuickAccessShortcutAvailable) {
-            navigation.editedShortcut = .quickAccess
-        }
-    }
-
-    /// The switch of the system's AutoFill, which the reference does not have: its extension
-    /// reaches the app without a part that the user has to allow (PLAN.md, "Differences from the
-    /// reference"). On, PassVault is among the background items of the system and the system
-    /// asks the user to turn the extension on; the link opens the settings of the system for it.
-    private var systemAutoFill: some View {
-        VStack(alignment: .leading, spacing: Metric.space(1)) {
-            BWCheckbox(BWText["overrideDefaultBrowserAutoFillSettings"],
-                       isOn: Binding(get: { preferences.isAutoFillOn }, set: { preferences.setAutoFillOn?($0) }),
-                       hint: BWText["usePasskeysDesc"])
-                .disabled(preferences.setAutoFillOn == nil)
-            BWLink(BWText["autofillSettings"], size: TextStyle.xs.size) { preferences.openAutoFillSettings?() }
-                .disabled(preferences.openAutoFillSettings == nil)
-        }
-        .padding(.bottom, Metric.space(4))
-    }
-
-    private var fillShortcut: some View {
-        ShortcutSettingRow(title: BWText["enableAutotypeGaShortcut"], isOn: $preferences.isFillShortcutOn,
-                           shortcut: preferences.fillShortcut, isAvailable: preferences.isFillShortcutAvailable,
-                           hint: preferences.isFillShortcutOn ? BWText["important"] + " " + BWText["enableAutotypeShortcutDescription"] : nil) {
-            navigation.editedShortcut = .fill
-        }
+    private func theme(_ theme: AppPreferences.Theme, title: String, scheme: ColorScheme?) -> some View {
+        SettingsThemeChoice(title, scheme: scheme, selected: preferences.theme == theme) { preferences.theme = theme }
     }
 
     /// "default", then every language of the app as "code - name", in the order of the labels.
@@ -479,16 +416,108 @@ struct SettingsDialog: View {
         return [.init(nil, BWText["default"])] + named.map { .init(Optional($0.code), $0.label) }
     }
 
-    // MARK: Help
+    // MARK: Vault
 
-    /// The popover behind a question mark (permit-cipher-details-popover and
-    /// show-quick-copy-actions-details-popover): "about this setting", the explanation and the
-    /// link "learn more", which opens the help page of the reference in the browser.
-    private func help(_ topic: HelpTopic, _ textKey: String, _ page: String) -> BWHelp {
-        BWHelp(isOpen: Binding(get: { openHelp == topic }, set: { openHelp = $0 ? topic : nil }),
-               label: BWText["aboutThisSetting"], title: BWText["aboutThisSetting"], text: BWText[textKey],
-               position: .aboveCenter, linkTitle: BWText["learnMore"]) {
-            if let url = URL(string: page) { NSWorkspace.shared.open(url) }
+    @ViewBuilder private var vault: some View {
+        SettingsGroup {
+            BWSelect(BWText["hpVaultSyncInterval"], selection: Binding(get: { settings.syncInterval },
+                     set: { interval in change { $0.syncInterval = interval } }), options: [
+                .init(.disabled, BWText["never"]), .init(.fiveMinutes, BWText["fiveMinutes"]),
+                .init(.fifteenMinutes, BWText["fifteenMinutes"]), .init(.thirtyMinutes, BWText["thirtyMinutes"]),
+                .init(.oneHour, BWText["oneHour"]),
+            ])
+        }
+        SettingsGroup {
+            BWSelect(BWText["clearClipboard"], selection: clipboardClearing, options: [
+                .init(ClipboardClearing.never, BWText["never"]),
+                .init(.after(seconds: 10), BWText["tenSeconds"]),
+                .init(.after(seconds: 20), BWText["twentySeconds"]),
+                .init(.after(seconds: 30), BWText["thirtySeconds"]),
+                .init(.after(seconds: 60), BWText["oneMinute"]),
+                .init(.after(seconds: 120), BWText["twoMinutes"]),
+                .init(.after(seconds: 300), BWText["fiveMinutes"]),
+            ], hint: BWText["clearClipboardDesc"])
+            SettingsToggle(BWText["minimizeOnCopyToClipboard"], isOn: $preferences.minimizesOnCopy,
+                           hint: BWText["minimizeOnCopyToClipboardDesc"])
+            SettingsRow(BWText["showQuickCopyActionsInVault"]) {
+                help(.quickCopy, "showQuickCopyActionsDetailsDescription", "https://bitwarden.com/help/auto-fill-browser/#copy-credentials")
+                Toggle(BWText["showQuickCopyActionsInVault"], isOn: $preferences.showsQuickCopyActions)
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+            }
+        }
+    }
+
+    private var clipboardClearing: Binding<ClipboardClearing> {
+        Binding(get: { settings.clipboardClearing }, set: { clearing in change { $0.clipboardClearing = clearing } })
+    }
+
+    // MARK: Integrations
+
+    @ViewBuilder private var autoFill: some View {
+        SettingsGroup(BWText["autofillNoun"]) {
+            SettingsToggle(BWText["overrideDefaultBrowserAutoFillSettings"],
+                           isOn: Binding(get: { preferences.isAutoFillOn }, set: { preferences.setAutoFillOn?($0) }),
+                           hint: BWText["usePasskeysDesc"])
+                .disabled(preferences.setAutoFillOn == nil)
+            BWLink(BWText["autofillSettings"], size: 13, weight: 500, lineHeight: 18, startIcon: .externalLink) {
+                preferences.openAutoFillSettings?()
+            }
+            .disabled(preferences.openAutoFillSettings == nil)
+        }
+        SettingsGroup(BWText["autofillKeyboardShortcutSectionTitle"]) {
+            shortcut(.fill, title: BWText["enableAutotypeGaShortcut"], isOn: $preferences.isFillShortcutOn,
+                     hint: preferences.isFillShortcutOn ? BWText["important"] + " " + BWText["enableAutotypeShortcutDescription"] : nil)
+        }
+    }
+
+    private var ssh: some View {
+        SettingsGroup {
+            SettingsToggle(BWText["enableSshAgent"],
+                           isOn: Binding(get: { settings.sshAgent.isEnabled }, set: { isOn in change { $0.sshAgent.isEnabled = isOn } }),
+                           hint: BWText["enableSshAgentDesc"])
+            BWSelect(BWText["sshAgentPromptBehavior"],
+                     selection: Binding(get: { settings.sshAgent.prompt }, set: { prompt in change { $0.sshAgent.prompt = prompt } }),
+                     options: [.init(.always, BWText["sshAgentPromptBehaviorAlways"]),
+                               .init(.never, BWText["sshAgentPromptBehaviorNever"]),
+                               .init(.rememberUntilLock, BWText["sshAgentPromptBehaviorRememberUntilLock"])])
+                .disabled(!settings.sshAgent.isEnabled)
+        }
+    }
+
+    private func shortcut(_ which: AppPreferences.Shortcut, title: String, isOn: Binding<Bool>, hint: String? = nil) -> some View {
+        let shortcut = preferences.shortcut(which)
+        return VStack(alignment: .leading, spacing: 6) {
+            SettingsRow(title, hint: hint) {
+                Button { state.editedShortcut = which } label: {
+                    Text(shortcut.display).font(.system(size: 13, weight: .medium))
+                        .frame(minWidth: 62, minHeight: 20)
+                }
+                .buttonStyle(.bordered)
+                .help(BWText["editShortcut"])
+                .accessibilityLabel(BWText["editShortcut"])
+                .accessibilityValue(shortcut.display)
+                Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
+            }
+            if isOn.wrappedValue && !preferences.isAvailable(which) {
+                Label(BWText["invalidShortcut"], systemImage: "exclamationmark.circle").foregroundStyle(.theme(.vaultDanger))
+            }
+        }
+    }
+
+    private func help(_ topic: HelpTopic, _ textKey: String, _ page: String) -> some View {
+        Button { openHelp = topic } label: {
+            Image(systemName: "questionmark.circle").font(.system(size: 15))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(BWText["aboutThisSetting"])
+        .help(BWText["aboutThisSetting"])
+        .popover(isPresented: Binding(get: { openHelp == topic }, set: { if !$0 { openHelp = nil } })) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(BWText["aboutThisSetting"]).font(.headline)
+                Text(BWText[textKey]).fixedSize(horizontal: false, vertical: true)
+                if let url = URL(string: page) { Link(BWText["learnMore"], destination: url) }
+            }
+            .padding(18).frame(width: 320)
         }
     }
 }

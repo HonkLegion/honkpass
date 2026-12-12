@@ -48,13 +48,10 @@ import VaultModel
         navigation.page = .vault
         let provider = ProviderModel(request: .chooseLogin(services: []), asking: autoFill,
                                      actions: .init(openApp: { _ in }, finish: { _ in }))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 400),
-                              styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = AutoFillPreviewWindow()
         await measure("provider-open") {
             let host = NSHostingController(rootView: ProviderView(model: provider))
-            host.sizingOptions = []
-            window.contentViewController = host
+            window.mount(host)
             window.makeKeyAndOrderFront(nil)
         }
         await measure("provider-search") { provider.search = "Synthetic Login 1" }

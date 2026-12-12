@@ -26,7 +26,7 @@ struct ShortcutDialog: View {
     }
 
     var body: some View {
-        BWDialog(title: BWText["typeShortcut"], onClose: onClose) {
+        BWDialog(title: BWText["editShortcut"], symbol: "keyboard", onClose: onClose) {
             BWFormField(BWText["typeShortcut"], isFocused: true, error: showsError ? BWText["invalidShortcut"] : nil,
                         bottomMargin: 0) {
                 // The key label matches settings; the view under it hears the keys.
@@ -40,8 +40,8 @@ struct ShortcutDialog: View {
                     .accessibilityValue(typed?.display ?? "")
             }
         } footer: {
-            BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
             BWButton(BWText["cancel"], isBlock: false, action: onClose)
+            BWButton(BWText["save"], kind: .primary, isBlock: false, action: save)
         }
         // The shortcut in use does not answer while a new one is typed.
         .onAppear { preferences.isRecordingShortcut = true }

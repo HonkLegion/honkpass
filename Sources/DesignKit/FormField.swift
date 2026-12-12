@@ -137,6 +137,7 @@ public struct BWHint: View {
 /// (libs/components/src/form-field/field-container.directive.ts).
 public struct BWFieldContainer<Content: View>: View {
     private let isFocused: Bool
+    @Environment(\.vaultInspector) private var inspector
     private let hasError: Bool
     private let isHovered: Bool
     private let content: Content
@@ -152,11 +153,11 @@ public struct BWFieldContainer<Content: View>: View {
     }
 
     public var body: some View {
-        let radius = Metric.fieldCornerRadius
+        let radius = inspector ? 9 : Metric.fieldCornerRadius
         content
             .frame(minHeight: Metric.space(10) - 2)
             .padding(1)
-            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(isHovered && !isFocused ? .bgQuaternary : .bgSecondary)))
+            .background(RoundedRectangle(cornerRadius: radius).fill(.theme(inspector ? .vaultInput : (isHovered && !isFocused ? .bgQuaternary : .bgSecondary))))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.theme(borderColour), lineWidth: 1))
             // The ring is one more pixel outside the border.
             .overlay(RoundedRectangle(cornerRadius: radius + 1).strokeBorder(.theme(ringColour), lineWidth: 1).padding(-1))
@@ -165,7 +166,9 @@ public struct BWFieldContainer<Content: View>: View {
 
     private var borderColour: ThemeColor {
         if isFocused { return .borderBrand }
-        return hasError ? .borderDanger : .borderStrong
+        if hasError { return .borderDanger }
+        if inspector { return isHovered ? .vaultSymbol.opacity(0.5) : .vaultLine }
+        return .borderStrong
     }
 
     private var ringColour: ThemeColor {
