@@ -22,14 +22,16 @@ public final class UnixSSHAgentSocket: SSHAgentPort {
     }
 
     private let path: String
+    private let defaultAgent: DefaultSSHAgent?
     private let state = Mutex(Running())
     /// How many SSH clients are served at once; one more is turned away.
     private static let maximumClients = 16
     /// A client that sends nothing for so long is let go.
     private static let idleSeconds = 600.0
 
-    public init(path: String = UnixSSHAgentSocket.defaultPath) {
+    public init(path: String = UnixSSHAgentSocket.defaultPath, defaultAgent: DefaultSSHAgent? = nil) {
         self.path = path
+        self.defaultAgent = defaultAgent
     }
 
     deinit {
@@ -76,9 +78,11 @@ public final class UnixSSHAgentSocket: SSHAgentPort {
         Thread.detachNewThread { [weak self] in
             self?.accept(on: listener, generation: generation, requests: requests)
         }
+        await defaultAgent?.socketDidStart()
     }
 
     public func stop() async {
+        await defaultAgent?.socketWillStop()
         close(generation: nil)
     }
 

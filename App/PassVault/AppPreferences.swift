@@ -11,6 +11,9 @@ import Observation
 @MainActor @Observable
 final class AppPreferences {
     var updater: MacAppUpdater?
+    @ObservationIgnored var defaultSSHAgent: DefaultSSHAgent?
+    let openSSHConfiguration: OpenSSHConfiguration
+    var defaultSSHAgentStatus = DefaultSSHAgent.Status()
 
     enum Theme: String, CaseIterable {
         case system, light, dark
@@ -201,6 +204,11 @@ final class AppPreferences {
     }
 
     init(defaults: UserDefaults?) {
+        let files = FileManager.default
+        let folder = defaults == nil
+            ? files.temporaryDirectory.appendingPathComponent("HonkPass-OpenSSH-\(UUID().uuidString)")
+            : files.homeDirectoryForCurrentUser.appendingPathComponent(".ssh")
+        openSSHConfiguration = OpenSSHConfiguration(directory: folder)
         self.defaults = defaults
         theme = defaults?.string(forKey: Key.theme).flatMap(Theme.init(rawValue:)) ?? .system
         language = defaults?.string(forKey: Key.language)

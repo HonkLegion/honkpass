@@ -47,6 +47,7 @@ struct SettingsView: View {
     @FocusState private var focusedSection: SettingsSection?
     @State private var openHelp: HelpTopic?
     @State private var isChangingTouchID = false
+    @State private var isChangingDefaultSSHAgent = false
     @State private var updateMode: MacAppUpdater.Mode = .notify
     private var settings: EngineSettings { model.state.settings }
 
@@ -470,17 +471,38 @@ struct SettingsView: View {
         }
     }
 
-    private var ssh: some View {
+    @ViewBuilder private var ssh: some View {
+        let status = preferences.defaultSSHAgentStatus
         SettingsGroup {
             SettingsToggle(BWText["enableSshAgent"],
                            isOn: Binding(get: { settings.sshAgent.isEnabled }, set: { isOn in change { $0.sshAgent.isEnabled = isOn } }),
                            hint: BWText["enableSshAgentDesc"])
+            SettingsToggle(BWText["hpDefaultSSHAgent"],
+                           isOn: Binding(get: { preferences.defaultSSHAgentStatus.isSelected }, set: setDefaultSSHAgent),
+                           hint: BWText["hpDefaultSSHAgentHint"])
+                .disabled(isChangingDefaultSSHAgent || (!status.isSelected && (!settings.sshAgent.isEnabled || !status.isListening)))
+            if status.hasError {
+                Label(BWText["unexpectedError"], systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.theme(.vaultDanger))
+            }
             BWSelect(BWText["sshAgentPromptBehavior"],
                      selection: Binding(get: { settings.sshAgent.prompt }, set: { prompt in change { $0.sshAgent.prompt = prompt } }),
                      options: [.init(.always, BWText["sshAgentPromptBehaviorAlways"]),
                                .init(.never, BWText["sshAgentPromptBehaviorNever"]),
                                .init(.rememberUntilLock, BWText["sshAgentPromptBehaviorRememberUntilLock"])])
                 .disabled(!settings.sshAgent.isEnabled)
+        }
+        .task { await preferences.defaultSSHAgent?.refresh() }
+        OpenSSHSettings(model: model, toasts: state.toasts, editor: preferences.openSSHConfiguration)
+    }
+
+    private func setDefaultSSHAgent(_ enabled: Bool) {
+        guard let agent = preferences.defaultSSHAgent, !isChangingDefaultSSHAgent else { return }
+        isChangingDefaultSSHAgent = true
+        Task {
+            defer { isChangingDefaultSSHAgent = false }
+            await agent.setAsDefault(enabled)
+            preferences.defaultSSHAgentStatus = await agent.status
         }
     }
 

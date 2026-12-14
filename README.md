@@ -103,11 +103,28 @@ Browser logins use website addresses instead.
 
 ## SSH agent
 
-Enable the SSH agent in HonkPass.
-Then set the socket path once in Fish:
+Open Settings in HonkPass and select SSH. Enable the SSH agent.
+To use it by default, turn on **Use HonkPass as the default SSH agent**.
+This sets `SSH_AUTH_SOCK` for new apps in your macOS login session.
+Quit and reopen running clients, including Terminal.
+An explicit OpenSSH `IdentityAgent` setting or a shell override takes precedence.
+When the agent stops, HonkPass restores the previous value unless another app changed it.
+Turn off the default option to keep HonkPass from selecting itself when the agent starts again.
+
+For a persistent OpenSSH rule, select Configure automatically in Settings > SSH.
+Review the proposed change to `~/.ssh/config` before you confirm it.
+HonkPass appends a marked `Host *` block and leaves earlier host rules in place.
+If it detects a default `IdentityAgent`, HonkPass stops the edit. It does not read included files.
+The rule still points to the HonkPass socket after the app quits.
+
+Before each change to an existing file, HonkPass saves a copy in `~/.ssh/.honkpass-backups/`.
+Select Undo changes to remove the marked block and keep other edits.
+If HonkPass created the file and only its block remains, undo removes the file.
+
+To select HonkPass for the current Fish session, set its socket path:
 
 ```fish
-set -Ux SSH_AUTH_SOCK ~/.passvault-ssh-agent.sock
+set -gx SSH_AUTH_SOCK ~/.passvault-ssh-agent.sock
 ```
 
 With the vault unlocked, list its SSH public keys:

@@ -55,6 +55,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         // The pictures of the reference were taken with the quick copy buttons on.
         if isDevelopmentRun { preferences.showsQuickCopyActions = true }
         self.preferences = preferences
+        if !isDevelopmentRun {
+            preferences.defaultSSHAgent = DefaultSSHAgent(path: UnixSSHAgentSocket.defaultPath) { [weak preferences] status in
+                Task { @MainActor in preferences?.defaultSSHAgentStatus = status }
+            }
+        }
         // The engine exists from the start of the process, before and without any window.
         let ports: EnginePorts
         var notices: [EngineNotice] = []
@@ -115,7 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             // And it makes no socket in the home folder of the user.
             let withoutSocket = FakeSSHAgent()
             if isDevelopmentRun { fakeSSHAgent = withoutSocket }
-            let sshAgent: any SSHAgentPort = isDevelopmentRun ? withoutSocket : UnixSSHAgentSocket()
+            let sshAgent: any SSHAgentPort = isDevelopmentRun
+                ? withoutSocket : UnixSSHAgentSocket(defaultAgent: preferences.defaultSSHAgent)
             // And it asks for no finger and keeps no key in the Keychain of the user.
             let withoutKeychain = FakeBiometricKeys()
             if isDevelopmentRun { fakeBiometrics = withoutKeychain }
@@ -155,7 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         model.onVaultClosed = { [navigation] in navigation.closeItemViews() }
         navigation.sideNavigation = SideNavigationSize(saved: preferences.sideNavigationWidth.map { CGFloat($0) })
         navigation.onSideNavigationWidthChosen = { [preferences] width in preferences.sideNavigationWidth = Double(width) }
-        model.start()
+        if let defaultAgent = preferences.defaultSSHAgent {
+            Task { [model] in
+                await defaultAgent.prepareForLaunch()
+                model.start()
+            }
+        } else {
+            model.start()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -388,6 +401,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
                 sender.reply(toApplicationShouldTerminate: false)
                 return
             }
+            await preferences.defaultSSHAgent?.prepareForQuit()
             await engine.clearPendingClipboard()
             sender.reply(toApplicationShouldTerminate: true)
         }

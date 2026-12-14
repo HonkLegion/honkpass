@@ -314,6 +314,7 @@ App/PassVault/Screens/LogInScreen.swift
 App/PassVault/Screens/LoginAppRow.swift
 App/PassVault/Screens/LoginProgressScreen.swift
 App/PassVault/Screens/MasterPasswordPrompt.swift
+App/PassVault/Screens/OpenSSHSettings.swift
 App/PassVault/Screens/QuickAccessView.swift
 App/PassVault/Screens/RunningAppsPicker.swift
 App/PassVault/Screens/SendPanel.swift
@@ -532,6 +533,7 @@ Sources/EngineFakes/ManualClock.swift
 Sources/EngineLive/AppSignature.swift
 Sources/EngineLive/BitwardenCrypto.swift
 Sources/EngineLive/BrowserInputText.swift
+Sources/EngineLive/DefaultSSHAgent.swift
 Sources/EngineLive/Development/DevelopmentSeed.swift
 Sources/EngineLive/Development/MailCatcher.swift
 Sources/EngineLive/FileAccountStore.swift
@@ -543,6 +545,7 @@ Sources/EngineLive/MacActiveField.swift
 Sources/EngineLive/MacAppUpdater.swift
 Sources/EngineLive/MacClipboard.swift
 Sources/EngineLive/MacSystemEvents.swift
+Sources/EngineLive/OpenSSHConfiguration.swift
 Sources/EngineLive/Passkeys.swift
 Sources/EngineLive/PwnedPasswords.swift
 Sources/EngineLive/SDKState.swift
@@ -586,12 +589,14 @@ Tests/DesignKitTests/TableLayoutTests.swift
 Tests/EngineLiveTests/AppSignatureTests.swift
 Tests/EngineLiveTests/AppUpdateTests.swift
 Tests/EngineLiveTests/AuthenticationResponsivenessTests.swift
+Tests/EngineLiveTests/DefaultSSHAgentTests.swift
 Tests/EngineLiveTests/FileAccountStoreTests.swift
 Tests/EngineLiveTests/FillInputTests.swift
 Tests/EngineLiveTests/GeneratorTests.swift
 Tests/EngineLiveTests/GravatarTests.swift
 Tests/EngineLiveTests/IdleWatchTests.swift
 Tests/EngineLiveTests/LocalServerTests.swift
+Tests/EngineLiveTests/OpenSSHConfigurationTests.swift
 Tests/EngineLiveTests/OrganizationServerTests.swift
 Tests/EngineLiveTests/PwnedPasswordsTests.swift
 Tests/EngineLiveTests/SSHAgentTests.swift
