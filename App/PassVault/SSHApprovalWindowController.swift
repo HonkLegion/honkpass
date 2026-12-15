@@ -31,7 +31,7 @@ final class SSHApprovalWindowController: NSObject, NSWindowDelegate {
         }
         let panel: SSHApprovalPanel
         if let window { panel = window } else {
-            panel = SSHApprovalPanel(model: model) { [weak self] id, allowed in self?.answer(id: id, allowed: allowed) }
+            panel = SSHApprovalPanel(model: model) { [weak self] id, decision in self?.answer(id: id, decision: decision) }
             panel.delegate = self
             panel.sharingType = preferences.allowsScreenshots ? .readOnly : .none
             window = panel
@@ -45,13 +45,13 @@ final class SSHApprovalWindowController: NSObject, NSWindowDelegate {
         if changed { panel.focusSafely() }
     }
 
-    private func answer(id: UUID, allowed: Bool) {
+    private func answer(id: UUID, decision: SSHDecision) {
         guard let panel = window, panel.requestID == id else { return }
-        if allowed {
+        if decision != .deny {
             guard model.state.session.isUnlocked else { return }
             guard model.state.sshApproval?.id == id else { return }
             panel.setDecisionPending()
-            Task { [model] in await model.answerSSHApproval(id: id, isAllowed: allowed) }
+            Task { [model] in await model.answerSSHApproval(id: id, decision: decision) }
         } else {
             guard model.state.sshUnlockRequest?.id == id || model.state.sshApproval?.id == id else { return }
             panel.setDecisionPending()

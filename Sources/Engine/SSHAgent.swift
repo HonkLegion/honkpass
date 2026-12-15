@@ -57,10 +57,12 @@ public struct SSHSignRequest: Sendable, Equatable {
     /// An untrusted client claim. It never authorizes remembered use of a key.
     public var hostFingerprint: String?
     public var verifiedDestination: SSHVerifiedDestination?
+    /// Supplied only by the local port after it verifies the caller and the Git envelope.
+    public var verifiedGitSigner: SSHGitSigner?
 
     public init(publicKeyBlob: Data, data: Data, flags: UInt32 = 0, processName: String = "", isForwarding: Bool = false,
                 namespace: String? = nil, hostFingerprint: String? = nil, verifiedDestination: SSHVerifiedDestination? = nil,
-                requesterApplicationURL: URL? = nil) {
+                requesterApplicationURL: URL? = nil, verifiedGitSigner: SSHGitSigner? = nil) {
         self.publicKeyBlob = publicKeyBlob
         self.data = data
         self.flags = flags
@@ -70,6 +72,7 @@ public struct SSHSignRequest: Sendable, Equatable {
         self.namespace = namespace
         self.hostFingerprint = hostFingerprint
         self.verifiedDestination = verifiedDestination
+        self.verifiedGitSigner = verifiedGitSigner
     }
 }
 
@@ -90,6 +93,39 @@ public struct SSHVerifiedDestination: Sendable, Equatable {
     }
 }
 
+public enum SSHDecision: Sendable { case deny, once, untilLock }
+
+public struct SSHGitSigner: Sendable, Equatable {
+    public let app: AppAddress
+    public let helpers: [Data]
+    public let publicKeyBlob: Data
+    public let data: Data
+
+    public init(app: AppAddress, helpers: [Data], publicKeyBlob: Data, data: Data) {
+        self.app = app
+        self.helpers = helpers
+        self.publicKeyBlob = publicKeyBlob
+        self.data = data
+    }
+}
+
+struct SSHGitGrant: Hashable {
+    let itemID: String
+    let key: Data
+    let app: AppAddress
+    let helpers: [Data]
+
+    init?(itemID: String, request: SSHSignRequest) {
+        guard request.namespace == "git", !request.isForwarding, request.flags == 0,
+              request.verifiedDestination == nil, let signer = request.verifiedGitSigner,
+              signer.publicKeyBlob == request.publicKeyBlob, signer.data == request.data else { return nil }
+        self.itemID = itemID
+        key = signer.publicKeyBlob
+        app = signer.app
+        helpers = signer.helpers
+    }
+}
+
 struct SSHAuthorization: Hashable {
     let itemID: String
     let publicKeyBlob: Data
@@ -97,7 +133,7 @@ struct SSHAuthorization: Hashable {
     let isForwarding: Bool
 
     init?(itemID: String, request: SSHSignRequest) {
-        guard let verified = request.verifiedDestination, !verified.hostFingerprint.isEmpty,
+        guard request.namespace == nil, let verified = request.verifiedDestination, !verified.hostFingerprint.isEmpty,
               verified.publicKeyBlob == request.publicKeyBlob, verified.data == request.data,
               request.flags == 0, verified.isForwarding == request.isForwarding else { return nil }
         self.itemID = itemID
@@ -119,6 +155,7 @@ public struct SSHApproval: Sendable, Codable, Equatable, Identifiable {
     public var keyName: String
     public var processName: String
     public var requesterApplicationURL: URL?
+    public var verifiedGitApp: AppAddress?
     public var action: Action
     public var isForwarding: Bool
     public var publicKeyFingerprint: String?

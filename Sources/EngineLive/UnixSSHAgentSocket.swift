@@ -158,10 +158,15 @@ public final class UnixSSHAgentSocket: SSHAgentPort {
             case .identities:
                 reply = SSHAgentReply.identities(Self.wait { await requests.sshIdentities() })
             case .sign(let publicKeyBlob, let data, let flags):
-                let request = SSHSignRequest(publicKeyBlob: publicKeyBlob, data: data, flags: flags, processName: process.name,
+                let caller = flags == 0 && bindings.isUnbound && SSHWire.isGitSignature(data)
+                    ? SSHGitCaller.resolve(socket: client) : nil
+                let signer = caller.map { SSHGitSigner(app: $0.app, helpers: $0.helpers, publicKeyBlob: publicKeyBlob, data: data) }
+                let request = SSHSignRequest(publicKeyBlob: publicKeyBlob, data: data, flags: flags,
+                                             processName: caller?.bundle.deletingPathExtension().lastPathComponent ?? process.name,
                                              isForwarding: bindings.isForwarding, namespace: SSHWire.namespace(ofSigned: data),
                                              verifiedDestination: bindings.verifiedDestination(publicKey: publicKeyBlob, data: data, flags: flags),
-                                             requesterApplicationURL: process.applicationURL)
+                                             requesterApplicationURL: caller?.bundle ?? process.applicationURL,
+                                             verifiedGitSigner: signer)
                 reply = waitForSignature(client: client, generation: generation) {
                     await requests.sshSignature(for: request)
                 }.map(SSHAgentReply.signature) ?? SSHAgentReply.failure

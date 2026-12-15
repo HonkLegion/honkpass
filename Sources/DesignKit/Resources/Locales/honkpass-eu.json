@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Baimendu behin" },
+  "hpSSHUntilLock": { "m": "Baimendu kutxa blokeatu arte" },
   "hpSSHSetup": { "m": "Konfiguratu automatikoki…" },
   "hpSSHUndo": { "m": "Desegin aldaketak…" },
   "hpSSHRuleHint": { "m": "Gehitu araua fitxategiaren amaieran. HonkPass itxi ondoren ere indarrean dago." },

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Tillat én gang" },
+  "hpSSHUntilLock": { "m": "Tillat til hvelvet låses" },
   "hpSSHSetup": { "m": "Konfigurer automatisk…" },
   "hpSSHUndo": { "m": "Angre endringer…" },
   "hpSSHRuleHint": { "m": "Legg regelen sist i filen. Den gjelder også etter at HonkPass er avsluttet." },

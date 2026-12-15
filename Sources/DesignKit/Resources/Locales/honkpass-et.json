@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Luba üks kord" },
+  "hpSSHUntilLock": { "m": "Luba hoidla lukustamiseni" },
   "hpSSHSetup": { "m": "Seadista automaatselt…" },
   "hpSSHUndo": { "m": "Võta muudatused tagasi…" },
   "hpSSHRuleHint": { "m": "Lisa reegel faili lõppu. See kehtib ka pärast HonkPassi sulgemist." },

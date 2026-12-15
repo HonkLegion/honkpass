@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Tillåt en gång" },
+  "hpSSHUntilLock": { "m": "Tillåt tills valvet låses" },
   "hpSSHSetup": { "m": "Konfigurera automatiskt…" },
   "hpSSHUndo": { "m": "Ångra ändringar…" },
   "hpSSHRuleHint": { "m": "Lägg regeln sist i filen. Den gäller även när HonkPass har avslutats." },

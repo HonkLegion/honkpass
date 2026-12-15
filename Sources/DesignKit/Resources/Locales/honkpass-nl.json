@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Eenmalig toestaan" },
+  "hpSSHUntilLock": { "m": "Toestaan tot de kluis vergrendelt" },
   "hpSSHSetup": { "m": "Automatisch instellen…" },
   "hpSSHUndo": { "m": "Wijzigingen terugdraaien…" },
   "hpSSHRuleHint": { "m": "Zet de regel aan het einde van het bestand. De regel blijft actief als je HonkPass afsluit." },

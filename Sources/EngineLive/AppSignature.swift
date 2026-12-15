@@ -29,6 +29,10 @@ enum AppSignature {
         var code: SecCode?
         let attributes = [kSecGuestAttributePid: processID] as CFDictionary
         guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess, let code else { return nil }
+        return ofCode(code)
+    }
+
+    static func ofCode(_ code: SecCode) -> AppAddress? {
         var staticCode: SecStaticCode?
         guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
         return address(of: staticCode) { requirement in

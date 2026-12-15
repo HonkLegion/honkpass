@@ -659,6 +659,7 @@ struct SmokeTest {
             // The SSH agent: turned on in the settings it offers the key of the vault, the use of
             // the key asks in a dialog, and "authorize" lets it sign.
             if let fakeSSHAgent {
+                check((try? await SSHGitSmoke().run()) == true, "Git and ssh-keygen identify the signed calling app")
                 var withAgent = model.state.settings
                 withAgent.sshAgent = SSHAgentSettings(isEnabled: true, prompt: .always)
                 try? await model.setSettings(withAgent)
@@ -718,6 +719,33 @@ struct SmokeTest {
                     if let pending = model.state.sshApproval { await model.cancelSSHRequest(id: pending.id) }
                     let signature = await asking.value
                     check(signature?.isEmpty == false && model.state.sshApproval == nil, "\"authorize\" lets the key sign")
+
+                    if let app = AppAddress(bundleID: "test.Git", developer: AppAddress.apple) {
+                        let data = Data("synthetic commit".utf8)
+                        let proof = SSHGitSigner(app: app, helpers: [], publicKeyBlob: key.publicKeyBlob, data: data)
+                        let git = SSHSignRequest(publicKeyBlob: key.publicKeyBlob, data: data, processName: "Git",
+                                                 namespace: "git", verifiedGitSigner: proof)
+                        let first = Task { await client.sshSignature(for: git) }
+                        await wait { model.state.sshApproval?.verifiedGitApp == app && sshApprovalWindow.window?.isVisible == true }
+                        let panel = sshApprovalWindow.window
+                        panel?.press(.return, givesContentTheKeyboard: false)
+                        await settle()
+                        check(model.state.sshApproval?.verifiedGitApp == app, "Return alone does not grant Git consent")
+                        for _ in 0..<8 {
+                            panel?.press(.tab, givesContentTheKeyboard: false)
+                            if (panel?.firstResponder as? NSButton)?.title == BWText["hpSSHUntilLock"] {
+                                panel?.press(.return, givesContentTheKeyboard: false)
+                                break
+                            }
+                        }
+                        await wait { model.state.sshApproval == nil }
+                        if let pending = model.state.sshApproval { await model.cancelSSHRequest(id: pending.id) }
+                        check(await first.value != nil, "Tab and Return approve Git until lock")
+                        let again = Task { await client.sshSignature(for: git) }
+                        await settle()
+                        if let pending = model.state.sshApproval { await model.cancelSSHRequest(id: pending.id) }
+                        check(await again.value != nil, "the next Git signature needs no second click")
+                    }
 
                     let denied = Task {
                         await client.sshSignature(for: SSHSignRequest(publicKeyBlob: key.publicKeyBlob, data: Data("synthetic".utf8)))

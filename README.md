@@ -104,6 +104,12 @@ Browser logins use website addresses instead.
 ## SSH agent
 
 Open Settings in HonkPass and select SSH. Enable the SSH agent.
+For Git signatures, select **Allow once** or **Allow until vault locks**.
+HonkPass offers the second choice only when it can identify a local signed app.
+The approval covers Git signatures across repositories for that app, its helper programs and the selected key.
+It does not cover SSH logins, forwarded requests or other signature types.
+Lock the vault to clear the approval. Changing the account, SSH settings or available keys also clears it.
+
 To use it by default, turn on **Use HonkPass as the default SSH agent**.
 This sets `SSH_AUTH_SOCK` for new apps in your macOS login session.
 Quit and reopen running clients, including Terminal.

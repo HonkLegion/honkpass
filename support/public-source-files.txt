@@ -298,6 +298,7 @@ App/PassVault/QuickAccess.swift
 App/PassVault/RootView.swift
 App/PassVault/SSHApprovalPanel.swift
 App/PassVault/SSHApprovalWindowController.swift
+App/PassVault/SSHGitSmoke.swift
 App/PassVault/Scenes.swift
 App/PassVault/Screens/AssignCollectionsDialog.swift
 App/PassVault/Screens/AttachmentsDialog.swift
@@ -550,6 +551,7 @@ Sources/EngineLive/Passkeys.swift
 Sources/EngineLive/PwnedPasswords.swift
 Sources/EngineLive/SDKState.swift
 Sources/EngineLive/SSHAgentWire.swift
+Sources/EngineLive/SSHGitCaller.swift
 Sources/EngineLive/SSHKeys.swift
 Sources/EngineLive/Sends.swift
 Sources/EngineLive/SystemCredentialIdentities.swift

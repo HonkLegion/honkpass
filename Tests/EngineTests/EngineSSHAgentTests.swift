@@ -182,6 +182,54 @@ import VaultModel
         #expect(await client.sshSignature(for: request()) == nil)
     }
 
+    @Test(arguments: [SSHAgentPrompt.always, .rememberUntilLock])
+    func explicitGitConsentIsLocalToOneAppAndUnlock(_ prompt: SSHAgentPrompt) async throws {
+        let (engine, _, client) = try await makeAgent(prompt: prompt)
+        let app = try #require(AppAddress(bundleID: "test.client", developer: AppAddress.apple))
+        let other = try #require(AppAddress(bundleID: "test.client", developer: "1234567890"))
+        func git(_ app: AppAddress, data: String, helper: UInt8 = 1) -> SSHSignRequest {
+            let bytes = Data(data.utf8)
+            let proof = SSHGitSigner(app: app, helpers: [Data([helper])], publicKeyBlob: keyBlob, data: bytes)
+            return SSHSignRequest(publicKeyBlob: keyBlob, data: bytes, processName: "Git", namespace: "git", verifiedGitSigner: proof)
+        }
+        func ask(_ request: SSHSignRequest, _ decision: SSHDecision, eligible: Bool) async throws {
+            async let result = client.sshSignature(for: request)
+            let approval = try #require(try await nextState(of: engine) { $0.sshApproval != nil }.sshApproval)
+            #expect((approval.verifiedGitApp != nil) == eligible)
+            await engine.answerSSHApproval(id: approval.id, decision: decision)
+            let actual = await result
+            #expect(actual == (decision == .deny ? nil : Data("fake-signature:item-6:".utf8) + request.data))
+        }
+        let first = git(app, data: "one")
+        try await ask(first, .once, eligible: true)
+        try await ask(first, .untilLock, eligible: true)
+        #expect(await client.sshSignature(for: git(app, data: "two")) == Data("fake-signature:item-6:two".utf8))
+        try await ask(git(other, data: "two"), .deny, eligible: true)
+        try await ask(git(app, data: "two", helper: 2), .deny, eligible: true)
+        var swapped = first
+        swapped.verifiedGitSigner = SSHGitSigner(app: app, helpers: [Data([1])],
+                                                 publicKeyBlob: Data("different key".utf8), data: first.data)
+        try await ask(swapped, .deny, eligible: false)
+        var changed = first
+        changed.data.append(0)
+        try await ask(changed, .deny, eligible: false)
+        var forwarded = first
+        forwarded.isForwarding = true
+        try await ask(forwarded, .deny, eligible: false)
+        var file = first
+        file.namespace = "file"
+        try await ask(file, .deny, eligible: false)
+        try await ask(request("git"), .untilLock, eligible: false)
+        try await ask(request("git"), .deny, eligible: false)
+        var settings = await engine.state.settings
+        settings.sshAgent.prompt = prompt == .always ? .rememberUntilLock : .always
+        try await engine.setSettings(settings)
+        try await ask(first, .untilLock, eligible: true)
+        await engine.lock()
+        try await engine.unlock(masterPassword: FakeAccount.demo.masterPassword)
+        try await ask(first, .deny, eligible: true)
+    }
+
     @Test func anAnswerIsRememberedForItsPlaceUntilTheVaultLocks() async throws {
         let (engine, _, client) = try await makeAgent(prompt: .rememberUntilLock)
         func signs(_ request: SSHSignRequest, asking: Bool) async throws -> Data? {

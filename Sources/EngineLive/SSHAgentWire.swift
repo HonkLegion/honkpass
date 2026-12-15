@@ -83,6 +83,17 @@ enum SSHWire {
 
     /// The namespace of data that `ssh-keygen -Y sign` asks a signature for ("git", "file");
     /// nil for the data of a log-in. PROTOCOL.sshsig: "SSHSIG", then the namespace.
+    static func isGitSignature(_ data: Data) -> Bool {
+        var input = SSHReader(data)
+        guard input.bytes(6) == Data("SSHSIG".utf8),
+              input.string(maximum: 3) == Data("git".utf8),
+              input.string(maximum: 0) == Data(),
+              let algorithm = input.string(maximum: 6),
+              let digest = input.string(maximum: 64), input.remaining == 0 else { return false }
+        return (algorithm == Data("sha256".utf8) && digest.count == 32)
+            || (algorithm == Data("sha512".utf8) && digest.count == 64)
+    }
+
     static func namespace(ofSigned data: Data) -> String? {
         let magic = Data("SSHSIG".utf8)
         guard data.count > magic.count, data.prefix(magic.count) == magic else { return nil }
@@ -143,6 +154,7 @@ struct SSHSessionBindings {
     private var destination: Binding?
     private var failed = false
     private(set) var isForwarding = false
+    var isUnbound: Bool { !failed && sessions.isEmpty && !isForwarding }
 
     mutating func bind(hostKey: Data, sessionID: Data, signature: Data, forwarding: Bool) -> Bool {
         isForwarding = isForwarding || forwarding

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Permite o dată" },
+  "hpSSHUntilLock": { "m": "Permite până la blocarea seifului" },
   "hpSSHSetup": { "m": "Configurează automat…" },
   "hpSSHUndo": { "m": "Anulează modificările…" },
   "hpSSHRuleHint": { "m": "Adaugă regula la sfârșitul fișierului. Rămâne activă după închiderea HonkPass." },

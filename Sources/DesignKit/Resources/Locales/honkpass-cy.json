@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Caniatáu unwaith" },
+  "hpSSHUntilLock": { "m": "Caniatáu nes bod y gladdgell yn cloi" },
   "hpSSHSetup": { "m": "Ffurfweddu yn awtomatig…" },
   "hpSSHUndo": { "m": "Dadwneud newidiadau…" },
   "hpSSHRuleHint": { "m": "Ychwanegwch y rheol at ddiwedd y ffeil. Mae’n parhau ar waith ar ôl cau HonkPass." },

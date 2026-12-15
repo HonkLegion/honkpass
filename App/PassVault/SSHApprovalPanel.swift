@@ -14,13 +14,14 @@ final class SSHApprovalPanel: NSPanel {
 
     private enum UnlockMethod { case biometrics, pin, masterPassword }
     private let model: AppModel
-    private let answer: (UUID, Bool) -> Void
+    private let answer: (UUID, SSHDecision) -> Void
     private let glass = PopupGlass.panel(cornerRadius: Metric.sshPromptCornerRadius)
     private let content = PanelContent()
     private var stack = NSStackView()
     private var focusControls: [NSControl] = []
     private var secretField: NSSecureTextField?
     private var allowButton: NSButton?
+    private var rememberButton: NSButton?
     private var denyButton: NSButton?
     private var closeButton: NSButton?
     private var pendingLabel: NSTextField?
@@ -55,7 +56,7 @@ final class SSHApprovalPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    init(model: AppModel, answer: @escaping (UUID, Bool) -> Void) {
+    init(model: AppModel, answer: @escaping (UUID, SSHDecision) -> Void) {
         self.model = model
         self.answer = answer
         super.init(contentRect: NSRect(x: 0, y: 0, width: Metric.sshPromptWidth, height: 360),
@@ -103,6 +104,7 @@ final class SSHApprovalPanel: NSPanel {
         pendingLabel?.isHidden = (state.sshPendingRequestCount ?? 1) <= 1
         let busy = state.activity != nil || unlockTask != nil || sentDecision
         allowButton?.isEnabled = !busy
+        rememberButton?.isEnabled = !busy
         secretField?.isEnabled = !busy
         if isUnlocking { allowButton?.title = busy ? progressTitle : unlockTitle }
         fitContent()
@@ -219,7 +221,9 @@ final class SSHApprovalPanel: NSPanel {
 
         let deny = button(BWText["deny"], action: #selector(deny(_:)))
         deny.tintProminence = .none
-        let allow = button(isUnlocking ? unlockTitle : BWText["authorize"], action: #selector(allow(_:)))
+        let canRemember = !isUnlocking && model.state.sshApproval?.verifiedGitApp != nil
+        let single = canRemember ? BWText["hpSSHOnce"] : BWText["authorize"]
+        let allow = button(isUnlocking ? unlockTitle : single, action: #selector(allow(_:)))
         allow.bezelColor = NativeColor.accent
         allow.tintProminence = .primary
         denyButton = deny
@@ -232,6 +236,16 @@ final class SSHApprovalPanel: NSPanel {
         for control in [deny, allow] {
             control.controlSize = .large
             control.widthAnchor.constraint(greaterThanOrEqualToConstant: 100).isActive = true
+        }
+        rememberButton = nil
+        if canRemember {
+            let remember = button(BWText["hpSSHUntilLock"], action: #selector(remember(_:)))
+            remember.controlSize = .large
+            remember.tintProminence = .none
+            rememberButton = remember
+            focusControls.insert(remember, at: focusControls.count - 2)
+            stack.insertArrangedSubview(remember, at: stack.arrangedSubviews.count - 1)
+            remember.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         fitContent()
     }
@@ -283,6 +297,11 @@ final class SSHApprovalPanel: NSPanel {
             let vault = label(BWText["honkpassSSHVault", account.email, account.serverURL.host() ?? ""], size: TextStyle.sm.size)
             stack.addArrangedSubview(vault)
             vault.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        if let app = approval.verifiedGitApp {
+            let identity = label(app.bundleID + " · " + app.developer, size: TextStyle.xs.size, secondary: true)
+            stack.addArrangedSubview(identity)
+            identity.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         if let host = approval.verifiedHostFingerprint {
             let server = label(BWText["honkpassSSHVerifiedHost", host], size: TextStyle.xs.size)
@@ -359,13 +378,19 @@ final class SSHApprovalPanel: NSPanel {
 
     @objc private func allow(_ sender: NSButton) {
         guard sender === allowButton, !sentDecision, let id = requestID else { return }
-        if isUnlocking { unlock(id: id) } else { answer(id, true) }
+        if isUnlocking { unlock(id: id) } else { answer(id, .once) }
+    }
+
+    @objc private func remember(_ sender: NSButton) {
+        guard sender === rememberButton, !sentDecision, let id = requestID,
+              !isUnlocking, model.state.sshApproval?.verifiedGitApp != nil else { return }
+        answer(id, .untilLock)
     }
 
     @objc private func deny(_ sender: NSButton) {
         guard focusControls.contains(where: { $0 === sender }), let id = requestID else { return }
         clearSecret()
-        answer(id, false)
+        answer(id, .deny)
     }
 
     @objc private func submitSecret(_ sender: NSSecureTextField) {
@@ -421,7 +446,7 @@ final class SSHApprovalPanel: NSPanel {
     }
 
     override func performClose(_ sender: Any?) {
-        if let id = requestID { clearSecret(); answer(id, false) }
+        if let id = requestID { clearSecret(); answer(id, .deny) }
     }
 
     override func keyDown(with event: NSEvent) {

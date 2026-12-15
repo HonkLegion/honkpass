@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Autoriser une fois" },
+  "hpSSHUntilLock": { "m": "Autoriser jusqu’au verrouillage du coffre" },
   "hpSSHSetup": { "m": "Configurer automatiquement…" },
   "hpSSHUndo": { "m": "Annuler les modifications…" },
   "hpSSHRuleHint": { "m": "Placez la règle en fin de fichier. Elle reste active après la fermeture de HonkPass." },

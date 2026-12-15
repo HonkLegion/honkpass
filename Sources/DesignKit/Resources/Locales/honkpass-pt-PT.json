@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Permitir uma vez" },
+  "hpSSHUntilLock": { "m": "Permitir até o cofre ser bloqueado" },
   "hpSSHSetup": { "m": "Configurar automaticamente…" },
   "hpSSHUndo": { "m": "Anular alterações…" },
   "hpSSHRuleHint": { "m": "Adicione a regra no fim do ficheiro. Mantém-se ativa depois de fechar o HonkPass." },

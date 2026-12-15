@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Tillat éin gong" },
+  "hpSSHUntilLock": { "m": "Tillat til kvelvet vert låst" },
   "hpSSHSetup": { "m": "Set opp automatisk…" },
   "hpSSHUndo": { "m": "Angra endringar…" },
   "hpSSHRuleHint": { "m": "Legg regelen sist i fila. Han gjeld òg etter at du avsluttar HonkPass." },

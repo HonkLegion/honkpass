@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Povolit jednou" },
+  "hpSSHUntilLock": { "m": "Povolit do zamčení trezoru" },
   "hpSSHSetup": { "m": "Nastavit automaticky…" },
   "hpSSHUndo": { "m": "Vrátit změny…" },
   "hpSSHRuleHint": { "m": "Pravidlo patří na konec souboru. Platí i po ukončení HonkPassu." },

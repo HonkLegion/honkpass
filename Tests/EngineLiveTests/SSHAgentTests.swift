@@ -8,6 +8,23 @@ import Testing
 /// The SSH agent of the live adapters: the messages, the key of the SDK, and the socket with
 /// the SSH tools of the system as its clients. The keys are made here and kept nowhere.
 @Suite(.serialized) struct SSHAgentTests {
+    @Test func onlyCompleteGitEnvelopesCanReuseConsent() {
+        func envelope(_ namespace: String, _ hash: String, _ count: Int) -> Data {
+            var data = Data("SSHSIG".utf8)
+            for field in [Data(namespace.utf8), Data(), Data(hash.utf8), Data(repeating: 1, count: count)] {
+                data += SSHWire.string(field)
+            }
+            return data
+        }
+        let valid = envelope("git", "sha512", 64)
+        #expect(SSHWire.isGitSignature(valid))
+        #expect(SSHWire.isGitSignature(envelope("git", "sha256", 32)))
+        #expect(!SSHWire.isGitSignature(envelope("file", "sha512", 64)))
+        #expect(!SSHWire.isGitSignature(envelope("git", "sha512", 32)))
+        #expect(!SSHWire.isGitSignature(valid + Data([0])))
+        #expect(!SSHWire.isGitSignature(valid.dropLast()))
+    }
+
     /// A stand-in for the engine: it offers one key and signs with it.
     private final class OneKey: SSHAgentRequests, @unchecked Sendable {
         let key: OpenSSHEd25519Key

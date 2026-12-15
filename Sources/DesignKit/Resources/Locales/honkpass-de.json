@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Einmal erlauben" },
+  "hpSSHUntilLock": { "m": "Bis zur Tresorsperre erlauben" },
   "hpSSHSetup": { "m": "Automatisch einrichten…" },
   "hpSSHUndo": { "m": "Änderungen rückgängig machen…" },
   "hpSSHRuleHint": { "m": "Die Regel gehört ans Dateiende. Sie gilt auch nach dem Beenden von HonkPass." },

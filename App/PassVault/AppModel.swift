@@ -164,8 +164,8 @@ final class AppModel {
         try await engine.fillAndSaveApp(field, of: id, into: target)
     }
 
-    func answerSSHApproval(id: UUID, isAllowed: Bool) async {
-        await engine.answerSSHApproval(id: id, isAllowed: isAllowed)
+    func answerSSHApproval(id: UUID, decision: SSHDecision) async {
+        await engine.answerSSHApproval(id: id, decision: decision)
     }
 
     func send(id: String) async throws -> VaultSend {

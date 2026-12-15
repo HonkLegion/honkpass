@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Tillad én gang" },
+  "hpSSHUntilLock": { "m": "Tillad indtil boksen låses" },
   "hpSSHSetup": { "m": "Indstil automatisk…" },
   "hpSSHUndo": { "m": "Fortryd ændringer…" },
   "hpSSHRuleHint": { "m": "Tilføj reglen sidst i filen. Den gælder også efter lukning af HonkPass." },

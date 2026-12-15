@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Salli kerran" },
+  "hpSSHUntilLock": { "m": "Salli holvin lukitsemiseen asti" },
   "hpSSHSetup": { "m": "Määritä automaattisesti…" },
   "hpSSHUndo": { "m": "Kumoa muutokset…" },
   "hpSSHRuleHint": { "m": "Lisää sääntö tiedoston loppuun. Se on voimassa myös HonkPassin sulkemisen jälkeen." },

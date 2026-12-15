@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Dopusti jednom" },
+  "hpSSHUntilLock": { "m": "Dopusti do zaključavanja trezora" },
   "hpSSHSetup": { "m": "Postavi automatski…" },
   "hpSSHUndo": { "m": "Poništi promjene…" },
   "hpSSHRuleHint": { "m": "Dodajte pravilo na kraj datoteke. Vrijedi i nakon zatvaranja HonkPassa." },

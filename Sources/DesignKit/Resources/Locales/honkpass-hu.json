@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Egyszeri engedély" },
+  "hpSSHUntilLock": { "m": "Engedélyezés a széf zárolásáig" },
   "hpSSHSetup": { "m": "Automatikus beállítás…" },
   "hpSSHUndo": { "m": "Módosítások visszavonása…" },
   "hpSSHRuleHint": { "m": "A szabály a fájl végére kerül. A HonkPass bezárása után is érvényes." },

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Zezwól raz" },
+  "hpSSHUntilLock": { "m": "Zezwól do zablokowania sejfu" },
   "hpSSHSetup": { "m": "Skonfiguruj automatycznie…" },
   "hpSSHUndo": { "m": "Cofnij zmiany…" },
   "hpSSHRuleHint": { "m": "Dodaj regułę na końcu pliku. Działa również po zamknięciu HonkPass." },

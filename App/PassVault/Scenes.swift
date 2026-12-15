@@ -617,11 +617,15 @@ struct SceneDriver {
                     if scene == "ssh-approval-locked" { await model.lock() }
                     if scene.hasPrefix("ssh-approval") { mainWindow.close() }
                     let applicationURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal")
+                    let signer = AppAddress(bundleID: "com.apple.Terminal", developer: AppAddress.apple).map {
+                        SSHGitSigner(app: $0, helpers: [], publicKeyBlob: key.publicKeyBlob, data: Data("synthetic".utf8))
+                    }
                     Task {
                         _ = await client.sshSignature(for: SSHSignRequest(publicKeyBlob: key.publicKeyBlob, data: Data("synthetic".utf8),
                                                                           processName: applicationURL == nil ? "ssh" : "Terminal",
                                                                           isForwarding: isForwarded, namespace: isForwarded ? nil : "git",
-                                                                          requesterApplicationURL: applicationURL))
+                                                                          requesterApplicationURL: applicationURL,
+                                                                          verifiedGitSigner: isForwarded ? nil : signer))
                     }
                     if scene == "ssh-approval-queue" {
                         Task {

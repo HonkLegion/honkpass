@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Consenti una volta" },
+  "hpSSHUntilLock": { "m": "Consenti fino al blocco della cassaforte" },
   "hpSSHSetup": { "m": "Configura automaticamente…" },
   "hpSSHUndo": { "m": "Annulla modifiche…" },
   "hpSSHRuleHint": { "m": "Inserisci la regola alla fine del file. Rimane attiva anche dopo la chiusura di HonkPass." },

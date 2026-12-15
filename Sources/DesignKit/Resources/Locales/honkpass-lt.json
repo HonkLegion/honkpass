@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Leisti kartą" },
+  "hpSSHUntilLock": { "m": "Leisti, kol saugykla bus užrakinta" },
   "hpSSHSetup": { "m": "Nustatyti automatiškai…" },
   "hpSSHUndo": { "m": "Atšaukti pakeitimus…" },
   "hpSSHRuleHint": { "m": "Pridėkite taisyklę failo pabaigoje. Ji galioja ir uždarius „HonkPass“." },

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Permitir una vez" },
+  "hpSSHUntilLock": { "m": "Permitir hasta que se bloquee la caja fuerte" },
   "hpSSHSetup": { "m": "Configurar automáticamente…" },
   "hpSSHUndo": { "m": "Deshacer cambios…" },
   "hpSSHRuleHint": { "m": "Pon la regla al final del archivo. Seguirá activa al cerrar HonkPass." },

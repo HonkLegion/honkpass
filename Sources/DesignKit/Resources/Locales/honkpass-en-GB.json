@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Allow once" },
+  "hpSSHUntilLock": { "m": "Allow until vault locks" },
   "hpSSHSetup": { "m": "Configure automatically…" },
   "hpSSHUndo": { "m": "Undo changes…" },
   "hpSSHRuleHint": { "m": "Add the rule at the end of the file. It stays active even when HonkPass quits." },

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Permet una vegada" },
+  "hpSSHUntilLock": { "m": "Permet fins que es bloquegi la caixa forta" },
   "hpSSHSetup": { "m": "Configura automàticament…" },
   "hpSSHUndo": { "m": "Desfés els canvis…" },
   "hpSSHRuleHint": { "m": "Afegiu la regla al final del fitxer. Continua activa en tancar HonkPass." },

@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Bir kez izin ver" },
+  "hpSSHUntilLock": { "m": "Kasa kilitlenene kadar izin ver" },
   "hpSSHSetup": { "m": "Otomatik yapılandır…" },
   "hpSSHUndo": { "m": "Değişiklikleri geri al…" },
   "hpSSHRuleHint": { "m": "Kuralı dosyanın sonuna ekleyin. HonkPass kapandıktan sonra da geçerlidir." },

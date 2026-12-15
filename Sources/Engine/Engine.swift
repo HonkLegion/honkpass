@@ -80,10 +80,11 @@ public actor Engine {
     private var isApplyingSSHAgent = false
     /// Under "remember until vault is locked": for each key, where its use was allowed.
     private var sshAuthorized: Set<SSHAuthorization> = []
+    private var sshGitGrants: Set<SSHGitGrant> = []
     private var sshAuthorizationGeneration = 0
     /// The questions that wait for the user, the one on screen first, and their askers.
     private var sshApprovals: [SSHApproval] = []
-    private var sshApprovalWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
+    private var sshApprovalWaiters: [UUID: CheckedContinuation<SSHDecision, Never>] = [:]
     /// The SSH clients that wait for the vault to be unlocked.
     private var sshUnlockWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var sshUnlockRequests: [SSHUnlockRequest] = []
@@ -1876,10 +1877,11 @@ public actor Engine {
             || before.settings.sshAgent != after.settings.sshAgent || keys(before) != keys(after) {
             sshAuthorizationGeneration += 1
             sshAuthorized = []
+            sshGitGrants = []
             let waiting = sshApprovalWaiters
             sshApprovalWaiters = [:]
             sshApprovals = []
-            for waiter in waiting.values { waiter.resume(returning: false) }
+            for waiter in waiting.values { waiter.resume(returning: .deny) }
             // `update` is running: the state is changed after it.
             Task { [weak self] in await self?.showNextSSHApproval() }
         }
@@ -1940,6 +1942,7 @@ public actor Engine {
         if sshIdentityList != identities {
             sshAuthorizationGeneration += 1
             sshAuthorized = []
+            sshGitGrants = []
         }
         sshIdentityList = identities
     }
@@ -1984,6 +1987,7 @@ public actor Engine {
               let item = current.vault.items.first(where: { $0.id == identity.itemID }),
               item.type == .sshKey, !item.isInTrash, !item.isArchived, !item.asksForMasterPassword else { return nil }
         let authorization = SSHAuthorization(itemID: item.id, request: request)
+        let grant = SSHGitGrant(itemID: item.id, request: request)
         let prompt = current.settings.sshAgent.prompt
         let token = epoch
         let generation = sshAuthorizationGeneration
@@ -2000,17 +2004,20 @@ public actor Engine {
         case .always: true
         case .rememberUntilLock: authorization.map { !sshAuthorized.contains($0) } ?? true
         }
-        if asks {
+        if asks && grant.map(sshGitGrants.contains) != true {
             let action: SSHApproval.Action = switch request.namespace {
             case nil, "": .logIn
             case "git": .signGit
             default: .sign
             }
-            let approval = SSHApproval(id: id, itemID: item.id, keyName: item.name, processName: request.processName, action: action,
+            var approval = SSHApproval(id: id, itemID: item.id, keyName: item.name, processName: request.processName, action: action,
                                        isForwarding: request.isForwarding, publicKeyFingerprint: identity.publicKeyFingerprint,
                                        verifiedHostFingerprint: authorization?.hostFingerprint,
                                        requesterApplicationURL: request.requesterApplicationURL)
-            guard await ask(approval), isCurrent() else { return nil }
+            approval.verifiedGitApp = grant?.app
+            let decision = await ask(approval)
+            guard decision != .deny, isCurrent() else { return nil }
+            if decision == .untilLock, let grant { sshGitGrants.insert(grant) }
             if prompt == .rememberUntilLock, let authorization { sshAuthorized.insert(authorization) }
         }
         guard isCurrent(), let crypto else { return nil }
@@ -2023,13 +2030,17 @@ public actor Engine {
 
     /// The answer of the user to the question that is on screen.
     public func answerSSHApproval(id: UUID, isAllowed: Bool) {
+        answerSSHApproval(id: id, decision: isAllowed ? .once : .deny)
+    }
+
+    public func answerSSHApproval(id: UUID, decision: SSHDecision) {
         guard let waiter = sshApprovalWaiters.removeValue(forKey: id) else { return }
         sshApprovals.removeAll { $0.id == id }
         showNextSSHApproval()
-        waiter.resume(returning: isAllowed)
+        waiter.resume(returning: decision)
     }
 
-    private func ask(_ approval: SSHApproval) async -> Bool {
+    private func ask(_ approval: SSHApproval) async -> SSHDecision {
         let clock = clock
         let timer = Task { [weak self] in
             try? await clock.sleep(for: Engine.sshApprovalPatience)
@@ -2039,7 +2050,7 @@ public actor Engine {
         defer { timer.cancel() }
         return await withCheckedContinuation { continuation in
             guard !Task.isCancelled, !sshCancelledRequests.contains(approval.id) else {
-                continuation.resume(returning: false); return
+                continuation.resume(returning: .deny); return
             }
             sshUnlockRequests.removeAll { $0.id == approval.id }
             sshApprovalWaiters[approval.id] = continuation

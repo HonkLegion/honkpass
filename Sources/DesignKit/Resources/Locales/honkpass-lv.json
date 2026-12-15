@@ -1,4 +1,6 @@
 {
+  "hpSSHOnce": { "m": "Atļaut vienreiz" },
+  "hpSSHUntilLock": { "m": "Atļaut līdz seifa bloķēšanai" },
   "hpSSHSetup": { "m": "Iestatīt automātiski…" },
   "hpSSHUndo": { "m": "Atsaukt izmaiņas…" },
   "hpSSHRuleHint": { "m": "Pievienojiet kārtulu faila beigās. Tā darbojas arī pēc HonkPass aizvēršanas." },
