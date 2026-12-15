@@ -53,7 +53,7 @@ struct SSHGitCaller {
             let bundle = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             if bundle.pathExtension == "app", let info = Bundle(url: bundle),
                info.executableURL?.standardizedFileURL == executable.standardizedFileURL {
-                guard let identity = AppSignature.ofCode(guest), info.bundleIdentifier == identity.bundleID,
+                guard let identity = applicationIdentity(guest, bundleID: info.bundleIdentifier),
                       chain.allSatisfy({ Process($0.pid) == $0 }) else { return nil }
                 return Self(app: identity, bundle: bundle, helpers: hashes)
             }
@@ -74,6 +74,25 @@ struct SSHGitCaller {
             pid = process.parent
         }
         return nil
+    }
+
+    static func applicationIdentity(_ guest: SecCode, bundleID: String?) -> AppAddress? {
+        guard let bundleID else { return nil }
+        if bundleID != "com.openai.codex.cli" {
+            guard let app = AppSignature.ofCode(guest), app.bundleID == bundleID else { return nil }
+            return app
+        }
+
+        // CodexCLI.app signs its executable as "codex". Keep this exception
+        // local to Git signing and require the exact publisher and signing ID.
+        let team = "2DC432GLL2"
+        let rule = #"anchor apple generic and identifier "codex" and certificate leaf[subject.OU] = "\#(team)""#
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess,
+              let requirement,
+              SecCodeCheckValidity(guest, SecCSFlags(rawValue: kSecCSStrictValidate), requirement) == errSecSuccess
+        else { return nil }
+        return AppAddress(bundleID: bundleID, developer: team)
     }
 
     private static func codeHash(_ guest: SecCode) -> Data? {

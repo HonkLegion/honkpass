@@ -1,5 +1,5 @@
 {
-  "build": "30",
+  "build": "31",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -2211,7 +2211,7 @@
     },
     "Sources/EngineLive/SSHGitCaller.swift": {
       "executable": false,
-      "sha256": "cb86017b0733ddd6995cd5e71bc13bd988e441b71adcda9d6a3aed80890b3373"
+      "sha256": "b4bceccac25f9e10a25123bc006448202713932d85b90924a019eb3b5877f534"
     },
     "Sources/EngineLive/SSHKeys.swift": {
       "executable": false,
@@ -2359,7 +2359,7 @@
     },
     "Tests/EngineLiveTests/AppSignatureTests.swift": {
       "executable": false,
-      "sha256": "11cfc7e3aebe9590c943ad36c0c00f3edbbb0773570c15dfa8688bd1fe4a4b5b"
+      "sha256": "28c1e5866aa835fd37b6acf38e1c7b57e678b9bdf9c5714c130c402d7ad0fa25"
     },
     "Tests/EngineLiveTests/AppUpdateTests.swift": {
       "executable": false,
@@ -2587,7 +2587,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "c052129b298856fed07899e0e3b744f83842dce83741cb87c257d4cb2a2c2537"
+      "sha256": "881ea8cb22fd52430632ea8839237c52555da2a3615ab3875609012cbcb504b6"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2804,7 +2804,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "acf03c1e3108f4b3e35a2fb7fb10f606d0cdd16f",
-  "tag": "v1.0.2",
-  "version": "1.0.2"
+  "source_revision": "51d8c95e4158383a3e1a72e2966f381b96198fd9",
+  "tag": "v1.0.3",
+  "version": "1.0.3"
 }

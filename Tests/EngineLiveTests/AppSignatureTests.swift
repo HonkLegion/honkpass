@@ -2,6 +2,7 @@ import AppKit
 import Engine
 @testable import EngineLive
 import Foundation
+import Security
 import Testing
 import VaultModel
 
@@ -47,11 +48,26 @@ import VaultModel
         #expect(await MacAppSignatures().app(at: fake.deletingLastPathComponent()) == nil)
     }
 
+    @Test func gitCallerDoesNotTrustACodexBundleNameAlone() throws {
+        var code: SecCode?
+        try #require(SecCodeCopySelf([], &code) == errSecSuccess)
+        let process = try #require(code)
+        #expect(SSHGitCaller.applicationIdentity(process, bundleID: "com.openai.codex.cli") == nil)
+        #expect(SSHGitCaller.applicationIdentity(process, bundleID: nil) == nil)
+    }
+
     @Test func aRunningAppIsKnownByTheCodeThatRuns() throws {
         // The Finder runs in every session of a user. Without one, as on a build machine, there is nothing to look at.
         guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first else { return }
         let app = try #require(AppSignature.ofProcess(finder.processIdentifier))
         #expect(app.address == "osxapp://com.apple.finder:apple")
+        var code: SecCode?
+        let attributes = [kSecGuestAttributePid: finder.processIdentifier] as CFDictionary
+        try #require(SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess)
+        let process = try #require(code)
+        #expect(SSHGitCaller.applicationIdentity(process, bundleID: app.bundleID) == app)
+        #expect(SSHGitCaller.applicationIdentity(process, bundleID: "com.openai.codex.cli") == nil)
+        #expect(SSHGitCaller.applicationIdentity(process, bundleID: "com.apple.Terminal") == nil)
         // A process that is not there.
         #expect(AppSignature.ofProcess(-1) == nil)
     }
