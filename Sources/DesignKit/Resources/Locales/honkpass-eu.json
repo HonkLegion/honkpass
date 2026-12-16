@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Beste aplikazio batzuetan betetzea" },
+  "hpFillPermissionHint": { "m": "macOSek sistemaren eta aplikazioen babesa saihesten dela ohartaraz dezake. HonkPassek zuk eskatzean soilik erabiltzen du baimen hau eremu aktiboa aurkitu eta betetzeko. Bilaketak, kopiatzeak eta macOSen betetze automatikoak baimenik gabe ere funtzionatzen dute." },
   "hpSSHOnce": { "m": "Baimendu behin" },
   "hpSSHUntilLock": { "m": "Baimendu kutxa blokeatu arte" },
   "hpSSHSetup": { "m": "Konfiguratu automatikoki…" },

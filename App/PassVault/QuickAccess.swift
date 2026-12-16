@@ -187,8 +187,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
     /// When a click elsewhere closed the panel. A click on the menu bar item may close the panel
     /// this way a moment before it asks to toggle it; it must not open it again then.
     private var closedByClickElsewhere: Date?
-    /// The field of the app in front is being looked at; the panel shows right after.
-    private var isOpening = false
+    private var fieldLookup: Task<Void, Never>?
     /// A click elsewhere closes the panel. The smoke test turns this off: it shares the screen
     /// with whatever the user does meanwhile, and a click of the user must not end its checks.
     var closesWithoutKeyboard = true
@@ -256,7 +255,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         panel.contentView = glass
     }
 
-    var isShown: Bool { panel.isVisible || isOpening }
+    var isShown: Bool { panel.isVisible }
     var window: NSWindow { panel }
 
     /// Keep the top edge stable as results shrink or an authorization question opens.
@@ -318,17 +317,10 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// All entry points use the same upper-center position on the screen under the pointer.
-    /// Capture the target field before the panel takes the keyboard.
+    /// Search and copy never need access to the application behind this panel.
     func show() {
-        guard !isOpening, !panel.isVisible else { return }
-        isOpening = true
-        Task { @MainActor in
-            let target = await model.fillTarget()
-            guard isOpening else { return }
-            isOpening = false
-            present(target: target)
-        }
+        guard !panel.isVisible else { return }
+        present(target: nil)
     }
 
     private func present(target: FillTarget?) {
@@ -348,7 +340,6 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         state.isPresented = true
         panel.orderFrontRegardless()
         panel.makeKey()
-        if target == nil { lookForFieldAgain() }
         askForTouchIDWhenLocked()
     }
 
@@ -389,24 +380,45 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
             panel.makeKey()
             if model.state.session.isUnlocked {
                 state.focusRequest += 1
-                if state.target == nil { lookForFieldAgain() }
             }
         }
     }
 
-    /// An app that nobody asked before, a browser above all, builds what it tells about its
-    /// fields only when it is asked, and answers the first question too late or with no field.
-    /// So the panel asks again while it is open, and "fill" appears a moment later.
-    private func lookForFieldAgain() {
-        Task { @MainActor in
-            for pause in [150, 350, 700] {
-                try? await Task.sleep(for: .milliseconds(pause))
-                guard panel.isVisible, state.target == nil, model.state.session.isUnlocked else { return }
-                if let target = await model.fillTarget(), panel.isVisible, state.target == nil {
-                    state.target = target
-                    return
-                }
+    /// Only an explicit fill can inspect another app. Some browsers expose their
+    /// form a moment after the first request. Never retry after cancellation.
+    private func findFillTarget() async -> FillTarget? {
+        for delay in [0, 200, 400, 600] {
+            if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+            guard !Task.isCancelled, model.state.session.isUnlocked else { return nil }
+            if let target = await model.fillTarget() { return target }
+        }
+        return nil
+    }
+
+    /// The nonactivating panel leaves the previous application in front.
+    private func withFillTarget(_ action: @escaping @MainActor () -> Void) {
+        guard state.isPresented, model.state.session.isUnlocked, fieldLookup == nil else { return }
+        if state.target != nil { action(); return }
+        let search = state.search
+        let selection = selectedRow?.id
+        fieldLookup = Task { @MainActor in
+            defer { if !Task.isCancelled { fieldLookup = nil } }
+            guard await model.isFillAllowed() else {
+                guard !Task.isCancelled else { return }
+                close()
+                await model.askForFillPermission()
+                return
             }
+            let target = await findFillTarget()
+            guard !Task.isCancelled, state.isPresented, model.state.session.isUnlocked,
+                  state.search == search, selectedRow?.id == selection else { return }
+            guard let target else {
+                navigation.toasts.show(.error, message: BWText["autofillError"])
+                return
+            }
+            state.target = target
+            fieldLookup = nil
+            action()
         }
     }
 
@@ -414,7 +426,8 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
         resizeTask?.cancel()
         automaticTouchIDTask?.cancel()
         automaticTouchIDTask = nil
-        isOpening = false
+        fieldLookup?.cancel()
+        fieldLookup = nil
         state.isPresented = false
         state.hasKeyboard = false
         guard panel.isVisible else { return }
@@ -622,12 +635,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
                 await model.askForFillPermission()
                 return
             }
-            // A browser that was just asked to tell of its pages needs a moment for it.
-            var target = await model.fillTarget()
-            for pause in [200, 400, 600] where target == nil {
-                try? await Task.sleep(for: .milliseconds(pause))
-                target = await model.fillTarget()
-            }
+            let target = await findFillTarget()
             if let target, target.website != nil || target.app != nil {
                 let logins = model.state.vault.logins(ofPage: target.website, app: target.app)
                     .filter { !$0.isInTrash && !$0.isArchived }
@@ -646,13 +654,17 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
                     }
                 }
             }
-            show()
+            if !panel.isVisible { present(target: target) }
         }
     }
 
     /// "Fill" of a row: the login into a login form; else the one field the item has, or the
     /// menu of its fields.
     func chooseFill(_ row: QuickAccessSection.Row) {
+        withFillTarget { [weak self] in self?.chooseFields(row) }
+    }
+
+    private func chooseFields(_ row: QuickAccessSection.Row) {
         let fields = QuickAccessState.fillFields(of: row.item)
         if state.target?.isVerificationCode == true, fields.contains(.verificationCode) {
             requestFill(.verificationCode, of: row.item)
@@ -686,11 +698,13 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
     /// A field was chosen. A login of the web page or of the app in front is filled at once,
     /// after the master password when the item asks for it. Into any other field the user
     /// confirms first.
-    /// Without a field the fill goes on and ends with the permission of the system or with the
-    /// word that nothing could be filled.
     func requestFill(_ field: ItemField?, of item: VaultItemSummary) {
         state.fillMenuRowID = nil
-        guard let target = state.target else { return fill(field, of: item) }
+        withFillTarget { [weak self] in self?.confirmFill(field, of: item) }
+    }
+
+    private func confirmFill(_ field: ItemField?, of item: VaultItemSummary) {
+        guard let target = state.target else { return }
         if model.state.vault.logins(ofPage: target.website, app: target.app).contains(where: { $0.id == item.id }) {
             let run = { @MainActor [weak self] in
                 guard let self else { return }

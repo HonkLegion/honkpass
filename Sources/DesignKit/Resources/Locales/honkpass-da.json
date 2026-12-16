@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Udfyldning i andre apps" },
+  "hpFillPermissionHint": { "m": "macOS kan advare om omgåelse af system- og appbeskyttelse. HonkPass bruger kun tilladelsen til at finde og udfylde det aktive felt, når du beder om det. Søgning, kopiering og automatisk udfyldning i macOS fungerer uden den." },
   "hpSSHOnce": { "m": "Tillad én gang" },
   "hpSSHUntilLock": { "m": "Tillad indtil boksen låses" },
   "hpSSHSetup": { "m": "Indstil automatisk…" },

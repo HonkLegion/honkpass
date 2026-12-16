@@ -834,12 +834,12 @@ struct SmokeTest {
             if let defaults = UserDefaults(suiteName: shortcutSuite) {
                 defer { defaults.removePersistentDomain(forName: shortcutSuite) }
                 let saved = AppPreferences(defaults: defaults)
-                var permissionChecks = 0
-                saved.onFillShortcutEnabled = { permissionChecks += 1 }
+                var fillChanges = 0
+                saved.onFillShortcutChanged = { fillChanges += 1 }
                 saved.isFillShortcutOn = true
                 saved.isFillShortcutOn = true
                 saved.isFillShortcutOn = false
-                check(permissionChecks == 1, "enabling shortcut filling immediately checks its permission once")
+                check(fillChanges == 2, "the fill shortcut registers only when the switch changes")
                 check(saved.isQuickAccessShortcutOn, "quick access stays enabled when no switch preference exists")
                 var changes = 0
                 saved.onQuickAccessShortcutChanged = { changes += 1 }
@@ -976,6 +976,7 @@ struct SmokeTest {
                       "a search and Return in quick access show the item that was found, and the search is forgotten")
             }
             await fakeActiveField?.setField(FillTarget(appName: "Fake Editor"))
+            let capturesBeforeSearch = await fakeActiveField?.captureCount
             // Copying and the menu of a row. Only on the fake backend, whose clipboard is not the
             // one of the Mac and whose items may change.
             if model.prefill != nil,
@@ -1038,11 +1039,27 @@ struct SmokeTest {
                 // Fill: the fake backend has a field of its own in place of one of another app.
                 if let fakeActiveField {
                     let password = await (try? model.item(id: login.id))?.value(of: .password)
-                    check(quickAccess.state.target?.appName == "Fake Editor",
-                          "quick access knows the field that had the cursor when it opened")
-                    quickAccess.window.press(.return)
+                    let capturesAfterSearch = await fakeActiveField.captureCount
+                    check(quickAccess.state.target == nil && capturesBeforeSearch == capturesAfterSearch,
+                          "opening, searching and copying never inspect another app")
+                    await fakeActiveField.setField(nil)
+                    quickAccess.window.press(.shiftReturn)
+                    quickAccess.window.press(.shiftReturn)
+                    try? await Task.sleep(for: .milliseconds(90))
+                    quickAccess.close()
+                    quickAccess.show()
+                    quickAccess.state.search = login.name
+                    await fakeActiveField.setField(FillTarget(appName: "Fake Editor", bundleID: "test.fake.editor"))
                     await settle()
-                    check(quickAccess.state.fillMenuRowID == row, "with a field to fill, Return offers the fields of the row")
+                    let capturesAfterClose = await fakeActiveField.captureCount
+                    check(capturesAfterClose == capturesAfterSearch + 1 && quickAccess.state.target == nil,
+                          "closing Quick Access cancels field retries and repeated fill requests do not overlap")
+                    quickAccess.window.press(.shiftReturn)
+                    await settle()
+                    let capturesAfterFill = await fakeActiveField.captureCount
+                    check(quickAccess.state.target?.appName == "Fake Editor" && capturesAfterFill == capturesAfterClose + 1,
+                          "Shift-Return looks up the focused field once")
+                    check(quickAccess.state.fillMenuRowID == row, "explicit fill offers the fields of the row")
                     quickAccess.window.press(.down)
                     quickAccess.window.press(.return)
                     await settle()
@@ -1057,7 +1074,7 @@ struct SmokeTest {
                     check(password != nil && written == [password ?? ""] && !quickAccess.isShown,
                           "the password goes into the field of the app in front, and the panel closes")
 
-                    // A login form on a page of the login: Return fills the user name and the
+                    // A login form on a page of the login: Shift-Return fills the user name and the
                     // password into its two fields, without a menu and without a question.
                     let page = model.state.vault.items.first { $0.id == login.id }?.websites.first?.address
                     await fakeActiveField.setField(FillTarget(appName: "Fake Browser", bundleID: "test.fake.browser", website: page,
@@ -1066,7 +1083,7 @@ struct SmokeTest {
                     await settle()
                     quickAccess.state.search = login.name
                     await settle()
-                    quickAccess.window.press(.return)
+                    quickAccess.window.press(.shiftReturn)
                     var filled: (username: String, password: String)?
                     for _ in 0..<60 where filled == nil {
                         filled = await fakeActiveField.writtenLogins.first.map { ($0.username, $0.password) }
@@ -1075,7 +1092,7 @@ struct SmokeTest {
                     let writtenAfter = await fakeActiveField.written.count
                     check(page != nil && filled?.username == login.subtitle && filled?.password == password && writtenAfter == 1
                           && !quickAccess.isShown,
-                          "into a login form of the login's page, Return fills the user name and the password at once")
+                          "into a login form of the login's page, Shift-Return fills the user name and the password at once")
 
                     // The shortcut that fills without the panel: the one login of the page in
                     // front goes into its form at once; a page without a login opens the panel.
@@ -1119,7 +1136,7 @@ struct SmokeTest {
                     await settle()
                     quickAccess.state.search = login.name
                     await settle()
-                    quickAccess.window.press(.return)
+                    quickAccess.window.press(.shiftReturn)
                     await settle()
                     check(quickAccess.state.pendingFill?.item.id == login.id && quickAccess.state.fillAnswers == [.saveAndFill, .fill, .cancel]
                           && quickAccess.state.markedFillAnswer == .fill,
@@ -1137,9 +1154,9 @@ struct SmokeTest {
                     await settle()
                     quickAccess.state.search = login.name
                     await settle()
-                    await fakeActiveField.setField(nil)
-                    quickAccess.window.press(.return)
+                    quickAccess.window.press(.shiftReturn)
                     await settle()
+                    await fakeActiveField.setField(nil)
                     quickAccess.window.press(.return)
                     await settle()
                     quickAccess.window.press(.return)
@@ -1163,9 +1180,7 @@ struct SmokeTest {
                     quickAccess.state.search = login.name
                     await settle()
                     let hadTarget = quickAccess.state.target != nil
-                    quickAccess.state.fillMenuRowID = row
-                    await settle()
-                    quickAccess.window.press(.return)
+                    quickAccess.window.press(.shiftReturn)
                     var asked = 0
                     for _ in 0..<60 where asked == 0 {
                         asked = await fakeActiveField.askedForPermission
@@ -1180,8 +1195,8 @@ struct SmokeTest {
                     // filled without the question.
                     if let address = listed()?.websites.first?.address {
                         let username = await (try? model.item(id: login.id))?.value(of: .username)
-                        await fakeActiveField.setField(FillTarget(appName: "Fake Browser", website: address + "/login"))
-                        quickAccess.show()
+                        await fakeActiveField.setField(FillTarget(appName: "Fake Browser", website: address + "/login", isUnclassifiedCode: true))
+                        quickAccess.fillFromShortcut()
                         await settle()
                         let first = model.state.vault.quickAccessSections(search: "", page: quickAccess.state.target?.website).first
                         check(first?.kind == .suggestions && first?.items.map(\.id) == [login.id],
@@ -1251,20 +1266,29 @@ struct SmokeTest {
                         let byShortcut = await fakeActiveField.writtenLogins.last
                         check(filled == filledBefore + 1 && byShortcut?.username == login.subtitle && !quickAccess.isShown,
                               "the shortcut fills the one login of the app in front, and no panel opens")
+                        await fakeActiveField.setField(FillTarget(appName: "Fake Editor", bundleID: "test.fake.editor",
+                                                                  app: editor, takesLogin: true))
                         quickAccess.show()
+                        await settle()
+                        quickAccess.state.search = login.name
+                        quickAccess.window.press(.shiftReturn)
+                        await wait { !quickAccess.isShown }
+                        for _ in 0..<60 where filled == filledBefore + 1 {
+                            filled = await fakeActiveField.writtenLogins.count
+                            if filled == filledBefore + 1 { try? await Task.sleep(for: .milliseconds(50)) }
+                        }
+                        check(filled == filledBefore + 2 && !quickAccess.isShown, "a login of the app in front is filled without the question")
+                        await fakeActiveField.setField(FillTarget(appName: "Fake Editor", bundleID: "test.fake.editor",
+                                                                  app: editor, isUnclassifiedCode: true))
+                        quickAccess.fillFromShortcut()
                         await settle()
                         let suggested = model.state.vault.quickAccessSections(search: "", page: quickAccess.state.target?.website,
                                                                               app: quickAccess.state.target?.app).first
                         check(quickAccess.state.target?.app == editor && suggested?.kind == .suggestions
                               && suggested?.items.map(\.id) == [login.id],
                               "the login of the app in front is the first list of quick access")
-                        quickAccess.window.press(.return)
-                        for _ in 0..<60 where filled == filledBefore + 1 {
-                            filled = await fakeActiveField.writtenLogins.count
-                            if filled == filledBefore + 1 { try? await Task.sleep(for: .milliseconds(50)) }
-                        }
+                        quickAccess.close()
                         await settle()
-                        check(filled == filledBefore + 2 && !quickAccess.isShown, "a login of the app in front is filled without the question")
 
                         // The same name under another developer is another app: the fill asks first.
                         await fakeActiveField.setField(FillTarget(appName: "Fake Editor", bundleID: "test.fake.editor",
@@ -1274,7 +1298,7 @@ struct SmokeTest {
                         await settle()
                         quickAccess.state.search = login.name
                         await settle()
-                        quickAccess.window.press(.return)
+                        quickAccess.window.press(.shiftReturn)
                         await settle()
                         let afterImpostor = await fakeActiveField.writtenLogins.count
                         check(quickAccess.state.pendingFill?.item.id == login.id && quickAccess.state.fillAnswers == [.saveAppAndFill, .fill, .cancel]
@@ -1299,6 +1323,7 @@ struct SmokeTest {
                         quickAccess.show()
                         await settle()
                         quickAccess.requestFill(.username, of: listed() ?? login)
+                        await wait { quickAccess.state.pendingFill != nil }
                         check(quickAccess.state.fillAnswers == [.saveAppAndFill, .fill, .cancel]
                               && quickAccess.state.markedFillAnswer == .fill,
                               "native fill confirmation offers explicit app saving and defaults to fill only")
@@ -1312,6 +1337,7 @@ struct SmokeTest {
                         quickAccess.show()
                         await settle()
                         quickAccess.requestFill(.username, of: listed() ?? login)
+                        await wait { quickAccess.state.pendingFill != nil }
                         quickAccess.answerFill(.saveAppAndFill)
                         await wait { model.state.vault.logins(ofApp: editor).contains { $0.id == login.id } }
                         check(await fakeActiveField.written.count == writtenBefore + 2
@@ -1454,6 +1480,7 @@ struct SmokeTest {
                       "Touch ID unlocks the vault and the window shows the items")
 
                 // Opening quick access on the locked vault asks for Touch ID.
+                let beforeTouchID = await fakeActiveField?.captureCount
                 await model.lock()
                 await wait { !model.state.session.isUnlocked }
                 await fakeBiometrics.setAnswer(.cancel)
@@ -1492,6 +1519,8 @@ struct SmokeTest {
                 askedInPanel = await fakeBiometrics.reasons.count
                 check(askedInPanel == 5 && quickAccess.isShown && model.state.session.isUnlocked,
                       "reopening quick access detects Touch ID and unlocks the vault")
+                check(await fakeActiveField?.captureCount == beforeTouchID,
+                      "Touch ID unlock in Quick Access never inspects the active field")
                 quickAccess.close()
                 try? await model.setBiometricUnlock(false)
                 await wait { !model.state.biometrics.isEnabled }

@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Täyttö muissa apeissa" },
+  "hpFillPermissionHint": { "m": "macOS voi varoittaa järjestelmän ja appien suojauksen ohittamisesta. HonkPass käyttää lupaa aktiivisen kentän etsimiseen ja täyttämiseen vain pyynnöstäsi. Haku, kopiointi ja macOS:n automaattinen täyttö toimivat ilman lupaa." },
   "hpSSHOnce": { "m": "Salli kerran" },
   "hpSSHUntilLock": { "m": "Salli holvin lukitsemiseen asti" },
   "hpSSHSetup": { "m": "Määritä automaattisesti…" },

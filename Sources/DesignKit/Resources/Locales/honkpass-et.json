@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Täitmine teistes rakendustes" },
+  "hpFillPermissionHint": { "m": "macOS võib hoiatada süsteemi ja rakenduste kaitsest möödumise eest. HonkPass kasutab luba aktiivse välja leidmiseks ja täitmiseks ainult sinu soovil. Otsing, kopeerimine ja macOS-i automaattäitmine toimivad ka ilma loata." },
   "hpSSHOnce": { "m": "Luba üks kord" },
   "hpSSHUntilLock": { "m": "Luba hoidla lukustamiseni" },
   "hpSSHSetup": { "m": "Seadista automaatselt…" },

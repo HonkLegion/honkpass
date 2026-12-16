@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Encher noutras aplicacións" },
+  "hpFillPermissionHint": { "m": "macOS pode avisar de que se omite a protección do sistema e das aplicacións. HonkPass usa este permiso para localizar e encher o campo activo só cando o solicitas. A busca, a copia e o enchido automático de macOS funcionan sen el." },
   "hpSSHOnce": { "m": "Permitir unha vez" },
   "hpSSHUntilLock": { "m": "Permitir ata que se bloquee a caixa forte" },
   "hpSSHSetup": { "m": "Configurar automaticamente…" },

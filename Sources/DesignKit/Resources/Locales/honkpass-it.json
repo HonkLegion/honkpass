@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Compilazione in altre app" },
+  "hpFillPermissionHint": { "m": "macOS può segnalare che la protezione del sistema e delle app viene aggirata. HonkPass usa questo permesso solo su richiesta per trovare e compilare il campo attivo. La ricerca, la copia e la compilazione automatica di macOS funzionano anche senza." },
   "hpSSHOnce": { "m": "Consenti una volta" },
   "hpSSHUntilLock": { "m": "Consenti fino al blocco della cassaforte" },
   "hpSSHSetup": { "m": "Configura automaticamente…" },

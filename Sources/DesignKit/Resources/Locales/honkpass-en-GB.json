@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Filling in other apps" },
+  "hpFillPermissionHint": { "m": "macOS can show “System & App Protection Override”. HonkPass uses this permission to find and fill the active field only when you request it. Search, copy and system AutoFill work without it." },
   "hpSSHOnce": { "m": "Allow once" },
   "hpSSHUntilLock": { "m": "Allow until vault locks" },
   "hpSSHSetup": { "m": "Configure automatically…" },

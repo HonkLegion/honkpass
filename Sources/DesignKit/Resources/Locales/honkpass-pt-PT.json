@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Preenchimento noutras aplicações" },
+  "hpFillPermissionHint": { "m": "O macOS pode avisar que a proteção do sistema e das aplicações foi contornada. O HonkPass usa esta permissão apenas a pedido para encontrar e preencher o campo ativo. A pesquisa, a cópia e o preenchimento automático do macOS funcionam sem ela." },
   "hpSSHOnce": { "m": "Permitir uma vez" },
   "hpSSHUntilLock": { "m": "Permitir até o cofre ser bloqueado" },
   "hpSSHSetup": { "m": "Configurar automaticamente…" },

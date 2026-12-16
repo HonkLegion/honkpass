@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Popunjavanje u drugim aplikacijama" },
+  "hpFillPermissionHint": { "m": "macOS može upozoriti na zaobilaženje zaštite sistema i aplikacija. HonkPass koristi ovu dozvolu samo na vaš zahtjev da pronađe i popuni aktivno polje. Pretraga, kopiranje i automatsko popunjavanje u sistemu macOS rade i bez nje." },
   "hpSSHOnce": { "m": "Dozvoli jednom" },
   "hpSSHUntilLock": { "m": "Dozvoli do zaključavanja trezora" },
   "hpSSHSetup": { "m": "Postavi automatski…" },

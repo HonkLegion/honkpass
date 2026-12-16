@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Aizpildīšana citās lietotnēs" },
+  "hpFillPermissionHint": { "m": "macOS var brīdināt par sistēmas un lietotņu aizsardzības apiešanu. HonkPass izmanto šo atļauju, lai atrastu un aizpildītu aktīvo lauku tikai pēc jūsu pieprasījuma. Meklēšana, kopēšana un macOS automātiskā aizpilde darbojas arī bez tās." },
   "hpSSHOnce": { "m": "Atļaut vienreiz" },
   "hpSSHUntilLock": { "m": "Atļaut līdz seifa bloķēšanai" },
   "hpSSHSetup": { "m": "Iestatīt automātiski…" },

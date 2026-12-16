@@ -236,7 +236,10 @@ struct QuickAccessView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text(BWText[canFill ? "fill" : "view"])
-                        if isSelected, canFill == returnFills { Image(systemName: "return").accessibilityHidden(true) }
+                        if isSelected {
+                            if canFill && !returnFills { Image(systemName: "shift").accessibilityHidden(true) }
+                            Image(systemName: "return").accessibilityHidden(true)
+                        }
                     }
                     .font(QuickAccessStyle.subtitle)
                     .padding(.horizontal, 10).frame(height: 26)

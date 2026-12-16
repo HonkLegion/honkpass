@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Invullen in andere apps" },
+  "hpFillPermissionHint": { "m": "macOS kan melden dat de beveiliging van het systeem en apps wordt omzeild. HonkPass gebruikt deze toestemming alleen op verzoek om het actieve veld te vinden en in te vullen. Zoeken, kopiëren en automatisch invullen via macOS werken ook zonder toestemming." },
   "hpSSHOnce": { "m": "Eenmalig toestaan" },
   "hpSSHUntilLock": { "m": "Toestaan tot de kluis vergrendelt" },
   "hpSSHSetup": { "m": "Automatisch instellen…" },

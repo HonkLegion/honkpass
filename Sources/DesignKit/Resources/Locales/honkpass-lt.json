@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Pildymas kitose programose" },
+  "hpFillPermissionHint": { "m": "macOS gali įspėti apie sistemos ir programų apsaugos apėjimą. HonkPass naudoja šį leidimą aktyviam laukui rasti ir užpildyti tik jūsų prašymu. Paieška, kopijavimas ir macOS automatinis pildymas veikia ir be jo." },
   "hpSSHOnce": { "m": "Leisti kartą" },
   "hpSSHUntilLock": { "m": "Leisti, kol saugykla bus užrakinta" },
   "hpSSHSetup": { "m": "Nustatyti automatiškai…" },

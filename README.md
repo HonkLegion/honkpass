@@ -84,7 +84,12 @@ make prepare-sdk
 
 Enable system AutoFill in HonkPass.
 Select HonkPass as a provider in macOS System Settings.
-For shortcut filling in other applications, grant HonkPass Accessibility permission.
+Quick Access can search and copy without permission to control other apps. Return opens the selected item.
+To fill a field in another app, choose Fill or press Shift-Return in Quick Access.
+You can also use the fill shortcut or the AutoFill command in the menu bar.
+Only these actions ask macOS for access to the focused field and form.
+macOS can show this permission as System & App Protection Override.
+System AutoFill works separately.
 
 An unlocked vault uses passkeys after your selection without another prompt when the website does not require identity verification.
 Required verification uses Touch ID or the Mac password, unless you unlock the vault within that passkey request.

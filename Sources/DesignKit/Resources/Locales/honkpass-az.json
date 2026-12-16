@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Digər tətbiqlərdə doldurma" },
+  "hpFillPermissionHint": { "m": "macOS sistem və tətbiq mühafizəsindən yan keçmə barədə xəbərdarlıq edə bilər. HonkPass bu icazədən yalnız istəyinizlə aktiv sahəni tapmaq və doldurmaq üçün istifadə edir. Axtarış, köçürmə və macOS-un avtomatik doldurma funksiyası bu icazə olmadan da işləyir." },
   "hpSSHOnce": { "m": "Bir dəfə icazə ver" },
   "hpSSHUntilLock": { "m": "Seyf kilidlənənədək icazə ver" },
   "hpSSHSetup": { "m": "Avtomatik quraşdır…" },

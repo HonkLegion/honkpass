@@ -48,7 +48,7 @@ struct SSHApprovalPreviewClock: Clock {
 
 /// A key of the keyboard that the scenes and the smoke test press in a window.
 enum TestKey: Equatable {
-    case down, up, left, right, `return`, escape, tab
+    case down, up, left, right, `return`, shiftReturn, escape, tab
     /// A key that types this text.
     case text(String)
     /// A letter with the Command key: a shortcut, which goes to the window as a key equivalent.
@@ -60,7 +60,7 @@ enum TestKey: Equatable {
         case .up: 126
         case .left: 123
         case .right: 124
-        case .return: 36
+        case .return, .shiftReturn: 36
         case .escape: 53
         case .tab: 48
         case .text, .command: 0
@@ -73,7 +73,7 @@ enum TestKey: Equatable {
         case .up: String(UnicodeScalar(NSUpArrowFunctionKey)!)
         case .left: String(UnicodeScalar(NSLeftArrowFunctionKey)!)
         case .right: String(UnicodeScalar(NSRightArrowFunctionKey)!)
-        case .return: "\r"
+        case .return, .shiftReturn: "\r"
         case .escape: "\u{1B}"
         case .tab: "\t"
         case .text(let text), .command(let text): text
@@ -84,6 +84,7 @@ enum TestKey: Equatable {
         switch self {
         case .down, .up, .left, .right: [.numericPad, .function]
         case .command: .command
+        case .shiftReturn: .shift
         default: []
         }
     }
@@ -99,7 +100,7 @@ extension NSWindow {
         // A window that is not the key window may have no first responder but itself; its
         // content, which knows where the keyboard is, would not hear of the key.
         if givesContentTheKeyboard, firstResponder === self, let contentView { makeFirstResponder(contentView) }
-        if case .command = key {
+        if key.modifiers == .command || key == .shiftReturn {
             // NSApplication offers a shortcut to the key window before the application menu.
             if let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: key.modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
@@ -340,7 +341,7 @@ struct SceneDriver {
                 }
             case "settings-security", "settings-options", "settings-app", "settings-appearance", "settings-ssh",
                  "settings-autofill", "settings-timeout-list", "settings-help", "dialog-shortcut", "settings-small",
-                 "settings-ssh-enabled", "settings-language":
+                 "settings-ssh-enabled", "settings-language", "settings-autofill-small":
                 guard await logIn(account) else { return }
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
@@ -350,7 +351,7 @@ struct SceneDriver {
                 case "settings-options": settingsSection = .vault
                 case "settings-appearance", "settings-help", "settings-language": settingsSection = .appearance
                 case "settings-ssh", "settings-ssh-enabled": settingsSection = .ssh
-                case "settings-autofill": settingsSection = .autofill
+                case "settings-autofill", "settings-autofill-small": settingsSection = .autofill
                 default: settingsSection = .general
                 }
                 if scene == "settings-ssh-enabled", fakeSSHAgent != nil {
@@ -750,7 +751,9 @@ struct SceneDriver {
             NSApp.activate(ignoringOtherApps: true)
             if let settingsSection {
                 settingsWindow.show(settingsSection)
-                if scene == "settings-small" { settingsWindow.window.setContentSize(NSSize(width: 710, height: 470)) }
+                if scene == "settings-small" || scene == "settings-autofill-small" {
+                    settingsWindow.window.setContentSize(NSSize(width: 710, height: 470))
+                }
                 pictured = settingsWindow.window
             } else if !scene.hasPrefix("ssh-approval") {
                 mainWindow.window.makeKeyAndOrderFront(nil)

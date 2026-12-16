@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Kitöltés más appokban" },
+  "hpFillPermissionHint": { "m": "A macOS figyelmeztethet a rendszer és az appok védelmének megkerülésére. A HonkPass csak kérésre használja ezt az engedélyt az aktív mező megkereséséhez és kitöltéséhez. A keresés, a másolás és a macOS automatikus kitöltése enélkül is működik." },
   "hpSSHOnce": { "m": "Egyszeri engedély" },
   "hpSSHUntilLock": { "m": "Engedélyezés a széf zárolásáig" },
   "hpSSHSetup": { "m": "Automatikus beállítás…" },

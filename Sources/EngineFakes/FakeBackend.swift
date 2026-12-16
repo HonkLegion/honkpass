@@ -300,7 +300,11 @@ public actor FakeActiveField: ActiveFieldPort {
 
     public func isAllowed() async -> Bool { isPermitted }
     public func askToBeAllowed() async { askedForPermission += 1 }
-    public func capture() async -> FillTarget? { isPermitted ? field : nil }
+    public private(set) var captureCount = 0
+    public func capture() async -> FillTarget? {
+        captureCount += 1
+        return isPermitted ? field : nil
+    }
 
     public func write(_ text: String, to target: FillTarget, authorize: FillAuthorization) async throws {
         guard isPermitted else { throw EngineError.fill(.notAllowed) }

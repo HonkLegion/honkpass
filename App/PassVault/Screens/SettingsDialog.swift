@@ -468,6 +468,14 @@ struct SettingsView: View {
         SettingsGroup(BWText["autofillKeyboardShortcutSectionTitle"]) {
             shortcut(.fill, title: BWText["enableAutotypeGaShortcut"], isOn: $preferences.isFillShortcutOn,
                      hint: preferences.isFillShortcutOn ? BWText["important"] + " " + BWText["enableAutotypeShortcutDescription"] : nil)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "hand.raised").foregroundStyle(.secondary).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(BWText["hpFillPermissionTitle"]).fontWeight(.medium)
+                    Text(BWText["hpFillPermissionHint"]).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 

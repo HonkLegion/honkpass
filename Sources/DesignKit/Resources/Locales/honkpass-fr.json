@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Remplissage dans les autres apps" },
+  "hpFillPermissionHint": { "m": "macOS peut signaler un contournement de la protection du système et des apps. HonkPass utilise cette autorisation pour trouver et remplir le champ actif à votre demande. La recherche, la copie et le remplissage automatique de macOS fonctionnent sans elle." },
   "hpSSHOnce": { "m": "Autoriser une fois" },
   "hpSSHUntilLock": { "m": "Autoriser jusqu’au verrouillage du coffre" },
   "hpSSHSetup": { "m": "Configurer automatiquement…" },

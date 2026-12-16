@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Wypełnianie w innych aplikacjach" },
+  "hpFillPermissionHint": { "m": "macOS może ostrzec o obejściu ochrony systemu i aplikacji. HonkPass używa tego uprawnienia tylko na żądanie, aby znaleźć i wypełnić aktywne pole. Wyszukiwanie, kopiowanie i autouzupełnianie systemowe działają bez niego." },
   "hpSSHOnce": { "m": "Zezwól raz" },
   "hpSSHUntilLock": { "m": "Zezwól do zablokowania sejfu" },
   "hpSSHSetup": { "m": "Skonfiguruj automatycznie…" },

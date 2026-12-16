@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Emplenament en altres apps" },
+  "hpFillPermissionHint": { "m": "El macOS pot avisar que s’omet la protecció del sistema i de les apps. El HonkPass usa aquest permís per trobar i emplenar el camp actiu només quan ho demanes. La cerca, la còpia i l’emplenament automàtic del macOS funcionen sense el permís." },
   "hpSSHOnce": { "m": "Permet una vegada" },
   "hpSSHUntilLock": { "m": "Permet fins que es bloquegi la caixa forta" },
   "hpSSHSetup": { "m": "Configura automàticament…" },

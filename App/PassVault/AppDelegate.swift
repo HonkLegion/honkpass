@@ -238,11 +238,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             preferences.canTakeShortcut = { [weak self] shortcut in self?.canTake(shortcut) ?? false }
             takeQuickAccessShortcut()
             preferences.onFillShortcutChanged = { [weak self] in self?.takeFillShortcut() }
-            preferences.onFillShortcutEnabled = { [model] in
-                Task {
-                    if !(await model.isFillAllowed()) { await model.askForFillPermission() }
-                }
-            }
             takeFillShortcut()
         }
         // The windows can be kept out of screenshots and remote sessions.

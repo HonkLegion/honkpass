@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Completare în alte aplicații" },
+  "hpFillPermissionHint": { "m": "macOS poate avertiza că protecția sistemului și a aplicațiilor este ocolită. HonkPass folosește această permisiune doar la cerere pentru a găsi și completa câmpul activ. Căutarea, copierea și completarea automată din macOS funcționează și fără ea." },
   "hpSSHOnce": { "m": "Permite o dată" },
   "hpSSHUntilLock": { "m": "Permite până la blocarea seifului" },
   "hpSSHSetup": { "m": "Configurează automat…" },

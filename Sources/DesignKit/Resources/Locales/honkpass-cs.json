@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Vyplňování v jiných aplikacích" },
+  "hpFillPermissionHint": { "m": "macOS může zobrazit „Obcházení ochrany systému a aplikací“. HonkPass toto oprávnění používá k nalezení a vyplnění aktivního pole jen na váš pokyn. Hledání, kopírování a systémové automatické vyplňování fungují i bez něj." },
   "hpSSHOnce": { "m": "Povolit jednou" },
   "hpSSHUntilLock": { "m": "Povolit do zamčení trezoru" },
   "hpSSHSetup": { "m": "Nastavit automaticky…" },

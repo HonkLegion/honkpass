@@ -1,4 +1,6 @@
 {
+  "hpFillPermissionTitle": { "m": "Diğer uygulamalarda doldurma" },
+  "hpFillPermissionHint": { "m": "macOS, sistem ve uygulama korumasının aşıldığını bildirebilir. HonkPass bu izni yalnızca siz istediğinizde etkin alanı bulup doldurmak için kullanır. Arama, kopyalama ve macOS otomatik doldurma bu izin olmadan da çalışır." },
   "hpSSHOnce": { "m": "Bir kez izin ver" },
   "hpSSHUntilLock": { "m": "Kasa kilitlenene kadar izin ver" },
   "hpSSHSetup": { "m": "Otomatik yapılandır…" },
