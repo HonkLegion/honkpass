@@ -321,7 +321,7 @@ package enum DevelopmentSeed {
     }
 
     private static func logInOutcome(_ account: SeedAccount, _ server: VaultwardenServer) async throws -> LoginOutcome {
-        let prelogin = try await server.prelogin(server: account.server, email: account.email)
+        let prelogin = try await server.prelogin(server: account.server, email: account.email, forSeedRegistration: true)
         let hash = try await BitwardenCrypto().serverPasswordHash(password: account.masterPassword, prelogin: prelogin)
         return try await server.logIn(LoginRequest(server: account.server, email: account.email, passwordHash: hash,
                                                    prelogin: prelogin, deviceIdentifier: seedDeviceIdentifier))

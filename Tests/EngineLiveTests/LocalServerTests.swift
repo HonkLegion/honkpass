@@ -44,6 +44,49 @@ enum LocalServer {
 /// Only the store and the system events are in-memory.
 @Suite(.enabled("Needs the local Vaultwarden: make server") { await LocalServer.isReachable() }, .serialized)
 struct LocalServerTests {
+    /// Create this synthetic account in the local web vault, which registers V2 keys.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HONKPASS_TEST_V2"] == "1"))
+    func webVaultV2RoundTrip() async throws {
+        let (engine, store) = await makeEngine()
+        let password = "Synthetic-V2-Lab-Blue-97!Copper"
+        try await engine.logIn(server: URL(string: "http://localhost:8642")!,
+                               email: "hp-v2@example.test", masterPassword: password)
+        guard case .v2 = try #require(await store.stored).crypto.keys else {
+            Issue.record("Expected a V2 account")
+            return
+        }
+        var draft = ItemDraft(new: .secureNote)
+        draft.name = "Synthetic V2 note"
+        draft.notes = "Initial note"
+        let id = try await engine.save(draft)
+        try await engine.sync()
+        #expect(try await engine.item(id: id).notes == draft.notes)
+        var edit = try await engine.draft(of: id)
+        edit.notes = "Edited note"
+        try await engine.save(edit)
+        await engine.lock()
+        try await engine.unlock(masterPassword: password)
+        try await engine.sync()
+        #expect(await engine.state.vault.omittedItemCount == 0)
+        #expect(try await engine.item(id: id).notes == edit.notes)
+        await remove(id, with: engine)
+
+        var login = ItemDraft(new: .login)
+        login.name = "Synthetic V2 login"
+        login.content = .login(ItemDraft.Login(username: "v2-user", password: "synthetic-v2",
+                                              websites: [ItemDraft.Website(address: "https://v2.example.test")]))
+        login.customFields = [CustomField(name: "Checked", value: .boolean(true))]
+        let loginID = try await engine.save(login)
+        await engine.lock()
+        try await engine.unlock(masterPassword: password)
+        try await engine.sync()
+        let restored = try await engine.item(id: loginID)
+        #expect(restored.value(of: .username) == "v2-user")
+        #expect(restored.customFields == login.customFields)
+        #expect(await engine.state.vault.logins(ofPage: "https://v2.example.test").contains { $0.id == loginID })
+        await remove(loginID, with: engine)
+    }
+
     @Test func responseLimitAppliesToTheLocalHealthResponse() async throws {
         let account = try #require(LocalServer.account)
         let request = try HTTPClient.request("GET", account.server, "alive")
@@ -1029,7 +1072,7 @@ struct LocalServerTests {
 
     /// What the web vault asks of the server when a link of a Send is opened: the status of the
     /// answer, the answer when it is a record, and the token the server gave for the Send.
-    private func openSend(_ access: String, passwordHash: String? = nil) async throws
+    private func openSend(_ access: String, passwordHash: String? = nil, email: String? = nil, otp: String? = nil) async throws
         -> (status: Int, record: [String: Any], token: String?) {
         // First a token for the Send, from the identity service; a Send with a password gives
         // it for the hash of the password only.
@@ -1038,6 +1081,8 @@ struct LocalServerTests {
         token.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
         var form = [("grant_type", "send_access"), ("client_id", "send"), ("scope", "api.send.access"), ("send_id", access)]
         if let passwordHash { form.append(("password_hash_b64", passwordHash)) }
+        if let email { form.append(("email", email)) }
+        if let otp { form.append(("otp", otp)) }
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         token.httpBody = Data(form.map { $0.0 + "=" + ($0.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "") }
@@ -1068,6 +1113,32 @@ struct LocalServerTests {
         }
         #expect(status == kCCSuccess)
         return Data(derived).base64EncodedString()
+    }
+
+    @Test func restrictedSendRequiresEmailVerification() async throws {
+        let (engine, _) = await makeEngine()
+        try await logIn(engine)
+        let recipients = ["one@example.test", "two@example.test"]
+        var draft = SendDraft(type: .text, name: "Example Temporary Restricted", text: "Synthetic",
+                              deletionDate: Date().addingTimeInterval(86_400), recipients: recipients)
+        let id = try await engine.saveSend(draft)
+        let send = try await engine.send(id: id)
+        #expect(send.recipients == recipients)
+        let access = try #require(send.linkPath?.split(separator: "/").first)
+        let response = try await openSend(String(access))
+        #expect(response.status == 400 && response.token == nil)
+        let catcher = MailCatcher(base: URL(string: "http://localhost:8644")!)
+        try await catcher.deleteMail(to: recipients[0])
+        let challenge = try await openSend(String(access), email: recipients[0])
+        #expect(challenge.token == nil)
+        let code = try await catcher.latestCode(to: recipients[0])
+        let verified = try await openSend(String(access), email: recipients[0], otp: code)
+        #expect(verified.status == 200)
+        draft = SendDraft(send)
+        draft.recipients = ["two@example.test"]
+        _ = try await engine.saveSend(draft)
+        #expect(try await engine.send(id: id).recipients == draft.recipients)
+        try await engine.deleteSend(id: id)
     }
 
     @Test func aTextSendIsMadeOpenedWithItsPasswordChangedAndDeleted() async throws {

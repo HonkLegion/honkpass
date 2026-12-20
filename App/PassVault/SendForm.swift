@@ -17,9 +17,9 @@ final class SendForm {
         case hours(Int)
     }
 
-    /// Who opens the link (`AuthType` of the reference, without "specific people").
+    /// Who opens the link (`AuthType` of the reference).
     enum Access: Hashable {
-        case anyone, password
+        case anyone, password, email
     }
 
     /// The Send of the vault the panel shows; nil for a new one.
@@ -33,6 +33,11 @@ final class SendForm {
     var file: URL?
     var deletion: Deletion
     var access: Access
+    var emails = ""
+    var recipients: [String] {
+        emails.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+    var invalidRecipients: Bool { access == .email && !SendDraft.validRecipients(recipients) }
     /// The password the Send gets. A Send that has one shows stars instead.
     var password = ""
     var revealsPassword = false
@@ -67,7 +72,8 @@ final class SendForm {
         text = send.text ?? ""
         hidesText = send.hidesText
         deletion = .current
-        access = send.summary.hasPassword ? .password : .anyone
+        access = send.recipients != nil ? .email : (send.summary.hasPassword ? .password : .anyone)
+        emails = send.recipients?.joined(separator: ", ") ?? ""
         maxAccessCount = send.summary.maxAccessCount.map(String.init) ?? ""
         hidesEmail = send.hidesEmail
         notes = send.notes ?? ""
@@ -75,7 +81,7 @@ final class SendForm {
     }
 
     private var fingerprint: [String] {
-        [name, text, String(hidesText), file?.path ?? "", String(describing: deletion), String(describing: access), password,
+        [name, text, String(hidesText), file?.path ?? "", String(describing: deletion), String(describing: access), password, emails,
          maxAccessCount, String(hidesEmail), notes]
     }
 
@@ -112,6 +118,7 @@ final class SendForm {
         file = nil
         deletion = .current
         access = fresh.access
+        emails = fresh.emails
         password = ""
         revealsPassword = false
         maxAccessCount = fresh.maxAccessCount
@@ -129,14 +136,15 @@ final class SendForm {
 
     /// Snapshot the fields without filesystem access. File preparation fills the payload later.
     func draft(now: Date) -> SendDraft? {
-        guard !isNameMissing, !isContentMissing, !isPasswordMissing, case .some(let limit) = maxAccessCountValue else { return nil }
+        guard !invalidRecipients, !isNameMissing, !isContentMissing, !isPasswordMissing, case .some(let limit) = maxAccessCountValue else { return nil }
         let day: Date = switch deletion {
         case .current: original?.summary.deletionDate ?? now.addingTimeInterval(168 * 3_600)
         case .hours(let hours): now.addingTimeInterval(TimeInterval(hours) * 3_600)
         }
         return SendDraft(id: original?.id, type: type, name: name, notes: notes, text: type == .text ? text : "",
                          hidesText: hidesText, file: nil, deletionDate: day, maxAccessCount: limit, hidesEmail: hidesEmail,
-                         newPassword: access == .password && !password.isEmpty ? password : nil)
+                         newPassword: access == .password && !password.isEmpty ? password : nil,
+                         recipients: access == .email ? recipients : nil)
     }
 }
 

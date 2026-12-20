@@ -684,7 +684,7 @@ struct SceneDriver {
                     navigation.openItemID = id
                 }
             case "send-list", "send-empty", "send-search-empty", "send-menu", "send-menu-new", "send-view", "send-view-file",
-                 "send-edit", "send-new-text", "send-new-file":
+                 "send-edit", "send-new-text", "send-new-file", "send-recipients", "send-recipients-invalid":
                 // The Sends. They are made here, on the fake backend only: a scene writes nothing
                 // to a server. No reference pictures yet.
                 guard model.prefill != nil else {
@@ -726,6 +726,14 @@ struct SceneDriver {
                 case "send-view-file": await show("Example Report")
                 case "send-edit": await show("Example Wi-Fi Password", editing: true)
                 case "send-new-text": navigation.sendForm = SendForm(new: .text)
+                case "send-recipients", "send-recipients-invalid":
+                    let form = SendForm(new: .text)
+                    form.name = "Example"
+                    form.text = "Synthetic message"
+                    form.access = .email
+                    form.showsErrors = scene == "send-recipients-invalid"
+                    form.emails = form.showsErrors ? "incomplete" : "one@example.test, two@example.test"
+                    navigation.sendForm = form
                 case "send-new-file": navigation.sendForm = SendForm(new: .file)
                 default: break
                 }

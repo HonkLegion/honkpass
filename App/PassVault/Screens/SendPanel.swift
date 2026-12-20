@@ -193,13 +193,27 @@ struct SendPanel: View {
     @ViewBuilder
     private var access: some View {
         let asksForPassword = form.access == .password
-        if form.isEditing {
+        let byEmail = form.access == .email
+        if form.isEditing && form.original?.recipients == nil && !form.hasStoredPassword {
             BWSelect(BWText["whoCanView"], selection: $form.access,
-                     options: [.init(.anyone, BWText["noAuth"]), .init(.password, BWText["anyOneWithPassword"])],
+                     options: [.init(.anyone, BWText["noAuth"]), .init(.password, BWText["anyOneWithPassword"]),
+                               .init(.email, BWText["specificPeople"])],
                      hint: asksForPassword ? BWText["sendPasswordHelperText"] : nil,
-                     bottomMargin: asksForPassword ? Metric.space(4) : 0)
+                     bottomMargin: form.access == .anyone ? 0 : Metric.space(4))
         } else {
-            readOnly(BWText["whoCanView"], BWText[asksForPassword ? "anyOneWithPassword" : "noAuth"], isLast: !asksForPassword)
+            let label = byEmail ? "specificPeople" : (asksForPassword ? "anyOneWithPassword" : "noAuth")
+            readOnly(BWText["whoCanView"], BWText[label], isLast: form.access == .anyone)
+        }
+        if byEmail {
+            if form.isEditing {
+                BWFormField(BWText["email"], isRequired: true, isFocused: focus == "recipients",
+                            error: form.showsErrors && form.invalidRecipients ? BWText["invalidEmail"] : nil,
+                            hint: BWText["enterMultipleEmailsSeparatedByComma"], bottomMargin: 0) {
+                    BWTextInput(text: $form.emails).focused($focus, equals: "recipients")
+                }
+            } else {
+                readOnly(BWText["email"], form.emails, isLast: true)
+            }
         }
         if asksForPassword {
             if form.hasStoredPassword {

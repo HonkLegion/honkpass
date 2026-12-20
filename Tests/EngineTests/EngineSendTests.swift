@@ -79,6 +79,11 @@ import VaultModel
         await refused(SendDraft(type: .file, name: "Name", deletionDate: day))
         await refused(SendDraft(type: .text, name: "Name", text: "text", deletionDate: day, maxAccessCount: 0))
         await refused(SendDraft(type: .text, name: "Name", text: "text", deletionDate: day, newPassword: ""))
+        for recipients in [[], ["incomplete"], ["one@example.test", ""], ["one@example.test,two@example.test"]] {
+            await refused(SendDraft(type: .text, name: "Name", text: "text", deletionDate: day, recipients: recipients))
+        }
+        await refused(SendDraft(type: .text, name: "Name", text: "text", deletionDate: day,
+                                newPassword: "synthetic", recipients: ["one@example.test"]))
         await refused(SendDraft(type: .text, name: "Name", text: "text", file: .init(name: "a", data: Data([1])), deletionDate: day))
         await refused(SendDraft(type: .file, name: "Name", file: .init(name: "empty.txt", data: Data()), deletionDate: day),
                       .attachmentTooLarge)

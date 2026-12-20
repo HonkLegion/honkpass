@@ -784,7 +784,8 @@ public actor FakeServer: ServerPort {
                                      fileName: file.map { String($0.fileName.dropFirst(FakeUnlockedCrypto.fileNamePrefix.count)) } ?? kept?.fileName,
                                      fileSizeName: file.map { "\($0.contents.count - FakeUnlockedCrypto.fileContentsPrefix.count) Bytes" }
                                          ?? kept?.fileSizeName,
-                                     hidesEmail: draft.hidesEmail, linkPath: "fake-access-\(id)/fake-key-\(id)")
+                                     hidesEmail: draft.hidesEmail, linkPath: "fake-access-\(id)/fake-key-\(id)",
+                                     recipients: draft.recipients)
         return id
     }
 

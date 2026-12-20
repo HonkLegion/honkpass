@@ -65,9 +65,10 @@ public struct VaultSend: Sendable, Codable, Equatable, Identifiable {
     /// What follows the address of the server in the link of the Send: the identifier the server
     /// gave it and its key. The key is in no request to the server.
     public var linkPath: String?
+    public var recipients: [String]?
 
     public init(summary: VaultSendSummary, notes: String? = nil, text: String? = nil, hidesText: Bool = false,
-                fileName: String? = nil, fileSizeName: String? = nil, hidesEmail: Bool = false, linkPath: String? = nil) {
+                fileName: String? = nil, fileSizeName: String? = nil, hidesEmail: Bool = false, linkPath: String? = nil, recipients: [String]? = nil) {
         self.summary = summary
         self.notes = notes
         self.text = text
@@ -76,6 +77,7 @@ public struct VaultSend: Sendable, Codable, Equatable, Identifiable {
         self.fileSizeName = fileSizeName
         self.hidesEmail = hidesEmail
         self.linkPath = linkPath
+        self.recipients = recipients
     }
 
     /// The link that opens the Send in the web vault of its server (`getSendUrl` of the
@@ -117,10 +119,19 @@ public struct SendDraft: Sendable, Codable, Equatable {
     public var hidesEmail: Bool
     /// A password the Send gets. nil leaves a Send as it is: with the password it has, or without one.
     public var newPassword: String?
+    public var recipients: [String]?
+
+    public static func validRecipients(_ addresses: [String]) -> Bool {
+        !addresses.isEmpty && addresses.allSatisfy { address in
+            let parts = address.split(separator: "@", omittingEmptySubsequences: false)
+            return parts.count == 2 && !parts[0].isEmpty && !parts[1].isEmpty
+                && !address.contains { $0.isWhitespace || $0 == "," || $0 == ";" || $0.isNewline }
+        }
+    }
 
     public init(id: String? = nil, type: SendType, name: String = "", notes: String = "", text: String = "",
                 hidesText: Bool = false, file: File? = nil, deletionDate: Date, maxAccessCount: Int? = nil,
-                hidesEmail: Bool = false, newPassword: String? = nil) {
+                hidesEmail: Bool = false, newPassword: String? = nil, recipients: [String]? = nil) {
         self.id = id
         self.type = type
         self.name = name
@@ -132,18 +143,20 @@ public struct SendDraft: Sendable, Codable, Equatable {
         self.maxAccessCount = maxAccessCount
         self.hidesEmail = hidesEmail
         self.newPassword = newPassword
+        self.recipients = recipients
     }
 
     /// The form of a Send the vault has.
     public init(_ send: VaultSend) {
         self.init(id: send.id, type: send.summary.type, name: send.summary.name, notes: send.notes ?? "",
                   text: send.text ?? "", hidesText: send.hidesText, deletionDate: send.summary.deletionDate,
-                  maxAccessCount: send.summary.maxAccessCount, hidesEmail: send.hidesEmail)
+                  maxAccessCount: send.summary.maxAccessCount, hidesEmail: send.hidesEmail, recipients: send.recipients)
     }
 
     /// What a save needs: a name, and a text or, for a new file Send, a file.
     public var isComplete: Bool {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        if let recipients, newPassword != nil || !Self.validRecipients(recipients) { return false }
         switch type {
         case .text: return !text.isEmpty
         case .file: return id != nil || file != nil

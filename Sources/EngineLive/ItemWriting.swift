@@ -28,6 +28,27 @@ extension SDKVault {
         let encrypted = try await client.vault().ciphers().encrypt(cipherView: newView(
             name: "synthetic", notes: nil, folderID: nil, isFavorite: false, reprompt: .none, type: .login, login: login,
             identity: nil, card: nil, secureNote: nil, sshKey: nil, fields: nil, now: date)).cipher
+        func decrypts(_ record: [String: Any]) async -> Bool? {
+            guard let data = try? JSONSerialization.data(withJSONObject: record), let json = String(data: data, encoding: .utf8),
+                  let cipher = client.vault().ciphers().cipherFromServerJson(json: json) else { return nil }
+            return (try? await client.vault().ciphers().decrypt(cipher: cipher)) != nil
+        }
+        if let blob = encrypted.data {
+            // The SDK opens a V2 payload as a unit. Check both the intact
+            // synthetic record and the same record with an unsupported payload version.
+            let opened = try await client.vault().ciphers().decrypt(cipher: encrypted)
+            guard opened.name == "synthetic", opened.login?.username == "synthetic",
+                  keepsEveryPart(encrypted, opened) else { return false }
+            let stamp = ISO8601DateFormatter().string(from: date)
+            var record: [String: Any] = ["id": id, "type": 1, "data": blob,
+                                         "creationDate": stamp, "revisionDate": stamp]
+            if let key = encrypted.key { record["key"] = key }
+            guard await decrypts(record) == true,
+                  var payload = try JSONSerialization.jsonObject(with: Data(blob.utf8)) as? [String: Any] else { return false }
+            payload["format_version"] = 255
+            record["data"] = String(decoding: try JSONSerialization.data(withJSONObject: payload), as: UTF8.self)
+            return await decrypts(record) == false
+        }
         guard let name = encrypted.name, let username = encrypted.login?.username,
               let bar = name.lastIndex(of: "|"), name.index(after: bar) < name.endIndex else { return false }
         // The same text with another first character of its authentication code.
@@ -40,11 +61,6 @@ extension SDKVault {
         // The SDK may have given the item a key of its own, which then encrypts its parts.
         if let key = encrypted.key { whole["key"] = key }
 
-        func decrypts(_ record: [String: Any]) async -> Bool? {
-            guard let data = try? JSONSerialization.data(withJSONObject: record), let json = String(data: data, encoding: .utf8),
-                  let cipher = client.vault().ciphers().cipherFromServerJson(json: json) else { return nil }
-            return (try? await client.vault().ciphers().decrypt(cipher: cipher)) != nil
-        }
         // The whole item decrypts, so a refusal below is about the damaged part alone.
         guard await decrypts(whole) == true else { return false }
         for part in 0..<5 {
@@ -303,8 +319,27 @@ extension SDKVault {
     static func keepsEveryPart(_ cipher: Cipher, _ view: CipherView) -> Bool {
         func kept(_ encrypted: String?, _ value: String?) -> Bool { encrypted == nil || value != nil }
         let fields = cipher.fields ?? [], shownFields = view.fields ?? []
-        guard cipher.data == nil, cipher.partialData == nil, cipher.type == view.type,
-              fields.count == shownFields.count,
+        guard cipher.partialData == nil, !view.partial, cipher.type == view.type,
+              (view.attachmentDecryptionFailures ?? []).isEmpty else { return false }
+        if let data = cipher.data {
+            // Never interpret a mixed or unknown record as a fully opened blob.
+            guard let object = try? JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any],
+                  JSON.integer(object, "format_version") == 1,
+                  cipher.name == nil, cipher.notes == nil, fields.isEmpty,
+                  cipher.login == nil, cipher.card == nil, cipher.identity == nil,
+                  cipher.secureNote == nil, cipher.sshKey == nil,
+                  (cipher.passwordHistory ?? []).isEmpty,
+                  (cipher.attachments ?? []).count == (view.attachments ?? []).count else { return false }
+            switch view.type {
+            case .login: return view.login != nil
+            case .secureNote: return view.secureNote != nil
+            case .card: return view.card != nil
+            case .identity: return view.identity != nil
+            case .sshKey: return view.sshKey != nil
+            default: return false
+            }
+        }
+        guard fields.count == shownFields.count,
               zip(fields, shownFields).allSatisfy({ kept($0.name, $1.name) && kept($0.value, $1.value) }),
               (cipher.passwordHistory?.count ?? 0) == (view.passwordHistory?.count ?? 0),
               (cipher.attachments?.count ?? 0) == (view.attachments?.count ?? 0),

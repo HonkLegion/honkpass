@@ -5,7 +5,7 @@
 name: passvault-dev
 services:
   vaultwarden:
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     ports:
       - "127.0.0.1:8642:80"
     environment:

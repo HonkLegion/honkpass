@@ -1,5 +1,5 @@
 {
-  "build": "32",
+  "build": "33",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -1203,7 +1203,7 @@
     },
     "App/PassVault/Scenes.swift": {
       "executable": false,
-      "sha256": "b8095be5c7002e4401c5d39dfd21d104ac0481c52a6351a170db9b52b8cf61ed"
+      "sha256": "da4544278a022c091991cae8158c7b293a6ed39458e080ff5138dcabfd4e840c"
     },
     "App/PassVault/Screens/AssignCollectionsDialog.swift": {
       "executable": false,
@@ -1279,7 +1279,7 @@
     },
     "App/PassVault/Screens/SendPanel.swift": {
       "executable": false,
-      "sha256": "f59f9c3434513136d1cee6d444c26fc6b4e524ff95090e088f19ac613ca91d55"
+      "sha256": "e82d09534af7ed078f39debb513dfa8317fb74ee9767d5cf2df3bd900b009812"
     },
     "App/PassVault/Screens/SendScreen.swift": {
       "executable": false,
@@ -1319,7 +1319,7 @@
     },
     "App/PassVault/SendForm.swift": {
       "executable": false,
-      "sha256": "085c2fbf2ba8b00ff7f75f352c32bf7a6bbbb9d9976142dd7d26eceee37cd8c7"
+      "sha256": "4f0a5e74dcdd8097e85a155384da6d86630d19adfc45fd65fabc1ccb4c47c9ba"
     },
     "App/PassVault/SettingsWindowController.swift": {
       "executable": false,
@@ -1423,7 +1423,7 @@
     },
     "README.md": {
       "executable": false,
-      "sha256": "13e5bc24ca9583ee89bc31ba8e06e904dbdd03ed6c035e9b4ad465b2ff9ce4f5"
+      "sha256": "25f1bc9faf8803936e685aa111ccbf74e19575eb34bc1294b20127e109adb140"
     },
     "Sources/AutoFillBridge/AutoFillClient.swift": {
       "executable": false,
@@ -2119,7 +2119,7 @@
     },
     "Sources/EngineFakes/FakeBackend.swift": {
       "executable": false,
-      "sha256": "6e5448cb8f6d444ef199dd1dc1b868ce5c01c58228a1176498acde96ad8ddc1d"
+      "sha256": "e90cdf10b9ecc0a4540b83a21fb35fc22d2fabc1be9c4b58d2fb478d35510474"
     },
     "Sources/EngineFakes/FakeServerRouter.swift": {
       "executable": false,
@@ -2147,7 +2147,7 @@
     },
     "Sources/EngineLive/Development/DevelopmentSeed.swift": {
       "executable": false,
-      "sha256": "f331c455efc0c9e369e8d4ae37bfb4fed62ea8d474a562a9afb9d07957f80bd1"
+      "sha256": "ad45469de4b37bc839458f5e110ed25f6f673abfe4da6c31756b4de2c0b875e5"
     },
     "Sources/EngineLive/Development/MailCatcher.swift": {
       "executable": false,
@@ -2167,7 +2167,7 @@
     },
     "Sources/EngineLive/ItemWriting.swift": {
       "executable": false,
-      "sha256": "52ab30cdda4841c4182466b66046ee2d37fc3f80e7be74d3552250e43a707547"
+      "sha256": "d7ddea01bb5cda716eac412c8af2dc2d8ff5b1737f56f67065810aebfba032a9"
     },
     "Sources/EngineLive/KeychainBiometricKeys.swift": {
       "executable": false,
@@ -2219,7 +2219,7 @@
     },
     "Sources/EngineLive/Sends.swift": {
       "executable": false,
-      "sha256": "5b0e38b5814253a33c75671c65ff78e8e71f494e7535c200f13813414a0d0926"
+      "sha256": "c370f45b95913798778c5dbba7f34911491e0913f4353dfd982169d4915d99eb"
     },
     "Sources/EngineLive/SystemCredentialIdentities.swift": {
       "executable": false,
@@ -2235,7 +2235,7 @@
     },
     "Sources/EngineLive/VaultwardenServer.swift": {
       "executable": false,
-      "sha256": "2f5b0999f079e156bc9f5088c26a92ca46f5d7e2cead2c9cd00601034bf2e359"
+      "sha256": "260245451bd605d3e20e9b3e79e29d73acf6e4c656f2e63a9c2c123061690996"
     },
     "Sources/EngineLive/VerificationCodeField.swift": {
       "executable": false,
@@ -2299,7 +2299,7 @@
     },
     "Sources/VaultModel/Sends.swift": {
       "executable": false,
-      "sha256": "69f3eb0e7f486e74fcda9986bd58378b2ba5051423f220c0bb0112a654766b52"
+      "sha256": "ebe86bac2af89d61faad9d5018465ddf752c8247536988cbfdc39590714d4451"
     },
     "Sources/VaultModel/VaultContents.swift": {
       "executable": false,
@@ -2395,7 +2395,7 @@
     },
     "Tests/EngineLiveTests/LocalServerTests.swift": {
       "executable": false,
-      "sha256": "9cb056111e7fe49f78c5ee0b9cfb79b9fc65cd447f198f45e6574362d7f161b9"
+      "sha256": "497b8042ffbf9b9e18665893a9da1cec90d74d69fe1967fc84afca1f8f6225a0"
     },
     "Tests/EngineLiveTests/OpenSSHConfigurationTests.swift": {
       "executable": false,
@@ -2515,7 +2515,7 @@
     },
     "Tests/EngineTests/EngineSendTests.swift": {
       "executable": false,
-      "sha256": "5cf84006d59d4a09f3fb0a7a8334c261c6a588cc43df7d35dd4a716c36b50149"
+      "sha256": "37f949463660b05a7104f92412968ee3ede632bc24975a5a8f60d1effc25e715"
     },
     "Tests/EngineTests/EngineSessionTests.swift": {
       "executable": false,
@@ -2587,7 +2587,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "643768be16eebf69343282b2dba5793543e67aff1787563e87de6b6e4da15d5b"
+      "sha256": "ca58812b7ddd79c56b2e7444c5e42efa8dbe3944d006fd6def49013a87338577"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2779,7 +2779,7 @@
     },
     "support/vaultwarden/compose.yaml": {
       "executable": false,
-      "sha256": "c5c89b7a306dc741b5cdc46b704cbc7cbd7aa988065115add5a0e8c1d0f040a7"
+      "sha256": "4ed314dfe35a6c427dae515a16a95d0e2b9217a03671f144b349785db715f966"
     },
     "support/vaultwarden/make-certificate.fish": {
       "executable": false,
@@ -2804,7 +2804,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "ca3ea930b9c950021b0e683af6e53e61d69a56ec",
-  "tag": "v1.0.4",
-  "version": "1.0.4"
+  "source_revision": "2fd04fe91446e3b738ae9f7962335b249bd2cd2e",
+  "tag": "v1.1.0",
+  "version": "1.1.0"
 }

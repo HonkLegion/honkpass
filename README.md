@@ -173,6 +173,18 @@ make test
 ```
 
 `make test` runs engine tests and adapter tests against the local server.
+The development server uses Vaultwarden 1.38.0. The regular seed creates legacy accounts.
+To exercise V2, create the synthetic account from `webVaultV2RoundTrip` in the local
+web vault with `make server-https`. Use only the test address and test password in
+that function. Run the extended suite with the same local server running.
+
+```fish
+env HONKPASS_TEST_V2=1 make test
+```
+
+The V2 test verifies the account format, creates and edits items, and checks them
+after locking, unlocking and syncing. The Send tests use Mailpit for verification codes.
+
 Before GUI tests, quit the installed HonkPass. Test builds share its application identifier.
 The smoke tests open windows and take keyboard focus.
 

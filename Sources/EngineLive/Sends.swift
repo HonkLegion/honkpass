@@ -30,7 +30,7 @@ extension SDKVault {
         let linkPath: String? = if let accessID = view.accessId, let key = view.key { accessID + "/" + key } else { nil }
         return VaultSend(summary: summary, notes: view.notes, text: view.text?.text, hidesText: view.text?.hidden ?? false,
                          fileName: view.file?.fileName, fileSizeName: view.file?.sizeName, hidesEmail: view.hideEmail,
-                         linkPath: linkPath)
+                         linkPath: linkPath, recipients: view.authType == .email ? view.emails : nil)
     }
 
     func encryptSend(_ draft: SendDraft) async throws -> EncryptedSend {
@@ -41,16 +41,17 @@ extension SDKVault {
         if let id = draft.id {
             guard let stored = encryptedSends.withLock({ $0[id] }) else { throw EngineError.notFound }
             guard let old = try? client.sends().decrypt(send: stored) else { throw EngineError.itemNotWritable }
-            // Everything the form does not hold stays as the Send has it: its key, its file,
-            // the addresses it is for.
+            // Never drop existing protection on an edit from a stale or incomplete form.
+            guard old.authType != .email || draft.recipients != nil,
+                  !old.hasPassword || draft.recipients == nil else { throw EngineError.invalidState }
             let text: SendTextView? = draft.type == .text ? SendTextView(text: draft.text, hidden: draft.hidesText) : old.text
             let asksForPassword = draft.newPassword != nil || old.hasPassword
             view = SendView(id: old.id, accessId: old.accessId, name: name, notes: notes, key: old.key,
                             newPassword: draft.newPassword, hasPassword: old.hasPassword, type: old.type, file: old.file,
                             text: text, data: old.data, maxAccessCount: maxAccessCount, accessCount: old.accessCount,
                             disabled: old.disabled, hideEmail: draft.hidesEmail, revisionDate: old.revisionDate,
-                            deletionDate: draft.deletionDate, expirationDate: draft.deletionDate, emails: old.emails,
-                            authType: old.authType == .email ? .email : (asksForPassword ? .password : .none))
+                            deletionDate: draft.deletionDate, expirationDate: draft.deletionDate, emails: draft.recipients ?? [],
+                            authType: draft.recipients != nil ? .email : (asksForPassword ? .password : .none))
         } else {
             let now = Date()
             view = SendView(id: nil, accessId: nil, name: name, notes: notes, key: nil, newPassword: draft.newPassword,
@@ -59,8 +60,8 @@ extension SDKVault {
                             text: draft.type == .text ? SendTextView(text: draft.text, hidden: draft.hidesText) : nil,
                             data: nil, maxAccessCount: maxAccessCount, accessCount: 0, disabled: false,
                             hideEmail: draft.hidesEmail, revisionDate: now, deletionDate: draft.deletionDate,
-                            expirationDate: draft.deletionDate, emails: [],
-                            authType: draft.newPassword != nil ? .password : .none)
+                            expirationDate: draft.deletionDate, emails: draft.recipients ?? [],
+                            authType: draft.recipients != nil ? .email : (draft.newPassword != nil ? .password : .none))
         }
         let send: Send
         do {
@@ -131,12 +132,14 @@ extension SDKVault {
         }
         let password = JSON.string(row, "Password")
         let emails = JSON.string(row, "Emails")
-        let authType: AuthType = switch JSON.integer(row, "AuthType") {
-        case 0: .email
-        case 1: .password
-        case 2: .none
-        // A server that does not name it: a Send with a password asks for it.
-        default: password != nil ? .password : .none
+        let authType: AuthType
+        switch JSON.integer(row, "AuthType") {
+        case 0: authType = .email
+        case 1: authType = .password
+        case 2: authType = .none
+        case nil where JSON.field(row, "AuthType") == nil:
+            authType = emails != nil ? .email : (password != nil ? .password : .none)
+        default: return nil
         }
         return Send(id: id.lowercased(), accessId: JSON.string(row, "AccessId"), name: name, notes: JSON.string(row, "Notes"),
                     key: key, password: password, type: type, file: file, text: text, data: nil,

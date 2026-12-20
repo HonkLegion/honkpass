@@ -13,6 +13,10 @@ public struct VaultwardenServer: ServerPort {
     }
 
     public func prelogin(server: URL, email: String) async throws -> Prelogin {
+        try await prelogin(server: server, email: email, forSeedRegistration: false)
+    }
+
+    func prelogin(server: URL, email: String, forSeedRegistration: Bool) async throws -> Prelogin {
         let body = try JSONSerialization.data(withJSONObject: ["email": email])
         let (data, status) = try await http.send(HTTPClient.jsonRequest("POST", server, "identity/accounts/prelogin", body: body), maximumBytes: 1_048_576)
         guard status == 200 else { throw HTTPClient.refusal(data, status: status) }
@@ -34,7 +38,14 @@ public struct VaultwardenServer: ServerPort {
         default:
             throw EngineError.server("The account uses an unknown key derivation.")
         }
-        guard kdf.isSupported(forNetworkLogin: true) else { throw EngineError.server("HonkPass cannot use this account’s key derivation settings. Review the KDF settings in your Vaultwarden web vault.") }
+        guard kdf.isSupported(forNetworkLogin: true) else {
+            // Unknown emails can get a legacy placeholder. Only the local seed can
+            // try registering instead. Never derive a key using those parameters.
+            if forSeedRegistration, case .pbkdf2(let count) = kdf, count == 5_000 || count == 100_000 {
+                throw EngineError.invalidCredentials
+            }
+            throw EngineError.server("HonkPass cannot use this account’s key derivation settings. Review the KDF settings in your Vaultwarden web vault.")
+        }
         // Without a salt from the server, the salt is the email as Bitwarden normalises it.
         let salt = JSON.string(object, "Salt") ?? email.trimmingCharacters(in: .whitespaces).lowercased()
         return Prelogin(kdf: kdf, salt: salt)
@@ -363,7 +374,22 @@ public struct VaultwardenServer: ServerPort {
         return id.lowercased()
     }
 
+    // Older servers can silently ignore email restrictions. Refuse before uploading.
+    private func checkSendAccess(_ request: Data, server: URL) async throws {
+        guard let body = try JSONSerialization.jsonObject(with: request) as? [String: Any] else {
+            throw EngineError.invalidState
+        }
+        guard JSON.integer(body, "authType") == 0 || JSON.string(body, "emails") != nil else { return }
+        let (data, status) = try await http.send(HTTPClient.request("GET", server, "api/version"), maximumBytes: 1024)
+        guard status == 200, let version = try? JSONDecoder().decode(String.self, from: data),
+              version.wholeMatch(of: /1\.[0-9]+\.[0-9]+/) != nil,
+              version.compare("1.38.0", options: .numeric) != .orderedAscending else {
+            throw EngineError.server("Email verification requires Vaultwarden 1.38.0 or later.")
+        }
+    }
+
     public func saveSend(request: Data, sendID: String?, server: URL, accessToken: String) async throws -> String {
+        try await checkSendAccess(request, server: server)
         let urlRequest = try HTTPClient.jsonRequest(sendID == nil ? "POST" : "PUT", server, Self.sendPath(sendID), body: request,
                                                     accessToken: accessToken)
         let (data, status) = try await http.send(urlRequest)
@@ -376,6 +402,7 @@ public struct VaultwardenServer: ServerPort {
     /// for its file, the other brings the encrypted file. When the second fails, the Send is
     /// removed again.
     public func saveFileSend(request: Data, file: EncryptedSendFile, server: URL, accessToken: String) async throws -> String {
+        try await checkSendAccess(request, server: server)
         guard !file.fileName.contains(where: { $0 == "\"" || $0.isNewline }) else {
             throw EngineError.unexpected("The encrypted file name cannot be sent.")
         }
