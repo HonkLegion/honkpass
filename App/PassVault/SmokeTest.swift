@@ -52,12 +52,10 @@ struct SmokeTest {
             check(statusItem.isInstalled, "the menu bar item is installed")
             check(statusItem.menuActions == [.show, .quickAccess, .autofill, .lock, .settings, .exit],
                   "the native menu bar menu offers all requested actions in order")
-            let updateItem = NSApp.mainMenu?.items.first?.submenu?.items.first {
-                $0.action == #selector(AppDelegate.checkForUpdates(_:))
-            }
-            NSApp.mainMenu?.items.first?.submenu?.update()
-            check(updateItem != nil && updateItem?.isEnabled == false,
-                  "manual updates are wired but disabled in synthetic runs")
+            check(preferences.updater == nil && NSApp.mainMenu?.items.first?.submenu?.item(withTitle: BWText["checkForUpdates"]) == nil,
+                  "synthetic runs have no updater and the application menu omits manual checks")
+            check(!preferences.opensWindowOnLeftClick && !statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: []),
+                  "a left click opens the menu by default")
             check(LegalInformation.indexURL.map { FileManager.default.fileExists(atPath: $0.path) } == true,
                   "offline licenses are available from the app bundle")
             check(Self.holdsItsLaunchAgent, "the app holds the launch agent of AutoFill it would register, signed as it asks")
@@ -139,7 +137,8 @@ struct SmokeTest {
             await settle()
 
             let scrollAreas = count(NSScrollView.self)
-            let item = model.state.vault.items.first { $0.type == .login && !$0.isInTrash }
+            // Use the same inspector in both backends regardless of server ordering.
+            let item = model.state.vault.items.first { $0.type == .login && !$0.isInTrash && $0.name == "Example Mail" }
             navigation.openItemID = item?.id
             await settle()
             check(item != nil && count(NSScrollView.self) == scrollAreas + 1, "an item opens in a panel beside the list")
@@ -1408,6 +1407,16 @@ struct SmokeTest {
             mainWindow.close()
             await settle()
 
+            preferences.opensWindowOnLeftClick = true
+            check(!statusItem.openWindowIfRequested(by: .rightMouseDown, modifiers: [])
+                  && !statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: [.control]),
+                  "secondary clicks still open the menu")
+            check(statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: []), "left click uses the window preference")
+            await wait { mainWindow.isVisible }
+            check(mainWindow.isVisible && showsPasswordField && !showsItemList, "left click reopens the locked window")
+            preferences.opensWindowOnLeftClick = false
+            mainWindow.close()
+            await settle()
             check(statusItem.perform(.show), "the menu of the menu bar item has \"show\"")
             await settle()
             check(mainWindow.isVisible, "\"show\" in the menu bar opens the main window again")

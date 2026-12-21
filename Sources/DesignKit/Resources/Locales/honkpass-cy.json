@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "Cynigir awtolenwi pan fydd y cyfeiriad yn cyfateb i’r rheol hon." },
   "hpVaultSyncInterval": { "m": "Cyfnod rhwng cysoniadau yn y cefndir" },
   "hpGravatarHint": { "m": "Mae HonkPass yn anfon stwnsh SHA-256 o’ch cyfeiriad e-bost at Gravatar i nôl eich llun proffil." },
+  "hpMenuBarLeftClick": { "m": "Agor y brif ffenestr drwy glicio i'r chwith ar eicon y bar dewislen" },
   "hpUpdateMode": { "m": "Diweddariadau" },
   "hpUpdateManual": { "m": "Â llaw" },
   "hpUpdateNotify": { "m": "Gwirio a hysbysu" },

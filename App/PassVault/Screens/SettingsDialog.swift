@@ -360,11 +360,20 @@ struct SettingsView: View {
                 .disabled(preferences.setOpenAtLogin == nil)
             SettingsToggle(BWText["runInBackground"], isOn: $preferences.runsInBackground,
                            hint: BWText["runInBackgroundDescMac"])
+            SettingsToggle(BWText["hpMenuBarLeftClick"], isOn: $preferences.opensWindowOnLeftClick)
+                .disabled(!preferences.runsInBackground)
         }
         SettingsGroup(BWText["honkpassQuickAccess"]) {
             shortcut(.quickAccess, title: BWText["honkpassOpenQuickAccess"], isOn: $preferences.isQuickAccessShortcutOn)
         }
-        SettingsGroup { updatePreference }
+        SettingsGroup {
+            updatePreference
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            SettingsRow("\(BWText.settings.productName) \(version)") {
+                Button(BWText["checkForUpdates"]) { preferences.updater?.checkForUpdates() }
+                    .disabled(preferences.updater?.mode == nil)
+            }
+        }
     }
 
     private var updatePreference: some View {

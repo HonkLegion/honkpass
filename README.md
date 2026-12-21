@@ -21,6 +21,8 @@ HonkPass is an independent, unofficial client. It is not affiliated with Bitward
 - Signed application updates through Sparkle.
 
 With background mode enabled, closing the main window hides the Dock icon and keeps HonkPass in the menu bar.
+In Settings → General, you can have a left click on the menu bar icon open the main window.
+By default it opens the menu. Right-click and Control-click always open the menu.
 Quick Access opens in the center of the screen and closes when it loses focus.
 
 For account pictures, HonkPass sends a SHA-256 hash of the account email address to Gravatar. You can turn off Gravatar in Settings.
@@ -155,7 +157,7 @@ The approval window identifies the requesting application and the requested key.
 Release builds use Sparkle to find and install signed updates.
 In Settings, open App Preferences and choose Manual, Check and notify, or Download and install.
 By default, HonkPass checks daily and notifies you. If you enable automatic installation, Sparkle can install a downloaded update when you quit.
-You can also check for updates from the application menu.
+Settings → General lets you select the update mode or check for updates immediately.
 
 Before installation, close editors.
 Finish active operations before you continue.

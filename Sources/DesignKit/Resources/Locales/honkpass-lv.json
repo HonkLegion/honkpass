@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "Automātiskā aizpilde tiek piedāvāta, ja adrese atbilst šim noteikumam." },
   "hpVaultSyncInterval": { "m": "Fona sinhronizācijas intervāls" },
   "hpGravatarHint": { "m": "HonkPass nosūta pakalpojumam Gravatar jūsu e-pasta adreses SHA-256 jaucējvērtību, lai iegūtu jūsu profila attēlu." },
+  "hpMenuBarLeftClick": { "m": "Atvērt galveno logu ar kreiso klikšķi uz izvēļņu joslas ikonas" },
   "hpUpdateMode": { "m": "Atjauninājumi" },
   "hpUpdateManual": { "m": "Manuāli" },
   "hpUpdateNotify": { "m": "Pārbaudīt un paziņot" },

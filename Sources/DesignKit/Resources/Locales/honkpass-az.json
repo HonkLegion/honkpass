@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "Ünvan bu qaydaya uyğun gəldikdə avtomatik doldurma təklif olunur." },
   "hpVaultSyncInterval": { "m": "Arxa planda sinxronizasiya intervalı" },
   "hpGravatarHint": { "m": "HonkPass profil şəklinizi tapmaq üçün e-poçt ünvanınızın SHA-256 heşini Gravatar xidmətinə göndərir." },
+  "hpMenuBarLeftClick": { "m": "Menyu sətrindəki ikona sol kliklə əsas pəncərəni aç" },
   "hpUpdateMode": { "m": "Yeniləmələr" },
   "hpUpdateManual": { "m": "Əl ilə" },
   "hpUpdateNotify": { "m": "Yoxla və bildir" },

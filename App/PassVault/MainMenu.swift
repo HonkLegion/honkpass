@@ -35,7 +35,6 @@ enum MainMenu {
         let licenses = item("honkpassLicensesAndSource", #selector(LegalInformation.showLicenses(_:)))
         licenses.target = LegalInformation.shared
         menu.addItem(licenses)
-        menu.addItem(item("checkForUpdates", #selector(AppDelegate.checkForUpdates(_:))))
         menu.addItem(.separator())
         menu.addItem(item("preferences", #selector(AppDelegate.openSettings(_:)), key: ","))
         menu.addItem(accountList("lockVault", lockMenuIdentifier, delegate))

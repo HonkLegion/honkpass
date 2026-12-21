@@ -7,6 +7,7 @@ import DesignKit
 final class StatusItemController: NSObject {
     private let statusItem: NSStatusItem
     private let showMainWindow: () -> Void
+    private let opensWindowOnLeftClick: () -> Bool
     private let showQuickAccess: () -> Void
     private let autofill: () -> Void
     private let lockVault: () -> Void
@@ -14,10 +15,12 @@ final class StatusItemController: NSObject {
     private let isUnlocked: () -> Bool
     private let menu = NSMenu()
 
-    init(showMainWindow: @escaping () -> Void, showQuickAccess: @escaping () -> Void,
+    init(opensWindowOnLeftClick: @escaping () -> Bool,
+         showMainWindow: @escaping () -> Void, showQuickAccess: @escaping () -> Void,
          autofill: @escaping () -> Void, lockVault: @escaping () -> Void,
          openSettings: @escaping () -> Void, isUnlocked: @escaping () -> Bool) {
         self.showMainWindow = showMainWindow
+        self.opensWindowOnLeftClick = opensWindowOnLeftClick
         self.showQuickAccess = showQuickAccess
         self.autofill = autofill
         self.lockVault = lockVault
@@ -42,7 +45,7 @@ final class StatusItemController: NSObject {
         add(.exit, "exit", #selector(quit))
         if let button = statusItem.button {
             button.target = self
-            button.action = #selector(showMenu(_:))
+            button.action = #selector(activate(_:))
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
     }
@@ -85,7 +88,14 @@ final class StatusItemController: NSObject {
         menu.item(withTag: Item.settings.rawValue)?.isEnabled = unlocked
     }
 
-    @objc private func showMenu(_ button: NSStatusBarButton) {
+    func openWindowIfRequested(by type: NSEvent.EventType, modifiers: NSEvent.ModifierFlags) -> Bool {
+        guard type == .leftMouseDown, !modifiers.contains(.control), opensWindowOnLeftClick() else { return false }
+        showMainWindow()
+        return true
+    }
+
+    @objc private func activate(_ button: NSStatusBarButton) {
+        if let event = NSApp.currentEvent, openWindowIfRequested(by: event.type, modifiers: event.modifierFlags) { return }
         guard let window = button.window, let screen = window.screen else { return }
         let origin = window.convertPoint(toScreen: button.convert(button.bounds.origin, to: nil))
         // Keep the native leading inset and account for the rim above the menu's content frame.

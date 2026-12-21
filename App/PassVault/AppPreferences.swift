@@ -151,6 +151,10 @@ final class AppPreferences {
     }
     @ObservationIgnored var onRunsInBackgroundChanged: (() -> Void)?
 
+    var opensWindowOnLeftClick: Bool {
+        didSet { defaults?.set(opensWindowOnLeftClick, forKey: Key.opensWindowOnLeftClick) }
+    }
+
     /// "Show quick copy actions in vault": a login and a card have a copy button for each of
     /// their fields in the list. Without it they have one button with a menu.
     var showsQuickCopyActions: Bool {
@@ -198,6 +202,7 @@ final class AppPreferences {
         static let allowsScreenshots = "PassVault.allowsScreenshots"
         static let fillShortcut = "PassVault.fillShortcut"
         static let runsInBackground = "PassVault.runsInBackground"
+        static let opensWindowOnLeftClick = "HonkPass.opensWindowOnLeftClick"
         static let showsQuickCopyActions = "PassVault.showsQuickCopyActions"
     }
 
@@ -223,6 +228,7 @@ final class AppPreferences {
         allowsScreenshots = (defaults?.object(forKey: Key.allowsScreenshots) as? Bool) ?? true
         // The defaults of the reference: in the background, and one copy button ("combined").
         runsInBackground = (defaults?.object(forKey: Key.runsInBackground) as? Bool) ?? true
+        opensWindowOnLeftClick = defaults?.bool(forKey: Key.opensWindowOnLeftClick) ?? false
         showsQuickCopyActions = defaults?.bool(forKey: Key.showsQuickCopyActions) ?? false
         let storedFill = defaults?.data(forKey: Key.fillShortcut).flatMap { try? JSONDecoder().decode(BWKeyShortcut.self, from: $0) }
         fillShortcut = storedFill.flatMap { $0.isValid ? $0 : nil } ?? .fill

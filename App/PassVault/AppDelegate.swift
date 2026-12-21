@@ -220,7 +220,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         self.sshApprovalWindow = sshApprovalWindow
         model.onSSHStateChanged = { [weak sshApprovalWindow] in sshApprovalWindow?.update() }
         sshApprovalWindow.update()
-        let statusItem = StatusItemController(showMainWindow: { [weak self, weak quickAccess] in
+        let statusItem = StatusItemController(opensWindowOnLeftClick: { [preferences] in preferences.opensWindowOnLeftClick },
+                                              showMainWindow: { [weak self, weak quickAccess] in
                                                   quickAccess?.close()
                                                   self?.mainWindow?.showFromStatusMenu()
                                               },
@@ -644,10 +645,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    @objc func checkForUpdates(_ sender: Any?) {
-        appUpdater?.checkForUpdates()
-    }
-
     private func showUpdateBlocked() {
         let alert = NSAlert()
         alert.messageText = BWText["checkForUpdates"]
@@ -661,8 +658,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         let isUnlocked = model.state.session.isUnlocked
         switch menuItem.action {
-        case #selector(checkForUpdates(_:)):
-            return appUpdater?.canCheckForUpdates == true
         case #selector(openSettings(_:)), #selector(lockVault(_:)), #selector(syncVault(_:)), #selector(searchVault(_:)),
              #selector(copyUsername(_:)), #selector(copyPassword(_:)), #selector(copyVerificationCode(_:)),
              #selector(changeMasterPassword(_:)), #selector(openTwoStepLogin(_:)), #selector(showFingerprintPhrase(_:)),

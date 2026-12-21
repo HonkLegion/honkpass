@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass ofrece o enchido automático cando o enderezo cumpre esta regra." },
   "hpVaultSyncInterval": { "m": "Intervalo de sincronización en segundo plano" },
   "hpGravatarHint": { "m": "HonkPass envía a Gravatar un resumo SHA-256 do teu enderezo de correo para obter a túa imaxe de perfil." },
+  "hpMenuBarLeftClick": { "m": "Abrir a xanela principal cun clic esquerdo na icona da barra de menús" },
   "hpUpdateMode": { "m": "Actualizacións" },
   "hpUpdateManual": { "m": "Manualmente" },
   "hpUpdateNotify": { "m": "Buscar e avisar" },

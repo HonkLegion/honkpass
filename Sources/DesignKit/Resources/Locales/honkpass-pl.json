@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass proponuje autouzupełnianie, gdy adres spełnia tę regułę." },
   "hpVaultSyncInterval": { "m": "Odstęp między synchronizacjami w tle" },
   "hpGravatarHint": { "m": "HonkPass wysyła do serwisu Gravatar skrót SHA-256 Twojego adresu e-mail, aby pobrać zdjęcie profilowe." },
+  "hpMenuBarLeftClick": { "m": "Otwieraj okno główne lewym przyciskiem myszy na ikonie na pasku menu" },
   "hpUpdateMode": { "m": "Aktualizacje" },
   "hpUpdateManual": { "m": "Ręcznie" },
   "hpUpdateNotify": { "m": "Sprawdzaj i powiadamiaj" },

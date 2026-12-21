@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "Autoutfylling blir føreslått når adressa samsvarar med denne regelen." },
   "hpVaultSyncInterval": { "m": "Intervall for synkronisering i bakgrunnen" },
   "hpGravatarHint": { "m": "HonkPass sender ein SHA-256-hash av e-postadressa di til Gravatar for å hente profilbiletet ditt." },
+  "hpMenuBarLeftClick": { "m": "Opne hovudvindauget med eit venstreklikk på symbolet i menylinja" },
   "hpUpdateMode": { "m": "Oppdateringar" },
   "hpUpdateManual": { "m": "Manuelt" },
   "hpUpdateNotify": { "m": "Søk og varsle" },

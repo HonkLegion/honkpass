@@ -20,6 +20,7 @@
   "hpWebsiteMatchSummary": { "m": "Automatsko ispunjavanje nudi se kada adresa odgovara ovom pravilu." },
   "hpVaultSyncInterval": { "m": "Interval pozadinske sinkronizacije" },
   "hpGravatarHint": { "m": "HonkPass šalje servisu Gravatar SHA-256 sažetak vaše adrese e-pošte kako bi pronašao vašu profilnu sliku." },
+  "hpMenuBarLeftClick": { "m": "Otvori glavni prozor lijevim klikom na ikonu u traci izbornika" },
   "hpUpdateMode": { "m": "Ažuriranja" },
   "hpUpdateManual": { "m": "Ručno" },
   "hpUpdateNotify": { "m": "Provjeri i obavijesti" },
