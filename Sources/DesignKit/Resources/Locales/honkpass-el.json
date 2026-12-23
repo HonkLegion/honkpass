@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Διάστημα συγχρονισμού στο παρασκήνιο" },
   "hpGravatarHint": { "m": "Το HonkPass στέλνει στο Gravatar το αποτύπωμα SHA-256 της διεύθυνσης email σας για να βρει την εικόνα του προφίλ σας." },
   "hpMenuBarLeftClick": { "m": "Άνοιγμα του κύριου παραθύρου με αριστερό κλικ στο εικονίδιο της γραμμής μενού" },
+  "hpBetaUpdates": { "m": "Λήψη ενημερώσεων beta" },
   "hpUpdateMode": { "m": "Ενημερώσεις" },
   "hpUpdateManual": { "m": "Χειροκίνητα" },
   "hpUpdateNotify": { "m": "Έλεγχος και ειδοποίηση" },

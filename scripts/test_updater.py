@@ -22,6 +22,8 @@ from upload_release import (
     expected_release_paths,
     load_token,
     select_app,
+    publish_beta,
+    verify_public_beta,
     upload,
     validate_release,
 )
@@ -144,6 +146,64 @@ class SelectionTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_beta_draft_never_publishes_and_rejects_channel_mismatch(self):
+        beta = dict(META, channel="beta")
+        for requested, returned in ((beta, "stable"), (META, "beta")):
+            with self.subTest(returned=returned):
+                api = FakeAPI()
+                api.release["channel"] = returned
+                with self.assertRaises(UploadError):
+                    upload(api, INFO, requested, ART, sleep=lambda _: None)
+                self.assertEqual(api.uploads, 0)
+        api = FakeAPI()
+        api.release["channel"] = "beta"
+        _, release = upload(api, INFO, beta, ART, sleep=lambda _: None)
+        self.assertEqual(release["state"], "draft")
+        self.assertFalse(any("publish" in route for _, route, _ in api.calls))
+        self.assertEqual(api.calls[1][2]["metadata"]["channel"], "beta")
+
+    def test_beta_pending_signature_is_not_published(self):
+        api = FakeAPI()
+        beta = dict(META, channel="beta")
+        release = dict(api.release, channel="beta", artifact=verified_artifact())
+        with patch.object(api, "request") as post:
+            post.return_value = dict(release, publication_pending=True)
+            result = publish_beta(api, 4, release, beta, ART)
+            self.assertEqual(result["state"], "draft")
+            post.return_value = dict(release, publication_pending=False)
+            with self.assertRaises(UploadError):
+                publish_beta(api, 4, release, beta, ART)
+
+    @patch("upload_release.subprocess.run")
+    def test_public_beta_needs_explicit_channel(self, run):
+        url = "https://update.honklegion.cz/downloads/honkpass/1/test.dmg"
+        release = dict(META, artifact={"download_url": url})
+        xml = f"""<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+        <channel><item><sparkle:channel>beta</sparkle:channel><sparkle:version>1</sparkle:version>
+        <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+        <enclosure url="{url}" length="123" sparkle:edSignature="synthetic-signature"/>
+        </item></channel></rss>"""
+        run.return_value.returncode = 0
+        run.return_value.stdout = xml.encode()
+        verify_public_beta(release, ART)
+        run.return_value.stdout = xml.replace("<sparkle:channel>beta</sparkle:channel>", "").encode()
+        with self.assertRaises(UploadError):
+            verify_public_beta(release, ART)
+
+    def test_only_verified_beta_can_be_published(self):
+        api = FakeAPI()
+        release = dict(api.release, artifact=verified_artifact())
+        with patch.object(api, "request") as post:
+            with self.assertRaises(UploadError):
+                publish_beta(api, 4, release, META, ART)
+            post.assert_not_called()
+            beta = dict(META, channel="beta")
+            release["channel"] = "beta"
+            post.return_value = dict(release, state="published", revision=2)
+            result = publish_beta(api, 4, release, beta, ART)
+            self.assertEqual(result["state"], "published")
+            post.assert_called_once_with("POST", "/apps/4/releases/9/publish-beta", revision=1)
+
     def run_upload(self, api):
         return upload(api, INFO, META, ART, sleep=lambda _: None)
 

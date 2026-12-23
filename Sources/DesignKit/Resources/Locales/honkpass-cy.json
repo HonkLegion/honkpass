@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Cyfnod rhwng cysoniadau yn y cefndir" },
   "hpGravatarHint": { "m": "Mae HonkPass yn anfon stwnsh SHA-256 o’ch cyfeiriad e-bost at Gravatar i nôl eich llun proffil." },
   "hpMenuBarLeftClick": { "m": "Agor y brif ffenestr drwy glicio i'r chwith ar eicon y bar dewislen" },
+  "hpBetaUpdates": { "m": "Derbyn diweddariadau beta" },
   "hpUpdateMode": { "m": "Diweddariadau" },
   "hpUpdateManual": { "m": "Â llaw" },
   "hpUpdateNotify": { "m": "Gwirio a hysbysu" },

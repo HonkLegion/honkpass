@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Foninio sinchronizavimo intervalas" },
   "hpGravatarHint": { "m": "„HonkPass“ siunčia jūsų el. pašto adreso SHA-256 maišos reikšmę į „Gravatar“, kad rastų jūsų profilio nuotrauką." },
   "hpMenuBarLeftClick": { "m": "Atverti pagrindinį langą kairiuoju pelės mygtuku spustelėjus meniu juostos piktogramą" },
+  "hpBetaUpdates": { "m": "Gauti beta naujinius" },
   "hpUpdateMode": { "m": "Naujiniai" },
   "hpUpdateManual": { "m": "Rankiniu būdu" },
   "hpUpdateNotify": { "m": "Tikrinti ir pranešti" },

@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Interval voor synchronisatie op de achtergrond" },
   "hpGravatarHint": { "m": "HonkPass stuurt een SHA-256-hash van je e-mailadres naar Gravatar om je profielfoto op te halen." },
   "hpMenuBarLeftClick": { "m": "Open het hoofdvenster met een linkermuisklik op het menubalksymbool" },
+  "hpBetaUpdates": { "m": "Bèta-updates ontvangen" },
   "hpUpdateMode": { "m": "Updates" },
   "hpUpdateManual": { "m": "Handmatig" },
   "hpUpdateNotify": { "m": "Zoeken en melden" },

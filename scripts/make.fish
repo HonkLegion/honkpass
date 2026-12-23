@@ -77,6 +77,8 @@ switch "$action"
             'make archive       Export a Developer ID app into a new distribution directory' \
             'make notarize      Submit the latest export to Apple, staple it and create a ZIP' \
             'make update-package  Create and sign a notarized Sparkle DMG from the latest notarized app' \
+            'make upload-beta    Upload the selected DMG as a beta draft' \
+            'make publish-beta   Publish the verified beta or queue it for signing' \
             'make upload-update   Upload the selected DMG as an Admin draft (UPDATER_TOKEN required)' \
             'make test-updates    Test the release API with synthetic inputs and a loopback server' \
             'make licenses      Regenerate offline legal notices from the pinned dependencies' \
@@ -153,7 +155,10 @@ switch "$action"
         env HONKPASS_STEP_LOG_DIR="$logs" fish --no-config scripts/notarize-developer-id.fish; or exit $status
     case update-package
         fish --no-config scripts/package-update.fish; or exit $status
-    case upload-update
+    case upload-update upload-beta publish-beta
+        set -l channel
+        test "$action" != upload-update; and set channel --channel beta
+        test "$action" = publish-beta; and set -a channel --publish-beta
         test -f scripts/upload_release.py; or begin
             echo 'Production upload requires the private development checkout.' >&2
             exit 1
@@ -161,7 +166,8 @@ switch "$action"
         set -l notes
         test -n "$NOTES_FILE"; and set notes --notes-file "$NOTES_FILE"
         # Token stays in the environment and is never sourced from a credential file.
-        step 'Uploading verified update draft' $logs/upload.log fish --no-config scripts/source-python.fish scripts/upload_release.py $notes; or exit $status
+        step 'Uploading verified update' $logs/upload.log fish --no-config scripts/source-python.fish scripts/upload_release.py $notes $channel; or exit $status
+        cat $logs/upload.log
     case test-updates
         step 'Testing updater release flow' $logs/update-tests.log fish --no-config scripts/source-python.fish -m unittest discover -s scripts -p 'test_*update*.py'; or exit $status
         echo 'OK: synthetic updater release tests passed.'

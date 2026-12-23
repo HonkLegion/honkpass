@@ -155,9 +155,12 @@ The approval window identifies the requesting application and the requested key.
 ## Updates
 
 Release builds use Sparkle to find and install signed updates.
-In Settings, open App Preferences and choose Manual, Check and notify, or Download and install.
+In Settings → General, choose Manual, Check and notify, or Download and install.
 By default, HonkPass checks daily and notifies you. If you enable automatic installation, Sparkle can install a downloaded update when you quit.
-Settings → General lets you select the update mode or check for updates immediately.
+Stable releases are the default. Turn on **Receive beta updates** to also receive beta
+builds, then use **Check for Updates** to check immediately. This setting is independent
+of the update mode. Turning it off leaves your current build installed until a newer
+stable build is available.
 
 Before installation, close editors.
 Finish active operations before you continue.

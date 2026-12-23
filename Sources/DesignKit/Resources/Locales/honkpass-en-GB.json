@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Background sync interval" },
   "hpGravatarHint": { "m": "HonkPass sends Gravatar a SHA-256 hash of your email address to look up your profile picture." },
   "hpMenuBarLeftClick": { "m": "Open the main window with a left click on the menu bar icon" },
+  "hpBetaUpdates": { "m": "Receive beta updates" },
   "hpUpdateMode": { "m": "Updates" },
   "hpUpdateManual": { "m": "Manual" },
   "hpUpdateNotify": { "m": "Check and notify" },

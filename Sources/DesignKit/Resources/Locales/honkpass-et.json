@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Taustal sünkroonimise intervall" },
   "hpGravatarHint": { "m": "HonkPass saadab Gravatarile sinu e-posti aadressi SHA-256 räsi, et leida sinu profiilipilt." },
   "hpMenuBarLeftClick": { "m": "Ava peaaken vasakklõpsuga menüüriba ikoonil" },
+  "hpBetaUpdates": { "m": "Võta vastu beetavärskendusi" },
   "hpUpdateMode": { "m": "Uuendused" },
   "hpUpdateManual": { "m": "Käsitsi" },
   "hpUpdateNotify": { "m": "Kontrolli ja teavita" },

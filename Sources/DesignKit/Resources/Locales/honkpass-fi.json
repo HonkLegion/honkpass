@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Taustasynkronoinnin aikaväli" },
   "hpGravatarHint": { "m": "HonkPass lähettää sähköpostiosoitteesi SHA-256-tiivisteen Gravatarille profiilikuvasi hakemista varten." },
   "hpMenuBarLeftClick": { "m": "Avaa pääikkuna napsauttamalla valikkorivin kuvaketta hiiren vasemmalla painikkeella" },
+  "hpBetaUpdates": { "m": "Vastaanota beetapäivityksiä" },
   "hpUpdateMode": { "m": "Päivitykset" },
   "hpUpdateManual": { "m": "Manuaalisesti" },
   "hpUpdateNotify": { "m": "Tarkista ja ilmoita" },

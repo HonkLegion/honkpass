@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Interval synchronizácie na pozadí" },
   "hpGravatarHint": { "m": "HonkPass pošle službe Gravatar odtlačok (SHA-256) vašej e-mailovej adresy a podľa neho načíta profilový obrázok." },
   "hpMenuBarLeftClick": { "m": "Ľavým kliknutím na ikonu v lište otvoriť hlavné okno" },
+  "hpBetaUpdates": { "m": "Prijímať beta aktualizácie" },
   "hpUpdateMode": { "m": "Aktualizácie" },
   "hpUpdateManual": { "m": "Ručne" },
   "hpUpdateNotify": { "m": "Vyhľadať a upozorniť" },

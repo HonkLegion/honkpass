@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload an immutable notarized HonkPass build as a draft, never publish it.
+"""Upload an immutable notarized HonkPass build as a draft or explicitly publish a beta.
 
 Only the standard library and system curl are used. Authorization is supplied
 through stdin, never argv, curlrc or a temporary file.
@@ -130,7 +130,7 @@ class CurlAPI:
         ) or (
             method == "POST"
             and re.fullmatch(
-                r"/apps/[1-9][0-9]*/releases(?:/[1-9][0-9]*/artifact)?", route
+                r"/apps/[1-9][0-9]*/releases(?:/[1-9][0-9]*/(?:artifact|publish-beta))?", route
             )
         )
         if not allowed:
@@ -162,7 +162,10 @@ class CurlAPI:
             BASE + route,
         ]
         # Redirects are deliberately not followed.
-        if metadata is not None:
+        if route.endswith("/publish-beta"):
+            args += ["--header", "Content-Type: application/json", "--data-binary",
+                     canonical({"revision": identifier(revision)}).decode()]
+        elif metadata is not None:
             args += [
                 "--header",
                 "Content-Type: application/json",
@@ -206,7 +209,7 @@ class CurlAPI:
             status = int(status)
         except (ValueError, TypeError):
             raise TransportError(False) from None
-        expected = 201 if method == "POST" and artifact is None else 200
+        expected = 201 if method == "POST" and metadata is not None else 200
         if status != expected:
             raise ApiError(status)
         try:
@@ -273,6 +276,8 @@ def validate_release(release, app_id: int, metadata: dict, artifact: dict, relea
     identifier(release.get("revision"))
     if release_id is not None and release_identifier != release_id:
         raise UploadError("Release ID changed; manual resolution required.")
+    if release.get("channel", "stable") != metadata.get("channel", "stable"):
+        raise UploadError("The server returned a different release channel.")
     if release.get("application_id") != app_id or any(
         release.get(key) != value for key, value in metadata.items()
     ):
@@ -370,6 +375,45 @@ def upload(api, info: dict, metadata: dict, artifact: dict, sleep=time.sleep):
                 raise UploadError("Artifact disappeared after upload.")
             return app_id, final
     raise UploadError("Upload attempts exhausted.")
+
+
+def verify_public_beta(release, artifact):
+    # Fetch the public feed without forwarding the API credential.
+    response = subprocess.run(
+        ["/usr/bin/curl", "-q", "--silent", "--fail", "--proto", "=https",
+         "--max-time", "25", "--max-filesize", "8388608", "--header", "Cache-Control: no-cache", FEED],
+        capture_output=True, timeout=30, env=child_environment())
+    if response.returncode:
+        raise TransportError()
+    ns = "{" + SPARKLE + "}"
+    items = [item for item in ET.fromstring(response.stdout).findall("channel/item")
+             if item.findtext(ns + "version") == release["build"]]
+    if not items:
+        raise TransportError()
+    url = release["artifact"].get("download_url")
+    files = items[0].findall("enclosure")
+    if (len(items) != 1 or [tag.text for tag in items[0].findall(ns + "channel")] != ["beta"]
+            or items[0].findtext(ns + "shortVersionString") != release["version"]
+            or not url or not url.startswith(f"https://update.honklegion.cz/downloads/honkpass/{release['build']}/")
+            or len(files) != 1 or files[0].get("url") != url
+            or files[0].get("length") != str(artifact["size"])
+            or files[0].get(ns + "edSignature") != artifact["signature"]):
+        raise UploadError("Public beta feed differs from the verified release.")
+
+
+def publish_beta(api, app_id, release, metadata, artifact):
+    if metadata.get("channel") != "beta" or not validate_release(release, app_id, metadata, artifact):
+        raise UploadError("Only a verified beta can be published.")
+    if release["state"] == "published":
+        return release
+    release_id = release["id"]
+    result = api.request("POST", f"/apps/{app_id}/releases/{release_id}/publish-beta",
+                         revision=release["revision"])
+    if not validate_release(result, app_id, metadata, artifact, release_id):
+        raise UploadError("Missing verified beta artifact.")
+    if result["state"] != "published" and result.get("publication_pending") is not True:
+        raise UploadError("Beta publication was not confirmed.")
+    return result
 
 
 def expected_release_paths(root: Path) -> tuple[Path, Path]:
@@ -482,25 +526,36 @@ def prepare(root: Path, directory: Path, notes_file: str):
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Upload a verified draft; publish manually in HonkLegion Admin."
+        description="Upload a verified draft or explicitly publish a beta."
     )
     parser.add_argument(
         "--notes-file", default="", help="Markdown notes; omitted means empty notes."
     )
+    parser.add_argument("--channel", choices=("stable", "beta"), default="stable")
+    parser.add_argument("--publish-beta", action="store_true")
     args = parser.parse_args()
+    if args.publish_beta and args.channel != "beta":
+        parser.error("--publish-beta requires --channel beta")
     root = Path(__file__).resolve().parent.parent
     try:
         with tempfile.TemporaryDirectory(prefix="honkpass-upload-") as temp:
             info, metadata, artifact = prepare(root, Path(temp), args.notes_file)
-            app_id, release = upload(
-                CurlAPI(load_token()), info, metadata, artifact
-            )
+            if args.channel == "beta":
+                metadata["channel"] = "beta"
+            api = CurlAPI(load_token())
+            app_id, release = upload(api, info, metadata, artifact)
+            if args.publish_beta:
+                release = publish_beta(api, app_id, release, metadata, artifact)
+                if release["state"] == "published":
+                    retry(lambda: verify_public_beta(release, artifact), time.sleep)
             print(
                 f"HonkPass {metadata['version']} (build {metadata['build']}), "
                 f"release ID {release['id']}."
             )
             if release["state"] == "published":
-                print("This exact release is already published; nothing changed.")
+                print("Verified release is published.")
+            elif release.get("publication_pending") is True:
+                print("Beta queued for feed signing. It is not public yet.")
             else:
                 print("Verified draft uploaded. Publication remains MANUAL.")
             print(f"https://admin.honklegion.cz/manage/updates?id={app_id}")

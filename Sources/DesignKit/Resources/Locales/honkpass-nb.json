@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Intervall for synkronisering i bakgrunnen" },
   "hpGravatarHint": { "m": "HonkPass sender en SHA-256-hash av e-postadressen din til Gravatar for å hente profilbildet ditt." },
   "hpMenuBarLeftClick": { "m": "Åpne hovedvinduet med et venstreklikk på symbolet i menylinjen" },
+  "hpBetaUpdates": { "m": "Motta betaoppdateringer" },
   "hpUpdateMode": { "m": "Oppdateringer" },
   "hpUpdateManual": { "m": "Manuelt" },
   "hpUpdateNotify": { "m": "Søk og varsle" },

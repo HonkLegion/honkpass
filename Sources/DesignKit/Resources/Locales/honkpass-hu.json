@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Háttérbeli szinkronizálás időköze" },
   "hpGravatarHint": { "m": "A HonkPass elküldi az e-mail-címed SHA-256 kivonatát a Gravatarnak a profilképed lekéréséhez." },
   "hpMenuBarLeftClick": { "m": "A főablak megnyitása a menüsor ikonjára kattintva a bal egérgombbal" },
+  "hpBetaUpdates": { "m": "Bétafrissítések fogadása" },
   "hpUpdateMode": { "m": "Frissítések" },
   "hpUpdateManual": { "m": "Kézzel" },
   "hpUpdateNotify": { "m": "Keresés és értesítés" },

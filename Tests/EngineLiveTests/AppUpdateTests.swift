@@ -3,6 +3,18 @@ import Foundation
 import Testing
 
 @Suite struct AppUpdateTests {
+    @MainActor @Test func betaChannelRequiresOptInAndCanBeDisabled() throws {
+        let suite = "HonkPassTests.Updates." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(MacAppUpdater.additionalChannels(in: defaults).isEmpty)
+        defaults.set(true, forKey: MacAppUpdater.betaUpdatesKey)
+        let reopened = try #require(UserDefaults(suiteName: suite))
+        #expect(MacAppUpdater.additionalChannels(in: reopened) == ["beta"])
+        reopened.set(false, forKey: MacAppUpdater.betaUpdatesKey)
+        #expect(MacAppUpdater.additionalChannels(in: reopened).isEmpty)
+    }
+
     private var info: [String: Any] {
         ["CFBundleIdentifier": "cz.honklegion.honkpass",
          "SUFeedURL": AppUpdateConfiguration.feedURL,

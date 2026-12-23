@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Arka planda eşitleme aralığı" },
   "hpGravatarHint": { "m": "HonkPass, profil resminizi almak için e-posta adresinizin SHA-256 özetini Gravatar’a gönderir." },
   "hpMenuBarLeftClick": { "m": "Menü çubuğu simgesine sol tıklayarak ana pencereyi aç" },
+  "hpBetaUpdates": { "m": "Beta güncellemelerini al" },
   "hpUpdateMode": { "m": "Güncellemeler" },
   "hpUpdateManual": { "m": "Elle" },
   "hpUpdateNotify": { "m": "Denetle ve bildir" },

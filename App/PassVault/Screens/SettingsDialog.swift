@@ -48,6 +48,7 @@ struct SettingsView: View {
     @State private var openHelp: HelpTopic?
     @State private var isChangingTouchID = false
     @State private var isChangingDefaultSSHAgent = false
+    @AppStorage(MacAppUpdater.betaUpdatesKey) private var betaUpdates = false
     @State private var updateMode: MacAppUpdater.Mode = .notify
     private var settings: EngineSettings { model.state.settings }
 
@@ -368,6 +369,9 @@ struct SettingsView: View {
         }
         SettingsGroup {
             updatePreference
+            SettingsToggle(BWText["hpBetaUpdates"], isOn: $betaUpdates)
+                .disabled(preferences.updater?.mode == nil)
+                .onChange(of: betaUpdates) { _, _ in preferences.updater?.resetUpdateSchedule() }
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             SettingsRow("\(BWText.settings.productName) \(version)") {
                 Button(BWText["checkForUpdates"]) { preferences.updater?.checkForUpdates() }

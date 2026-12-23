@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Interval sinhronizacije v ozadju" },
   "hpGravatarHint": { "m": "HonkPass pošlje storitvi Gravatar zgoščeno vrednost SHA-256 vašega e-poštnega naslova, da poišče vašo profilno sliko." },
   "hpMenuBarLeftClick": { "m": "Odpri glavno okno z levim klikom na ikono v menijski vrstici" },
+  "hpBetaUpdates": { "m": "Prejemaj posodobitve beta" },
   "hpUpdateMode": { "m": "Posodobitve" },
   "hpUpdateManual": { "m": "Ročno" },
   "hpUpdateNotify": { "m": "Preveri in obvesti" },

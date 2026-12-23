@@ -21,6 +21,7 @@
   "hpVaultSyncInterval": { "m": "Arxa planda sinxronizasiya intervalı" },
   "hpGravatarHint": { "m": "HonkPass profil şəklinizi tapmaq üçün e-poçt ünvanınızın SHA-256 heşini Gravatar xidmətinə göndərir." },
   "hpMenuBarLeftClick": { "m": "Menyu sətrindəki ikona sol kliklə əsas pəncərəni aç" },
+  "hpBetaUpdates": { "m": "Beta yeniləmələrini al" },
   "hpUpdateMode": { "m": "Yeniləmələr" },
   "hpUpdateManual": { "m": "Əl ilə" },
   "hpUpdateNotify": { "m": "Yoxla və bildir" },

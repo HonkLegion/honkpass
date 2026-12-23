@@ -21,7 +21,7 @@ export RELEASE_TAG ?=
 TARGETS := help build run test smoke prepare-sdk server server-https server-stop server-reset reference reference-session screenshot \
 	screenshot-bitwarden \
 	reference-source design-kit public-suffixes compare two-step-code sandbox sandbox-server guard guard-off \
-	check test-progress archive notarize licenses check-licenses source-archive public-source test-publication update-package upload-update test-updates
+	check test-progress archive notarize licenses check-licenses source-archive public-source test-publication update-package upload-update upload-beta publish-beta test-updates
 .PHONY: $(TARGETS)
 
 $(TARGETS):

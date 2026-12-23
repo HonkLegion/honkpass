@@ -81,6 +81,22 @@ public final class MacAppUpdater: NSObject, SPUUpdaterDelegate {
         }
     }
 
+    public static let betaUpdatesKey = "ReceiveBetaUpdates"
+
+    // Sparkle always includes untagged stable releases. Read the setting on
+    // each check so a channel change takes effect without a restart.
+    static func additionalChannels(in defaults: UserDefaults) -> Set<String> {
+        defaults.bool(forKey: betaUpdatesKey) ? ["beta"] : []
+    }
+
+    public func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+        Self.additionalChannels(in: .standard)
+    }
+
+    public func resetUpdateSchedule() {
+        updater?.resetUpdateCycleAfterShortDelay()
+    }
+
     public enum Mode: Hashable {
         case manual, notify, install
     }
