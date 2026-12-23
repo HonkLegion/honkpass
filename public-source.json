@@ -1,5 +1,5 @@
 {
-  "build": "36",
+  "build": "37",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -91,7 +91,7 @@
     },
     "App/PassVault/Legal/inventory.json": {
       "executable": false,
-      "sha256": "0e7be7993584c4c78d4f3daa52fab1e7137f644d7b9582c3ceb943fffbb90859"
+      "sha256": "08f129f4bbbf9a37ba11478f620755bdc419e8ff245783f634c5923bfb0a50cf"
     },
     "App/PassVault/Legal/texts/003736bc98408b53511b9cc8ff5d1af3bf0a8f17d53841cc39d8ab1b96a195b0.txt": {
       "executable": false,
@@ -2587,7 +2587,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "e99e56a5c258d6675e450e56f616bc2947276830f286254d1daa4a9cb5e25643"
+      "sha256": "c3f1a6714b978aff52acf6869c8fe913a1e90ee9e248310d0827bd58d7ff4cb3"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2804,7 +2804,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "df77263bd11f1c4b33977f74165b380741e9786b",
-  "tag": "v1.2.0",
-  "version": "1.2.0"
+  "source_revision": "aaab76a129b1553d201783e186a154afb72a1a83",
+  "tag": "v1.2.1",
+  "version": "1.2.1"
 }
