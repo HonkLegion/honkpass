@@ -82,6 +82,25 @@ mv .local-dependencies/BitwardenSdk .local-dependencies/bitwarden-sdk-source $sd
 make prepare-sdk
 ```
 
+## Vault search
+
+The vault and Quick Access accept the same search terms. Combine terms with spaces,
+quote a phrase such as `"team portal"`, or exclude matches with `-test`.
+Search ignores case and diacritics. The sidebar selection boosts related results.
+
+| Query | Matches |
+| --- | --- |
+| `type:ssh` | SSH keys. Other types are `login`, `card`, `identity` and `note`. |
+| `user:martin url:github.com` | Logins whose username and one saved URL contain the given text |
+| `folder:"Work accounts"` | Items in a folder with that full name |
+| `has:totp`, `has:passkey`, `has:attachment` | Items with the specified feature |
+| `type:login -has:totp` | Logins without an authenticator code |
+
+In the main window, type `type:`, `has:` or `folder:` to see suggestions. Click one
+or use Tab to accept the first. Space or Return turns a complete filter into a removable
+chip. Clear all removes the filters while keeping the free text. Quick Access keeps the
+query as editable text and Return opens the selected result.
+
 ## AutoFill and Quick Access
 
 Enable system AutoFill in HonkPass.

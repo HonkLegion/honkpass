@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }, openItem: { [weak self, navigation] id in
             navigation.leaveForm {
                 navigation.itemForm = nil
-                navigation.filter = .allItems
+                navigation.clearFilters()
                 navigation.search = ""
                 navigation.openItemID = id
             }
@@ -459,7 +459,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         navigation.leaveForm { [navigation] in
             navigation.closeItemViews()
             navigation.page = .vault
-            navigation.filter = .allItems
+            navigation.clearFilters()
             let form = ItemForm(mode: .new, draft: ItemDraft(new: .login))
             form.draft.name = draft.name
             if case .login(let incoming) = draft.content, case .login(var login) = form.draft.content {

@@ -39,12 +39,14 @@ struct QuickAccessView: View {
     }
 
     private var rows: [QuickAccessSection.Row] {
-        model.state.vault.quickAccessRows(search: state.search, page: state.target?.website, app: state.target?.app)
+        state.rows(model: model)
     }
     var body: some View {
         if state.isPresented {
             let rows = rows
+            let key = DetailMatches.Key(state.search, model: model)
             presentedContent(rows: rows)
+                .task(id: key) { await state.details.update(key, model: model) }
         }
     }
 

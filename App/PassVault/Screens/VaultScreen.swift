@@ -62,10 +62,16 @@ struct VaultScreen: View {
     @State private var showsResults = false
     @State private var resultID: String?
 
+    @State private var details = DetailMatches()
+
     var body: some View {
-        let rows = navigation.page == .vault
-            ? vault.items(in: navigation.filter, owner: navigation.owner, search: navigation.search, sort: navigation.sort)
-            : []
+        let key = DetailMatches.Key(navigation.page == .vault ? navigation.search : "", model: model)
+        let results = navigation.page == .vault
+            ? vault.searchResults(navigation.search, preferred: navigation.filter, owner: navigation.owner,
+                                 openID: navigation.searchOriginID, filters: navigation.activeFilters,
+                                 sort: navigation.sort, detailScores: details.scores(for: key))
+            : VaultSearchResults(rows: [])
+        let rows = results.rows
         return GeometryReader { geometry in
             let room = geometry.size.width
             let preferred = navigation.page == .vault
@@ -96,7 +102,7 @@ struct VaultScreen: View {
                         .allowsHitTesting(hasPanel)
                         .transition(.identity)
                 }
-                columns(layout, rows: rows, mainWidth: mainWidth, panelWidth: compact ? room : panelWidth, compact: compact)
+                columns(layout, results: results, mainWidth: mainWidth, panelWidth: compact ? room : panelWidth, compact: compact)
             }
             .background {
                 if compact {
@@ -106,7 +112,7 @@ struct VaultScreen: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if compact && hasPanel && showsResults { resultsOverlay(rows) }
+                if compact && hasPanel && showsResults { resultsOverlay(results) }
             }
             // Animate intentional toggles, not the automatic fit after replacing a compact inspector.
             .animation(panelAnimation, value: navigation.sideNavigation.preference)
@@ -161,10 +167,12 @@ struct VaultScreen: View {
             }
             .onChange(of: compact) { showsResults = false }
         }
+        .task(id: key) { await details.update(key, model: model) }
     }
 
-    private func columns(_ layout: BWLayout, rows: [VaultItemSummary], mainWidth: CGFloat, panelWidth: CGFloat, compact: Bool) -> some View {
-        HStack(spacing: 0) {
+    private func columns(_ layout: BWLayout, results: VaultSearchResults, mainWidth: CGFloat, panelWidth: CGFloat, compact: Bool) -> some View {
+        let rows = results.rows
+        return HStack(spacing: 0) {
             if compact {
                 EmptyView()
             } else if layout.navigationOverlays {
@@ -184,7 +192,7 @@ struct VaultScreen: View {
                     // not fall back to the sidebar resize handle.
                     GeometryReader { list in
                         VStack(spacing: 0) {
-                            header(width: list.size.width)
+                            header(width: list.size.width, results: results)
                             if navigation.page == .sends {
                                 SendList(model: model, navigation: navigation, width: list.size.width)
                             } else {
@@ -505,8 +513,7 @@ struct VaultScreen: View {
             navigation.sendForm = nil
             navigation.openItemID = nil
             navigation.page = .vault
-            navigation.filter = .allItems
-            navigation.owner = .all
+            navigation.clearFilters()
             navigation.search = ""
             navigation.checkedItemIDs = []
         }
@@ -550,7 +557,8 @@ struct VaultScreen: View {
     /// for a personal vault: "add to folder" and the archive outside the trash, "restore" in it.
     private func bulkActions(_ chosen: [VaultItemSummary]) -> [BWMenuItem] {
         let actions = ItemActions(model: model, navigation: navigation)
-        let inTrash = navigation.filter == .trash
+        let inTrash = chosen.allSatisfy(\.isInTrash)
+        if !inTrash && chosen.contains(where: \.isInTrash) { return [] }
         // An item that cannot be decrypted can only be deleted.
         let canChange = !chosen.contains(where: \.isUndecryptable)
         var bar: [BWMenuItem] = []
@@ -569,8 +577,10 @@ struct VaultScreen: View {
         return bar
     }
 
-    private var filterTitle: String {
-        switch navigation.filter {
+    private var filterTitle: String { title(for: navigation.filter) }
+
+    private func title(for filter: VaultFilter) -> String {
+        switch filter {
         case .allItems: BWText["allItems"]
         case .favorites: BWText["favorites"]
         case .archive: BWText["archiveNoun"]
@@ -585,14 +595,136 @@ struct VaultScreen: View {
         }
     }
 
-    private var search: some View {
-        let send = navigation.page == .sends
-        return BWSearchField(text: send ? $navigation.sendSearch : $navigation.search,
-                      placeholder: BWText[send ? "search" : navigation.searchPlaceholderKey],
-                      takesFocus: !hasPanel, focusRequest: navigation.searchFocusRequest, vaultStyle: true)
+    private var searchInput: Binding<String> {
+        Binding(get: { navigation.input }, set: { navigation.setInput($0) })
     }
 
-    private func header(width: CGFloat) -> some View {
+    private var completions: [String] {
+        VaultQuery.suggestions(for: navigation.input, folders: vault.folders)
+    }
+
+    private var search: some View {
+        let send = navigation.page == .sends
+        return BWSearchField(text: send ? $navigation.sendSearch : searchInput,
+                      placeholder: BWText[send ? "search" : navigation.searchPlaceholderKey],
+                      takesFocus: !hasPanel, focusRequest: navigation.searchFocusRequest, vaultStyle: true,
+                      clearTokens: send || navigation.tokens.isEmpty ? nil : { navigation.search = "" })
+            .onSubmit { if !send { navigation.setInput(navigation.input, submit: true) } }
+            .onKeyPress(.tab) {
+                guard !send, let first = completions.first else { return .ignored }
+                navigation.complete(first)
+                return .handled
+            }
+    }
+
+    private func facetTitle(_ facet: SearchFacet) -> String {
+        switch facet {
+        case .type(let type): title(for: .type(type))
+        case .folder(let id): title(for: .folder(id))
+        case .collection(let id): title(for: .collection(id))
+        case .owner(.organization(let id)): vault.organizations.first { $0.id == id }?.name ?? BWText["vault"]
+        case .owner(.user): BWText["myVault"]
+        case .owner(.all): BWText["allVaults"]
+        case .favorite: BWText["favorites"]
+        case .passkey: BWText["passkeys"]
+        case .code: BWText["verificationCode"]
+        case .attachment: BWText["attachments"]
+        case .active: BWText["active"].localizedCapitalized
+        case .archived: BWText["archiveNoun"]
+        case .deleted: BWText["trash"]
+        }
+    }
+
+    private func filterBar(_ results: VaultSearchResults) -> some View {
+        let active = navigation.activeFilters
+        let suggestions = completions
+        let hasFilters = !navigation.tokens.isEmpty || !active.isEmpty
+        let available = results.availableFilters(excluding: active)
+        let types = ItemType.allCases.map(SearchFacet.type).filter(available.contains)
+        let groups: [(String, [SearchFacet])] = [
+            ("vault", ([SearchFacet.owner(.user)] + vault.organizations.map { .owner(.organization($0.id)) }).filter(available.contains)),
+            ("types", types),
+            ("folders", ([SearchFacet.folder(nil)] + vault.folders.map { .folder($0.id) }).filter(available.contains)),
+            ("collections", vault.collections.map { SearchFacet.collection($0.id) }.filter(available.contains))
+        ].filter { !$0.1.isEmpty }
+        let other = [SearchFacet.favorite, .code, .passkey, .attachment, .active, .archived, .deleted].filter(available.contains)
+        return HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(suggestions, id: \.self) { suggestion in
+                        Button { navigation.complete(suggestion) } label: {
+                            Label(suggestion, systemImage: "plus").lineLimit(1)
+                                .padding(.horizontal, 10).frame(height: 26)
+                                .background(.quaternary, in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                    ForEach(navigation.tokens, id: \.self) { token in
+                        Button { navigation.removeToken(token) } label: {
+                            HStack(spacing: 6) {
+                                Text(verbatim: token).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
+                                Image(systemName: "xmark").imageScale(.small)
+                            }
+                            .padding(.horizontal, 10).frame(height: 26)
+                            .background(Color.accentColor.opacity(0.18), in: Capsule())
+                        }
+                        .buttonStyle(.plain).help(token)
+                        .accessibilityLabel(BWText["remove"] + " " + token)
+                    }
+                    ForEach(active, id: \.self) { facet in
+                        facetChip(facet, count: nil)
+                    }
+                    ForEach(types, id: \.self) { facet in
+                        facetChip(facet, count: results.counts[facet])
+                    }
+                }
+            }.scrollIndicators(.hidden)
+            if !available.isEmpty {
+                Menu {
+                    ForEach(groups, id: \.0) { group in
+                        Menu(BWText[group.0]) { options(group.1, results) }
+                    }
+                    if !other.isEmpty {
+                        if !groups.isEmpty { Divider() }
+                        options(other, results)
+                    }
+                } label: { Label(BWText["filter"], systemImage: "plus") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            }
+            if hasFilters {
+                Button(BWText["clearAll"]) { navigation.clearSearchFilters() }.buttonStyle(.link).fixedSize()
+            }
+        }
+        .font(.callout).frame(height: !hasFilters && suggestions.isEmpty && available.isEmpty ? 0 : 30)
+    }
+
+    private func options(_ facets: [SearchFacet], _ results: VaultSearchResults) -> some View {
+        ForEach(facets, id: \.self) { facet in
+            Button { navigation.toggleFilter(facet) } label: {
+                Text(verbatim: facetTitle(facet) + "  ·  " + String(results.counts[facet, default: 0]))
+            }
+        }
+    }
+
+    private func facetChip(_ facet: SearchFacet, count: Int?) -> some View {
+        Button { navigation.toggleFilter(facet) } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: facetTitle(facet)).lineLimit(1)
+                if let count {
+                    Text(verbatim: String(count)).monospacedDigit().foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "xmark").imageScale(.small)
+                }
+            }
+            .padding(.horizontal, 10).frame(height: 26)
+            .background(count == nil ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.11), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(BWText[count == nil ? "remove" : "filter"] + " " + facetTitle(facet))
+        .accessibilityValue(count.map { String($0) } ?? "")
+        .help(BWText[count == nil ? "remove" : "filter"] + " " + facetTitle(facet))
+    }
+
+    private func header(width: CGFloat, results: VaultSearchResults) -> some View {
         let besideRail = navigation.isSideNavigationCollapsed || !navigation.sideNavigation.isPushMode
         let leadingInset = besideRail ? Metric.windowButtonsWidth + 40 - SideNavigationSize.rail - 16 : 0
         let inline = width - leadingInset >= 580
@@ -607,8 +739,12 @@ struct VaultScreen: View {
                     }
                     .buttonStyle(.plain).help(BWText["vault"]).accessibilityLabel(BWText["vault"])
                 }
-                Text(navigation.page == .sends ? BWText["send"] : filterTitle).font(.system(size: 18, weight: .semibold)).lineLimit(1)
+                Text(navigation.page == .sends ? BWText["send"] : (navigation.searching ? BWText["searchResults"] : filterTitle)).font(.system(size: 18, weight: .semibold)).lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
+                if navigation.page == .vault && navigation.searching {
+                    Text(verbatim: String(results.rows.count)).monospacedDigit().foregroundStyle(.secondary)
+                        .padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary, in: Capsule())
+                }
                 Spacer(minLength: 0)
                 if inline { search.frame(width: min(320, width * 0.46)).transition(.identity) }
                 VaultNewButton(model: model, navigation: navigation)
@@ -617,6 +753,7 @@ struct VaultScreen: View {
             .frame(height: 61)
             .background { WindowDragRegion() }
             if !inline { search.padding(.bottom, 6).transition(.identity) }
+            if navigation.page == .vault && navigation.searching { filterBar(results).padding(.bottom, 8) }
         }
         .padding(.horizontal, 16)
     }
@@ -636,10 +773,19 @@ struct VaultScreen: View {
             Spacer(minLength: 0)
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(BWText[navigation.searchPlaceholderKey], text: $navigation.search)
+                TextField(BWText[navigation.searchPlaceholderKey], text: searchInput)
                     .textFieldStyle(.plain)
                     .focused($compactFocused)
-                    .onSubmit { if let item = rows.first(where: { $0.id == resultID }) { open(item) } }
+                    .onSubmit {
+                        if !VaultQuery.splitInput(navigation.input, submit: true).tokens.isEmpty {
+                            navigation.setInput(navigation.input, submit: true)
+                        } else if let item = rows.first(where: { $0.id == resultID }) { open(item) }
+                    }
+                    .onKeyPress(.tab) {
+                        guard let first = completions.first else { return .ignored }
+                        navigation.complete(first)
+                        return .handled
+                    }
                     .onKeyPress(.upArrow) { moveResult(-1, in: rows) }
                     .onKeyPress(.downArrow) { moveResult(1, in: rows) }
                     .onExitCommand { dismissResults() }
@@ -661,6 +807,9 @@ struct VaultScreen: View {
                 }
             }
             .onChange(of: navigation.search) { resultID = rows.first?.id }
+            .onChange(of: rows.first?.id) {
+                if !rows.contains(where: { $0.id == resultID }) { resultID = rows.first?.id }
+            }
             VaultNewButton(model: model, navigation: navigation)
         }
         .onChange(of: navigation.isNewMenuOpen) { if navigation.isNewMenuOpen { dismissResults() } }
@@ -676,11 +825,13 @@ struct VaultScreen: View {
         return .handled
     }
 
-    private func resultsOverlay(_ rows: [VaultItemSummary]) -> some View {
+    private func resultsOverlay(_ results: VaultSearchResults) -> some View {
+        let rows = results.rows
         return ZStack(alignment: .topTrailing) {
             Color.clear.contentShape(Rectangle()).onTapGesture { dismissResults() }
             VStack(alignment: .leading, spacing: 6) {
-                Text(rows.isEmpty ? BWText["noSearchResults"] : ownerName)
+                if navigation.searching { filterBar(results).padding(.horizontal, 8) }
+                Text(rows.isEmpty ? BWText["noSearchResults"] : (navigation.searching ? BWText["searchResults"] : ownerName))
                     .font(.headline).foregroundStyle(.secondary).padding(.horizontal, 10)
                 if !rows.isEmpty {
                     BWScrollView(scrollTarget: resultID.map { BWScrollTarget(id: $0) }) {
@@ -884,6 +1035,10 @@ struct VaultScreen: View {
                 HStack(spacing: 4) {
                     Text(item.isUndecryptable ? BWText["errorCannotDecrypt"] : item.name)
                         .font(.system(size: 13.5, weight: .semibold))
+                    if navigation.searching && (item.isInTrash || item.isArchived) {
+                        Text(BWText[item.isInTrash ? "trash" : "archiveNoun"]).font(.caption)
+                            .padding(.horizontal, 6).background(.quaternary, in: Capsule())
+                    }
                     if item.isFavorite {
                         Image(systemName: "star.fill").font(.caption2).foregroundStyle(.orange)
                             .accessibilityLabel(BWText["favorite"])

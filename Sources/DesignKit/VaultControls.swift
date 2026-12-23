@@ -25,6 +25,7 @@ public struct BWSearchField: View {
     private let takesFocus: Bool
     private let focusRequest: Int
     private let showsShortcut: Bool
+    private let clearTokens: (() -> Void)?
     private let isSmall: Bool
     private let vaultStyle: Bool
     @FocusState private var isFocused: Bool
@@ -34,7 +35,9 @@ public struct BWSearchField: View {
     ///   - takesFocus: `appAutofocus`, the field takes the focus when it appears.
     ///   - focusRequest: the field takes the focus whenever this number changes.
     public init(text: Binding<String>, placeholder: String, takesFocus: Bool = false, focusRequest: Int = 0,
-                isSmall: Bool = false, vaultStyle: Bool = false, showsShortcut: Bool = true) {
+                isSmall: Bool = false, vaultStyle: Bool = false, showsShortcut: Bool = true,
+                clearTokens: (() -> Void)? = nil) {
+        self.clearTokens = clearTokens
         _text = text
         self.placeholder = placeholder
         self.takesFocus = takesFocus
@@ -58,7 +61,7 @@ public struct BWSearchField: View {
                 // handleInputKeydown: Escape alone empties a search that has a text and goes no
                 // further, so what is around the field closes on a second press only.
                 .onKeyPress(.escape, phases: .down) { press in
-                    guard press.modifiers.isDisjoint(with: [.command, .control, .option, .shift]), !text.isEmpty else {
+                    guard press.modifiers.isDisjoint(with: [.command, .control, .option, .shift]), !text.isEmpty || clearTokens != nil else {
                         return .ignored
                     }
                     clear()
@@ -66,7 +69,7 @@ public struct BWSearchField: View {
                 }
                 .padding(.leading, Metric.space(2))
                 .padding(.trailing, Metric.space(1))
-            if !text.isEmpty {
+            if !text.isEmpty || clearTokens != nil {
                 // `[label]="'resetSearch'"` and `[bitTooltip]="'clearSearchTooltip'"`
                 BWIconButton(.clear, label: BWText["resetSearch"], size: .small, tooltip: BWText["clearSearchTooltip"],
                              action: clear)
@@ -94,7 +97,7 @@ public struct BWSearchField: View {
 
     /// `clearSearch`: the field is empty and has the keyboard, also after a click on the button.
     private func clear() {
-        text = ""
+        if let clearTokens { clearTokens() } else { text = "" }
         isFocused = true
     }
 }

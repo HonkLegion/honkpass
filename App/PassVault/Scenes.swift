@@ -914,6 +914,21 @@ struct SceneDriver {
         // No reference picture yet: the pictures were taken with the quick copy buttons on.
         "vault-combined-copy": { navigation, _ in navigation.filter = .allItems },
         "vault-my-vault": { navigation, _ in navigation.isMyVaultSelected = true },
+        "vault-unified-search": { navigation, _ in
+            navigation.filter = .type(.sshKey)
+            navigation.search = "example"
+        },
+        "vault-query-suggestions": { navigation, _ in
+            navigation.search = "example has:"
+        },
+        "vault-query-chips": { navigation, _ in
+            navigation.search = "type:login has:totp user:demo example "
+        },
+        "vault-search-filtered": { navigation, _ in
+            navigation.filter = .type(.sshKey)
+            navigation.search = "example"
+            navigation.toggleFilter(.type(.login))
+        },
         "vault-favourites": { navigation, _ in navigation.filter = .favorites },
         "vault-type-login": { navigation, _ in navigation.filter = .type(.login) },
         "vault-type-card": { navigation, _ in navigation.filter = .type(.card) },

@@ -20,6 +20,10 @@ final class AppModel {
     @ObservationIgnored private let engine: Engine
     @ObservationIgnored private var observation: Task<Void, Never>?
 
+    func detailSearch(_ query: String) async throws -> [String: Int] {
+        try await engine.detailSearch(query)
+    }
+
     init(engine: Engine, prefill: FakeAccount?) {
         self.engine = engine
         self.prefill = prefill
@@ -313,5 +317,43 @@ final class AppModel {
 
     func noteUserActivity() async {
         await engine.noteUserActivity()
+    }
+}
+
+/// Keep only IDs and ranks in the UI. A previous query must never contribute rows.
+@MainActor @Observable
+final class DetailMatches {
+    struct Key: Hashable {
+        let text: String
+        let accountID: String?
+        let sync: Date?
+
+        @MainActor init(_ text: String, model: AppModel) {
+            self.text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            accountID = model.state.session.isUnlocked ? model.state.session.account?.id : nil
+            sync = model.state.vault.lastSync
+        }
+    }
+
+    private var result: (Key, [String: Int])?
+
+    func scores(for key: Key) -> [String: Int] {
+        result?.0 == key ? result?.1 ?? [:] : [:]
+    }
+
+    func clear() { result = nil }
+
+    func update(_ key: Key, model: AppModel) async {
+        guard !Task.isCancelled else { return }
+        clear()
+        guard key.accountID != nil, !key.text.isEmpty else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(180))
+            let scores = try await model.detailSearch(key.text)
+            try Task.checkCancellation()
+            result = (key, scores)
+        } catch {
+            // Metadata matches remain available during lock, sync and cancellation.
+        }
     }
 }

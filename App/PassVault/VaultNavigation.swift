@@ -8,30 +8,67 @@ import VaultModel
 @MainActor @Observable
 final class VaultNavigation {
     var filter = VaultFilter.allItems
-    var search = ""
-    /// Counts the requests of the menu item "search vault"; the search field takes the focus on each.
-    var searchFocusRequest = 0
-    /// The existing scope follows the selected filter and owner, regardless of field placement.
-    var searchPlaceholderKey: String {
-        switch filter {
-        case .favorites: "searchFavorites"
-        case .archive: "searchArchive"
-        case .trash: "searchTrash"
-        case .type(.login): "searchLogin"
-        case .type(.card): "searchCard"
-        case .type(.identity): "searchIdentity"
-        case .type(.secureNote): "searchSecureNote"
-        case .type(.sshKey): "searchSshKey"
-        case .folder(.some): "searchFolder"
-        case .collection: "searchCollection"
-        case .allItems, .folder(nil):
-            switch owner {
-            case .all: "searchVault"
-            case .user: "searchMyVault"
-            case .organization: "searchOrganization"
-            }
+    var activeFilters: [SearchFacet] = []
+    var searching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    func toggleFilter(_ value: SearchFacet) {
+        checkedItemIDs = []
+        let removing = activeFilters.contains(value)
+        activeFilters.removeAll { $0.conflicts(with: value) }
+        if !removing { activeFilters.append(value) }
+    }
+
+    func clearSearchFilters() {
+        activeFilters = []
+        if !tokens.isEmpty { search = input }
+        checkedItemIDs = []
+    }
+
+    func clearFilters() {
+        owner = .all
+        filter = .allItems
+        clearSearchFilters()
+    }
+
+    private(set) var searchOriginID: String?
+    private(set) var tokens: [String] = []
+    private(set) var input = ""
+    var search: String {
+        get { (tokens + [input]).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+        set { setInput(newValue, replacingAll: true) }
+    }
+
+    func setInput(_ text: String, submit: Bool = false, replacingAll: Bool = false) {
+        let wasSearching = searching
+        let split = VaultQuery.splitInput(text, submit: submit)
+        if replacingAll { tokens = [] }
+        for token in split.tokens where !tokens.contains(token) {
+            tokens.append(token)
+        }
+        input = split.input
+        checkedItemIDs = []
+        if !searching {
+            searchOriginID = nil
+            activeFilters = []
+        } else if !wasSearching {
+            searchOriginID = openItemID
         }
     }
+
+    func removeToken(_ token: String) {
+        tokens.removeAll { $0 == token }
+        checkedItemIDs = []
+        if !searching { search = "" }
+    }
+
+    func complete(_ suggestion: String) {
+        setInput(VaultQuery.completing(input, with: suggestion))
+        searchFocusRequest += 1
+    }
+
+    /// Counts the requests of the menu item "search vault"; the search field takes the focus on each.
+    var searchFocusRequest = 0
+    var searchPlaceholderKey: String { "searchVault" }
     /// nil until the user clicks a column title.
     var sort: VaultSort?
     var isSendListOpen = false
@@ -248,6 +285,8 @@ final class VaultNavigation {
     /// Closes what belongs to an open vault. The app calls it when the vault locks, so that no
     /// item is open and no note about one is left when it is unlocked again.
     func closeItemViews() {
+        search = ""
+        clearFilters()
         invalidateFileWork()
         openItemID = nil
         checkedItemIDs = []

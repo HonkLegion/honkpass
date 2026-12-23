@@ -1,5 +1,5 @@
 {
-  "build": "35",
+  "build": "36",
   "files": {
     ".github/actionlint.yaml": {
       "executable": false,
@@ -19,7 +19,7 @@
     },
     "App/PassVault/AppDelegate.swift": {
       "executable": false,
-      "sha256": "f7e6e1a49d6f4566a9c6f9fc85f53edf109ad0daee51f24b699216edf8110b17"
+      "sha256": "5be824123162b27e00812c87a4a9c6717d4b293b796343c8d361165611b03b1b"
     },
     "App/PassVault/AppIcon.icon/Assets/SealInner.svg": {
       "executable": false,
@@ -39,7 +39,7 @@
     },
     "App/PassVault/AppModel.swift": {
       "executable": false,
-      "sha256": "4d2152bf18b2c7fbb5b8ebc8bafa4b3d1aadf985a826dcad1a8854234982d8af"
+      "sha256": "6e4e418d6662ef3402f0df3ed7d5231183e3bb5625ff11426f7bf0a7bfd13810"
     },
     "App/PassVault/AppPreferences.swift": {
       "executable": false,
@@ -1183,7 +1183,7 @@
     },
     "App/PassVault/QuickAccess.swift": {
       "executable": false,
-      "sha256": "db6cf9fc31467b35f662af08841f49cd8d22d14b9a58d549bd9b06d9054ccdd3"
+      "sha256": "a43c3714aba6fb63d1751a033b4722297b11690486656c280ba425f3e8c4f65c"
     },
     "App/PassVault/RootView.swift": {
       "executable": false,
@@ -1203,7 +1203,7 @@
     },
     "App/PassVault/Scenes.swift": {
       "executable": false,
-      "sha256": "da4544278a022c091991cae8158c7b293a6ed39458e080ff5138dcabfd4e840c"
+      "sha256": "8ce3bccde67673e6c1a0adb0d8426199cbc825742ba1a8a4e2816b59c6d7224b"
     },
     "App/PassVault/Screens/AssignCollectionsDialog.swift": {
       "executable": false,
@@ -1271,7 +1271,7 @@
     },
     "App/PassVault/Screens/QuickAccessView.swift": {
       "executable": false,
-      "sha256": "134ca357258f3520311bde39e5ad70e63264b2ff74c127480cca159b69760f62"
+      "sha256": "3cb087fde026909f9e0f6cf75456e7e10d35af86d5ff12a12b2f6e810e772180"
     },
     "App/PassVault/Screens/RunningAppsPicker.swift": {
       "executable": false,
@@ -1307,7 +1307,7 @@
     },
     "App/PassVault/Screens/VaultScreen.swift": {
       "executable": false,
-      "sha256": "8a157adeccda76790353828557e645b96b16053c11aeefab73919b8c0b71ac19"
+      "sha256": "7f334c4f4ed03bfe49d9e37b88154e67ec46558f3c7f2e3d1c87c9eceddeb84b"
     },
     "App/PassVault/Screens/WebsiteIcon.swift": {
       "executable": false,
@@ -1327,7 +1327,7 @@
     },
     "App/PassVault/SmokeTest.swift": {
       "executable": false,
-      "sha256": "f569100ce25bee50d8142964f5059360c63bf3b485f525aac7d2f28e52065c01"
+      "sha256": "d746d4451feaf8ac0edf38a9413e6aa6f1a4a12c887596f5342e5f101eb516db"
     },
     "App/PassVault/StartGuard.swift": {
       "executable": false,
@@ -1355,7 +1355,7 @@
     },
     "App/PassVault/VaultNavigation.swift": {
       "executable": false,
-      "sha256": "3c8ef3ccaee3acd17c6836ecf4a9bb4a6615d5eea6aa69e33fa1f7365cf982fc"
+      "sha256": "3cc6b640ecf4921da988ef939bd02897dd33934f68fa666095885cba9ac9a6d3"
     },
     "App/PassVault/VaultPerformanceProbe.swift": {
       "executable": false,
@@ -1423,7 +1423,7 @@
     },
     "README.md": {
       "executable": false,
-      "sha256": "1a0893c0d9a125eade83124dfe6e5bdcfc42f0173cc6ba24ae88e8c89b87b764"
+      "sha256": "f48a9c36419beaa0c334b44e3d1e66d785a11d23b56c38ce5ba25bc680248569"
     },
     "Sources/AutoFillBridge/AutoFillClient.swift": {
       "executable": false,
@@ -2063,7 +2063,7 @@
     },
     "Sources/DesignKit/VaultControls.swift": {
       "executable": false,
-      "sha256": "a28097a2700607ed150662b7ccc93c1d62efc25d86859bef965dfff490ac1a26"
+      "sha256": "0683c3b6752e35232e75cb0f2d220f7519ba3b9b23e9622f447a3e4463ac782f"
     },
     "Sources/DesignKit/VaultOpeningCover.swift": {
       "executable": false,
@@ -2079,7 +2079,7 @@
     },
     "Sources/Engine/Engine.swift": {
       "executable": false,
-      "sha256": "780e95f6dd1e8d52d27547d158f8e7374a19125c92df98fc0e54281e6eaf7d18"
+      "sha256": "a6a5cd7c3605ad0dd3691e30892aac79ad899f5b2a167fdb5e1957a031634e28"
     },
     "Sources/Engine/EngineSettings.swift": {
       "executable": false,
@@ -2291,7 +2291,7 @@
     },
     "Sources/VaultModel/QuickAccess.swift": {
       "executable": false,
-      "sha256": "87951e01145b64b0edf383ead1a3c5cad78f06da5365332ee3f0299cdca24971"
+      "sha256": "7a88e039fb701152d6aed4968ecaae00eec67ba77c93e523b8d77d02e5c5169a"
     },
     "Sources/VaultModel/Resources/public-suffixes.txt": {
       "executable": false,
@@ -2307,7 +2307,7 @@
     },
     "Sources/VaultModel/VaultFilter.swift": {
       "executable": false,
-      "sha256": "a76ca93b5bbc6b51ccf22c5b03f3205a169e24d1f8eacfd9520c62c53de211ff"
+      "sha256": "80611c7ff2d9e38e0f147ad76381a3c68ff09fd11f615aa20c3e3c251e329841"
     },
     "Sources/VaultModel/VaultImport.swift": {
       "executable": false,
@@ -2483,7 +2483,7 @@
     },
     "Tests/EngineTests/EngineItemSaveTests.swift": {
       "executable": false,
-      "sha256": "199578c4be124cec35a47c6a334ef575cd2b697686a2ec43a5c41ee8f8579f03"
+      "sha256": "f097f1baac15f85c004aec0a3770163007e59c67a02b2e24053bb6c0880bba97"
     },
     "Tests/EngineTests/EngineItemTests.swift": {
       "executable": false,
@@ -2567,7 +2567,7 @@
     },
     "Tests/VaultModelTests/VaultFilterTests.swift": {
       "executable": false,
-      "sha256": "4ade3b4a34bf093a3579370dee39b6a581e789ea1490cfcb8f9fd0aafe39c112"
+      "sha256": "388e5c732974d4ab03a95c3ecefcc1e355eb7a884833bed9b7c20cf83b5d9c24"
     },
     "Tests/VaultModelTests/VaultImportTests.swift": {
       "executable": false,
@@ -2587,7 +2587,7 @@
     },
     "project.yml": {
       "executable": false,
-      "sha256": "7b7f03971d21187ea299860ed4cfcc14c50da494a436f0f73582dbb7d8567596"
+      "sha256": "e99e56a5c258d6675e450e56f616bc2947276830f286254d1daa4a9cb5e25643"
     },
     "scripts/archive-developer-id.fish": {
       "executable": false,
@@ -2804,7 +2804,7 @@
     "sha256": "965f7081df13756c47091029135a661ad6075bf7ca9ece65884aa33c6fdebd0c",
     "version": "0.1.9"
   },
-  "source_revision": "1d2527571c4dabbbafa766f888c454b48f5d852b",
-  "tag": "v1.1.2",
-  "version": "1.1.2"
+  "source_revision": "df77263bd11f1c4b33977f74165b380741e9786b",
+  "tag": "v1.2.0",
+  "version": "1.2.0"
 }

@@ -6,6 +6,33 @@ import VaultModel
 
 /// The form of an item: the draft the engine gives out and the save that takes it back.
 @Suite struct EngineItemSaveTests {
+    @Test func searchIndexesOnlyVisibleTextAndRefreshesAfterSave() async throws {
+        let (engine, _) = try await makeUnlockedEngine()
+        var draft = try await engine.draft(of: "item-2")
+        draft.notes = "Žlutý projekt"
+        draft.customFields = [.init(name: "Region", value: .text("Praha")),
+                              .init(name: "Private", value: .hidden("hiddenmarker"))]
+        try await engine.save(draft)
+        #expect(try await engine.detailSearch("shop zluty praha")["item-2"] != nil)
+        #expect(try await engine.detailSearch("region")["item-2"] != nil)
+        #expect(try await engine.detailSearch("hiddenmarker").isEmpty)
+        #expect(try await engine.detailSearch("type:login \"zluty projekt\"")["item-2"] != nil)
+        #expect(try await engine.detailSearch("type:ssh praha").isEmpty)
+        #expect(try await engine.detailSearch("type:login").isEmpty)
+        let vault = await engine.state.vault
+        let excluding = try await engine.detailSearch("shop -praha")
+        #expect(vault.quickAccessRows(search: "shop -praha", detailScores: excluding).isEmpty)
+        let allowed = try await engine.detailSearch("shop -hiddenmarker")
+        #expect(vault.quickAccessRows(search: "shop -hiddenmarker", detailScores: allowed).map(\.id) == ["item-2"])
+        #expect(vault.quickAccessRows(search: "shop -hiddenmarker", detailScores: [:]).isEmpty)
+        draft = try await engine.draft(of: "item-2")
+        draft.notes = "Other"
+        try await engine.save(draft)
+        #expect(try await engine.detailSearch("zluty").isEmpty)
+        await engine.lock()
+        await #expect(throws: EngineError.invalidState) { try await engine.detailSearch("praha") }
+    }
+
     private func listed(_ id: String, in engine: Engine) async -> VaultItemSummary? {
         await engine.state.vault.items.first { $0.id == id }
     }

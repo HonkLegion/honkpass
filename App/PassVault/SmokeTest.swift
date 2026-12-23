@@ -173,6 +173,45 @@ struct SmokeTest {
             await wait { !navigation.isNewMenuOpen }
             check(!navigation.isNewMenuOpen && navigation.itemForm == nil && navigation.folderDialog == nil,
                   "Escape closes an open menu and chooses nothing")
+            navigation.filter = .type(.sshKey)
+            navigation.search = "example"
+            navigation.toggleFilter(.favorite)
+            navigation.toggleFilter(.type(.card))
+            navigation.toggleFilter(.type(.login))
+            navigation.toggleFilter(.archived)
+            await settle()
+            check(navigation.activeFilters == [.favorite, .type(.login), .archived],
+                  "changing the type preserves favorites and the archive scope")
+            navigation.toggleFilter(.favorite)
+            check(navigation.activeFilters == [.type(.login), .archived], "removing one filter preserves the others")
+            navigation.clearSearchFilters()
+            check(navigation.activeFilters.isEmpty && navigation.filter == .type(.sshKey) && navigation.search == "example",
+                  "clearing search filters preserves the query and sidebar preference")
+            navigation.search = "example has:t"
+            navigation.searchFocusRequest += 1
+            await settle()
+            mainWindow.window.press(.tab, givesContentTheKeyboard: false)
+            await settle()
+            check(navigation.tokens == ["has:totp"] && navigation.input == "example ",
+                  "Tab accepts a property suggestion without losing free text")
+            navigation.setInput("example user:demo")
+            navigation.searchFocusRequest += 1
+            await settle()
+            mainWindow.window.press(.return, givesContentTheKeyboard: false)
+            await settle()
+            check(navigation.tokens == ["has:totp", "user:demo"] && navigation.input == "example",
+                  "Return converts a complete field query into a chip")
+            navigation.removeToken("has:totp")
+            check(navigation.search == "user:demo example", "removing a query chip leaves the other terms intact")
+            navigation.clearSearchFilters()
+            check(navigation.search == "example", "clearing query chips keeps the free text")
+            navigation.setInput("type:ssh ")
+            navigation.searchFocusRequest += 1
+            await settle()
+            mainWindow.window.press(.escape, givesContentTheKeyboard: false)
+            await settle()
+            check(navigation.tokens.isEmpty && !navigation.searching, "Escape clears a chip-only search")
+            navigation.toggleFilter(.code)
             // Escape in the search field empties a search that has a text.
             navigation.search = "zz"
             navigation.searchFocusRequest += 1
@@ -180,6 +219,9 @@ struct SmokeTest {
             mainWindow.window.press(.escape, givesContentTheKeyboard: false)
             await wait { navigation.search.isEmpty }
             check(navigation.search.isEmpty, "Escape in the search of the vault empties the search")
+            check(navigation.filter == .type(.sshKey) && navigation.activeFilters.isEmpty,
+                  "ending a search returns to SSH keys without residual filters")
+            navigation.filter = .allItems
             navigation.search = ""
             await settle()
 
@@ -946,6 +988,16 @@ struct SmokeTest {
             // A search with a text takes the first Escape for itself.
             quickAccess.show()
             await settle()
+            if fakeServer != nil {
+                quickAccess.state.search = "no-match"
+                await settle()
+                quickAccess.state.search = "type:note example fake -test"
+                await wait { quickAccess.state.rows(model: model).contains { $0.id == "item-5" } }
+                check(quickAccess.state.rows(model: model).contains { $0.id == "item-5" },
+                      "Quick Access combines a name with note text after a query change")
+                quickAccess.state.search = "no-match"
+                check(quickAccess.state.rows(model: model).isEmpty, "old detail matches disappear immediately")
+            }
             quickAccess.state.search = "a"
             await settle()
             quickAccess.window.press(.escape)

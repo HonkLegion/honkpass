@@ -71,6 +71,13 @@ enum QuickItemAction: Hashable {
 /// What the quick access window shows: the search text and the row the keyboard is on.
 @MainActor @Observable
 final class QuickAccessState {
+    let details = DetailMatches()
+
+    func rows(model: AppModel) -> [QuickAccessSection.Row] {
+        model.state.vault.quickAccessRows(search: search, page: target?.website, app: target?.app,
+            detailScores: details.scores(for: .init(search, model: model)))
+    }
+
     /// Hidden panels must not build or update a second vault list on unlock.
     var isPresented = false
     var hasKeyboard = false
@@ -153,6 +160,7 @@ final class QuickAccessState {
     }
 
     func reset() {
+        details.clear()
         search = ""
         selectedRowID = nil
         detailRowID = nil
@@ -491,7 +499,7 @@ final class QuickAccessPanelController: NSObject, NSWindowDelegate {
     }
 
     private var rows: [QuickAccessSection.Row] {
-        model.state.vault.quickAccessRows(search: state.search, page: state.target?.website, app: state.target?.app)
+        state.rows(model: model)
     }
 
     /// The row the keys act on: the chosen one while it is listed, else the first.

@@ -1,7 +1,116 @@
+import Foundation
 import Testing
 import VaultModel
 
 @Suite struct VaultFilterTests {
+    @Test func advancedQueriesMatchTheSameFieldsInVaultAndQuickAccess() {
+        let vault = VaultContents(items: [
+            .init(id: "a", type: .login, name: "Git Team Portal", subtitle: "Martin", folderID: "f",
+                  fields: [.username, .verificationCode], attachmentCount: 1,
+                  websites: [.init(address: "https://first.example"), .init(address: "https://github.com/team")],
+                  passkeys: [.init(credentialID: Data(), rpID: "github.com", userName: "Martin", userHandle: Data())]),
+            .init(id: "b", type: .login, name: "Git Private Team Portal test", subtitle: "Martin"),
+            .init(id: "c", type: .sshKey, name: "Git Team Key", subtitle: "Martin"),
+            .init(id: "d", type: .secureNote, name: "github.com")
+        ], folders: [.init(id: "f", name: "Práce Praha")])
+        for (text, expected) in [
+            ("TYPE:ssh git", ["c"]), ("user:martin -test", ["a"]),
+            ("url:github.com", ["a"]), ("\"git team\" type:login", ["a"]),
+            ("„git team“ -type:login", ["c"]), ("folder:\"Prace Praha\" has:totp", ["a"]),
+            ("has:passkey has:attachment", ["a"]), ("https://first.example", ["a"]),
+            ("user:martin -has:totp", ["b"]), ("type:note url:github.com", []),
+            ("folder:missing", []), ("type:ssh has:totp", [])
+        ] {
+            #expect(vault.quickAccessRows(search: text).map(\.id) == expected)
+            #expect(vault.searchResults(text, preferred: .favorites, owner: .user, openID: nil,
+                                        filters: [], sort: nil).rows.map(\.id) == expected)
+        }
+    }
+
+    @Test func queryCompletionKeepsQuotedAndUnfinishedTextEditable() {
+        let folders = [VaultFolder(id: "f", name: "Práce Praha")]
+        let text = "git folder:pra"
+        let suggestions = VaultQuery.suggestions(for: text, folders: folders)
+        #expect(suggestions == ["folder:\"Práce Praha\""])
+        #expect(VaultQuery.suggestions(for: "git has:t", folders: []) == ["has:totp"])
+        #expect(VaultQuery.suggestions(for: "-type:s", folders: []) == ["-type:ssh"])
+        let split = VaultQuery.splitInput(VaultQuery.completing(text, with: suggestions.first ?? ""))
+        #expect(split.tokens == suggestions)
+        #expect(split.input == "git ")
+        #expect(VaultQuery.splitInput("folder:\"Work in ").tokens.isEmpty)
+        #expect(VaultQuery.splitInput("user:martin").tokens.isEmpty)
+        #expect(VaultQuery.splitInput("user:martin", submit: true).tokens == ["user:martin"])
+        #expect(VaultQuery.splitInput("type:ssh -test \"Git Team\" ").input == "\"Git Team\" ")
+        #expect(VaultQuery.splitInput("https://example.test has:bad ").tokens.isEmpty)
+    }
+
+    @Test func globalSearchBoostsSidebarMatchesWithoutHidingBetterHits() {
+        let vault = VaultContents(items: [
+            .init(id: "other", type: .login, name: "Git Alpha", organizationID: "org"),
+            .init(id: "ssh", type: .sshKey, name: "Git Zulu", isFavorite: true),
+            .init(id: "weak", type: .sshKey, name: "Other"),
+            .init(id: "exact", type: .login, name: "Git"),
+            .init(id: "old", type: .login, name: "Git", isInTrash: true)
+        ], folders: [])
+        func search(_ filters: [SearchFacet] = [], preferred: VaultFilter = .type(.sshKey)) -> VaultSearchResults {
+            vault.searchResults("git", preferred: preferred, owner: .user, openID: nil,
+                                filters: filters, sort: nil, detailScores: ["weak": 1])
+        }
+        let results = search()
+        #expect(results.rows.map(\.id) == ["ssh", "exact", "other", "weak"])
+        #expect(results.counts[.type(.sshKey)] == 2)
+        #expect(results.counts[.deleted] == 1)
+        #expect(search([.favorite]).rows.map(\.id) == ["ssh"])
+        #expect(search([.owner(.organization("org"))]).rows.map(\.id) == ["other"])
+        #expect(search([.deleted]).rows.map(\.id) == ["old"])
+        #expect(search(preferred: .trash).rows.count == 5)
+        #expect(search(preferred: .folder("missing")).rows.count == 4)
+    }
+
+    @Test func resultFacetsCountOnlyRemainingMatchesAndClearWithTheQuery() {
+        let vault = VaultContents(items: [
+            .init(id: "z", type: .login, name: "Team Z", folderID: "f", fields: [.verificationCode],
+                  attachmentCount: 1, organizationID: "org", collectionIDs: ["c"]),
+            .init(id: "a", type: .login, name: "Team A"),
+            .init(id: "x", type: .secureNote, name: "Team X", isArchived: true)
+        ], folders: [])
+        func search(_ text: String, _ filters: [SearchFacet]) -> VaultSearchResults {
+            vault.searchResults(text, preferred: .folder("missing"), owner: .all,
+                                openID: "z", filters: filters, sort: nil)
+        }
+        let results = search("team", [])
+        #expect(results.rows.map(\.id) == ["z", "a"])
+        #expect(results.counts[.code] == 1)
+        #expect(results.counts[.attachment] == 1)
+        #expect(results.counts[.archived] == 1)
+        #expect(!results.availableFilters(excluding: []).contains(.type(.login)))
+        #expect(results.availableFilters(excluding: []).contains(.archived))
+        #expect(!search("team", [.code]).availableFilters(excluding: [.code]).contains(.code))
+        #expect(search("team", [.collection("c"), .code, .folder("f")]).rows.map(\.id) == ["z"])
+        #expect(search("team", [.owner(.user)]).counts[.attachment] == nil)
+        #expect(search("team", [.archived]).rows.map(\.id) == ["x"])
+        #expect(search("  ", [.code]).rows.isEmpty)
+    }
+
+    @Test func searchCombinesTermsRanksDomainsAndRespectsFilters() {
+        let rows = [
+            VaultItemSummary(id: "a", type: .login, name: "Alpha", subtitle: "martin", folderID: "f",
+                             websites: [.init(address: "https://first.example"), .init(address: "https://účty.example")],
+                             organizationID: "org", collectionIDs: ["team"]),
+            VaultItemSummary(id: "b", type: .login, name: "Účty", subtitle: "Martin", isFavorite: true),
+            VaultItemSummary(id: "c", type: .login, name: "Účty Martin", isArchived: true)
+        ]
+        let vault = VaultContents(items: rows, folders: [])
+        let text = "  MARTIN   ucty "
+        #expect(vault.items(in: .allItems, search: text).map(\.id) == ["b", "a"])
+        #expect(vault.quickAccessRows(search: text).map(\.id) == ["b", "a"])
+        #expect(vault.items(in: .type(.login), owner: .organization("org"), search: text,
+                            filters: [.folder("f"), .collection("team")]).map(\.id) == ["a"])
+        #expect(vault.items(in: .allItems, search: text, filters: [.type(.login), .favorites]).map(\.id) == ["b"])
+        #expect(vault.items(in: .archive, search: text).map(\.id) == ["c"])
+        #expect(vault.items(in: .allItems, search: "alpha missing").isEmpty)
+    }
+
     let contents = VaultContents(
         items: [
             VaultItemSummary(id: "1", type: .login, name: "Example Mail", subtitle: "test.user@example.com", isFavorite: true),

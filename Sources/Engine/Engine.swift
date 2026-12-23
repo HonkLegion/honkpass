@@ -20,7 +20,16 @@ public actor Engine {
             if name != current.accountName { update { $0.accountName = name } }
         }
     }
-    private var crypto: (any UnlockedCrypto)?
+    private var crypto: (any UnlockedCrypto)? {
+        didSet { invalidateSearch() }
+    }
+    private var detailIndex: [String: String] = [:]
+    private var searchRevision = 0
+
+    private func invalidateSearch() {
+        searchRevision += 1
+        detailIndex.removeAll()
+    }
     /// Changes when a lock or logout interrupts the command in progress.
     private var epoch = 0
     /// Metadata issued by the active-field port, never supplied by a client for remembering an app.
@@ -1040,6 +1049,7 @@ public actor Engine {
         try check(token)
         contents.lastSync = record.lastSync
         stored = record
+        invalidateSearch()
         update { $0.vault = contents }
         // The crypto port has the items of the server now; the list may have shown a change before it.
         if current.settings.sshAgent.isEnabled { await refreshSSHIdentities() }
@@ -1089,6 +1099,35 @@ public actor Engine {
     }
 
     // MARK: Items
+
+    /// Lazy, session-only text index. Search returns IDs and ranks only.
+    public func detailSearch(_ text: String) async throws -> [String: Int] {
+        guard current.session.isUnlocked, let crypto else { throw EngineError.invalidState }
+        let query = VaultQuery(text, folders: current.vault.folders)
+        guard query.searchesDetails else { return [:] }
+        let revision = searchRevision
+        var matches: [String: Int] = [:]
+        for (offset, row) in current.vault.items.enumerated() {
+            if offset.isMultiple(of: 64) { await Task.yield() }
+            try Task.checkCancellation()
+            guard revision == searchRevision else { throw EngineError.cancelled }
+            guard !row.asksForMasterPassword, !row.isUndecryptable,
+                  query.matchesFields(row), query.excludesText || query.score(row) == nil else { continue }
+            if detailIndex[row.id] == nil {
+                guard let item = try? await crypto.item(id: row.id), !item.asksForMasterPassword else { continue }
+                try Task.checkCancellation()
+                guard revision == searchRevision else { throw EngineError.cancelled }
+                var parts = [item.notes ?? ""]
+                for field in item.customFields {
+                    if case .text(let value) = field.value { parts += [field.name, value] }
+                }
+                detailIndex[row.id] = VaultQuery.fold(parts.joined(separator: "\n"))
+            }
+            matches[row.id] = query.score(row, details: detailIndex[row.id] ?? "")
+        }
+        guard revision == searchRevision else { throw EngineError.cancelled }
+        return matches
+    }
 
     /// One item with all its fields. The vault must be unlocked.
     public func item(id: String) async throws -> VaultItem {

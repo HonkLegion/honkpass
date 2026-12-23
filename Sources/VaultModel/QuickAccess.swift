@@ -34,10 +34,11 @@ public struct QuickAccessSection: Sendable, Equatable, Identifiable {
 public extension VaultContents {
     /// The compact picker keeps the existing suggestion/favorite ordering and displays each
     /// item once. The section API remains available to clients that show grouped lists.
-    func quickAccessRows(search: String, page: String? = nil, app: AppAddress? = nil) -> [QuickAccessSection.Row] {
+    func quickAccessRows(search: String, page: String? = nil, app: AppAddress? = nil,
+                         detailScores: [String: Int]? = nil) -> [QuickAccessSection.Row] {
         var seen = Set<String>()
         var rows: [QuickAccessSection.Row] = []
-        for section in quickAccessSections(search: search, page: page, app: app) {
+        for section in quickAccessSections(search: search, page: page, app: app, detailScores: detailScores) {
             for item in section.items where seen.insert(item.id).inserted {
                 // Ranking changes must not move selection or a menu to another item.
                 rows.append(.init(id: item.id, item: item))
@@ -54,8 +55,9 @@ public extension VaultContents {
     /// - Parameters:
     ///   - page: the address of the web page in the app in front, when there is one.
     ///   - app: the app in front as its code signature names it, when it is no browser.
-    func quickAccessSections(search: String, page: String? = nil, app: AppAddress? = nil) -> [QuickAccessSection] {
-        let all = items(in: .allItems, search: search).filter { !$0.isUndecryptable }
+    func quickAccessSections(search: String, page: String? = nil, app: AppAddress? = nil,
+                             detailScores: [String: Int]? = nil) -> [QuickAccessSection] {
+        let all = items(in: .allItems, search: search, detailScores: detailScores).filter { !$0.isUndecryptable }
         guard search.trimmingCharacters(in: .whitespaces).isEmpty else {
             return all.isEmpty ? [] : [QuickAccessSection(kind: .searchResults, items: all)]
         }
