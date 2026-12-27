@@ -62,6 +62,14 @@ public actor DefaultSSHAgent {
     struct Selection: Codable, Equatable, Sendable {
         var previous: String?
         var ownsValue: Bool
+
+        /// A new login session may give Apple's agent a different launchd directory.
+        /// Match both full paths so a custom agent still wins over our preference.
+        func isAppleRotation(to current: String?) -> Bool {
+            guard let previous, let current, previous != current else { return false }
+            let listener = #/\/(?:private\/)?(?:var\/run|tmp)\/com\.apple\.launchd\.[A-Za-z0-9]+\/Listeners/#
+            return previous.wholeMatch(of: listener) != nil && current.wholeMatch(of: listener) != nil
+        }
     }
 
     private static let preferenceKey = "PassVault.defaultSSHAgent"
@@ -116,9 +124,15 @@ public actor DefaultSSHAgent {
     }
 
     public func refresh() {
-        guard isListening, selection != nil else { return }
+        guard isListening, let selection else { return }
         update {
-            if try environment.socketPath() != path { store(nil) }
+            let current = try environment.socketPath()
+            guard current != path else { return }
+            if selection.isAppleRotation(to: current) {
+                try claim(previous: current)
+            } else {
+                store(nil)
+            }
         }
     }
 
@@ -129,7 +143,7 @@ public actor DefaultSSHAgent {
             guard let selection else { return }
             let current = try environment.socketPath()
             if current == path { return }
-            guard current == selection.previous || current == nil else {
+            guard current == selection.previous || current == nil || selection.isAppleRotation(to: current) else {
                 store(nil)
                 return
             }
@@ -167,6 +181,8 @@ public actor DefaultSSHAgent {
             let current = try environment.socketPath()
             if current == path {
                 try environment.setSocketPath(selection.previous)
+            } else if selection.isAppleRotation(to: current) {
+                selection.previous = current
             } else if current != nil, current != selection.previous {
                 store(nil)
                 return

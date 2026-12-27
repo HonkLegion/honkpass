@@ -35,8 +35,16 @@ final class GeneratorSession {
         }
         var options = options
         switch purpose {
-        case .standalone: break
-        case .password, .sendPassword: if options.kind == .username { options.kind = .password }
+        case .standalone where options.kind == .username: break
+        case .standalone, .password, .sendPassword:
+            switch options.suggestion {
+            case .password(let preset):
+                options.kind = .password
+                options.password = preset
+            case .passphrase(let preset):
+                options.kind = .passphrase
+                options.passphrase = preset
+            }
         case .username: options.kind = .username
         }
         self.options = options
@@ -81,10 +89,8 @@ struct GeneratorDialog: View {
         .onExitCommand(perform: close)
         // A value for the options as they are, and a new one whenever they change. The options
         // are kept with the settings of the account.
-        .task(id: session.options) {
-            await saveOptions()
-            await generate()
-        }
+        .task(id: session.options) { await saveOptions() }
+        .task(id: request) { await generate() }
     }
 
     // MARK: Parts
@@ -156,12 +162,30 @@ struct GeneratorDialog: View {
         }
     }
 
+    private var optionsHeader: some View {
+        let preset = session.options.currentPasswordPreset
+        let selected = session.options.passwordDefault == preset
+        return HStack(alignment: .firstTextBaseline) {
+            BWSectionHeader(BWText["options"])
+            Spacer()
+            Button {
+                session.options.passwordDefault = selected ? nil : preset
+            } label: {
+                Label(BWText[selected ? "default" : "makeDefault"], systemImage: selected ? "star.fill" : "star")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
+
     private var passwordOptions: some View {
         let options = $session.options.password
         let hint = BWText["spinboxBoundariesHint", String(PasswordOptions.lengthRange.lowerBound), String(PasswordOptions.lengthRange.upperBound)]
             + BWText["passwordLengthRecommendationHint", String(PasswordOptions.recommendedLength)]
         return VStack(alignment: .leading, spacing: 0) {
-            BWSectionHeader(BWText["options"])
+            optionsHeader
             BWCard {
                 VStack(alignment: .leading, spacing: 11) {
                     NumberField(BWText["length"], value: options.length, range: PasswordOptions.lengthRange, hint: hint, bottomMargin: 0)
@@ -188,7 +212,7 @@ struct GeneratorDialog: View {
         let hint = BWText["spinboxBoundariesHint", String(PassphraseOptions.wordsRange.lowerBound), String(PassphraseOptions.wordsRange.upperBound)]
             + BWText["passphraseNumWordsRecommendationHint", String(PassphraseOptions.recommendedWords)]
         return VStack(alignment: .leading, spacing: 0) {
-            BWSectionHeader(BWText["options"])
+            optionsHeader
             BWCard {
                 NumberField(BWText["numWords"], value: options.words, range: PassphraseOptions.wordsRange, hint: hint, bottomMargin: 0)
             }
@@ -284,14 +308,20 @@ struct GeneratorDialog: View {
 
     // MARK: Actions
 
-    private func generate() async {
-        let request: GeneratorRequest = switch kind {
+    private var request: GeneratorRequest {
+        switch kind {
         case .password: .password(session.options.password)
         case .passphrase: .passphrase(session.options.passphrase)
         case .username: .username(session.options.username, website: session.website)
         }
+    }
+
+    private func generate() async {
+        let requested = request
         // Options that give no value (a plus address without an address) leave the card empty.
-        session.value = (try? await model.generate(request)) ?? ""
+        let value = (try? await model.generate(requested)) ?? ""
+        guard !Task.isCancelled, requested == request else { return }
+        session.value = value
     }
 
     /// The generator of the item form does not change which kind the generator itself starts with.
@@ -301,7 +331,13 @@ struct GeneratorDialog: View {
         if case .standalone = session.purpose {} else { options.kind = settings.generator.kind }
         guard settings.generator != options else { return }
         settings.generator = options
-        try? await model.setSettings(settings)
+        do {
+            try await model.setSettings(settings)
+        } catch {
+            guard !Task.isCancelled else { return }
+            session.options.passwordDefault = model.state.settings.generator.passwordDefault
+            navigation.toasts.show(.error, message: BWText["unexpectedError"])
+        }
     }
 
     private func copy() {

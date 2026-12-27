@@ -100,6 +100,14 @@ public struct UsernameOptions: Sendable, Codable, Equatable {
 /// The generator options of an account, kept with its settings.
 public struct GeneratorOptions: Sendable, Codable, Equatable {
     public var kind = GeneratorKind.password
+    // Older accounts use the last generator options until a preset is pinned.
+    public var passwordDefault: PasswordPreset?
+
+    public var currentPasswordPreset: PasswordPreset {
+        kind == .passphrase ? .passphrase(passphrase.normalized) : .password(password.normalized)
+    }
+
+    public var suggestion: PasswordPreset { passwordDefault ?? currentPasswordPreset }
     public var password = PasswordOptions()
     public var passphrase = PassphraseOptions()
     public var username = UsernameOptions()
@@ -113,6 +121,19 @@ public enum GeneratorRequest: Sendable, Equatable {
     case passphrase(PassphraseOptions)
     /// `website`: the website of the item the user name is made for, when there is one.
     case username(UsernameOptions, website: String? = nil)
+}
+
+/// A per-account snapshot, independent of later edits to the generator.
+public enum PasswordPreset: Sendable, Codable, Equatable {
+    case password(PasswordOptions)
+    case passphrase(PassphraseOptions)
+
+    public var request: GeneratorRequest {
+        switch self {
+        case .password(let options): .password(options.normalized)
+        case .passphrase(let options): .passphrase(options.normalized)
+        }
+    }
 }
 
 /// A value the generator has made, as its history keeps it.

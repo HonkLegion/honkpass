@@ -405,7 +405,10 @@ struct VaultScreen: View {
                 }
                 .id(SendType.file)
             }
-            // Generator, import and export remain in the native application menu.
+            NavItem(BWText["generator"], icon: .generator) {
+                resetPreview()
+                navigation.openGenerator(model)
+            }
         } footer: {
             HStack(spacing: 2) {
                 accountButton

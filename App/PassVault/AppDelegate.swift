@@ -551,7 +551,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     @objc func openGenerator(_ sender: Any?) {
         guard model.state.session.isUnlocked else { return }
         mainWindow?.show()
-        navigation.generator = GeneratorSession(purpose: .standalone, options: model.state.settings.generator)
+        navigation.openGenerator(model)
     }
 
     /// The empty form of a new item in the main window.

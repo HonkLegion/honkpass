@@ -549,9 +549,18 @@ struct SmokeTest {
                 await wait { !session.value.isEmpty }
                 check(session.value == "Ab3Ab3Ab3", "the generator dialog shows a value for its options")
                 session.options.kind = .passphrase
-                await wait { session.value.contains("-") }
+                await wait { session.value.contains("-") && model.state.settings.generator.kind == .passphrase }
                 check(session.value == "fake-fake-fake-fake-fake-fake" && model.state.settings.generator.kind == .passphrase,
                       "a changed option gives a new value and is kept with the settings")
+                let pinned = session.options.currentPasswordPreset
+                session.options.passwordDefault = pinned
+                await wait { model.state.settings.generator.passwordDefault == pinned }
+                session.options.kind = .password
+                await wait { model.state.settings.generator.kind == .password }
+                let loginSession = GeneratorSession(purpose: .password(ItemForm(mode: .new, draft: loginDraft)),
+                                                    options: model.state.settings.generator)
+                check(loginSession.options.kind == .passphrase && loginSession.options.currentPasswordPreset == pinned,
+                      "a temporary generator change leaves the pinned login preset in place")
                 navigation.generator = nil
                 let known = await (try? model.timesLeaked(password: "password"))
                 check((known ?? 0) > 0, "the check of a leaked password answers, here from the fake service")

@@ -5,6 +5,27 @@ import Testing
 import VaultModel
 
 @Suite struct EngineGeneratorTests {
+    @Test func suggestionsUsePinnedDefaultsWithoutRecordingPreviews() async throws {
+        let (engine, handles) = try await makeUnlockedEngine()
+        var options = GeneratorOptions()
+        options.kind = .username
+        options.password.length = 18
+        #expect(try await engine.suggestPassword(options.suggestion).count == 18)
+        options.kind = .passphrase
+        options.passphrase.words = 4
+        options.passwordDefault = options.currentPasswordPreset
+        options.passphrase.words = 8
+        options.kind = .password
+        var settings = EngineSettings.default
+        settings.generator = options
+        let restored = try JSONDecoder().decode(EngineSettings.self, from: JSONEncoder().encode(settings))
+        #expect(try await engine.suggestPassword(restored.generator.suggestion) == "fake-fake-fake-fake")
+        #expect(try await engine.generatorHistory().isEmpty)
+        #expect(await handles.store.generatorHistory.isEmpty)
+        await engine.lock()
+        #expect(await engineError { _ = try await engine.suggestPassword(options.suggestion) } == .invalidState)
+    }
+
     @Test func theGeneratorGetsOptionsInsideTheirLimits() async throws {
         let (engine, _) = try await makeUnlockedEngine()
         var password = PasswordOptions()

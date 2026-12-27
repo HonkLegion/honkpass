@@ -63,6 +63,7 @@ public extension BWIcon {
     static let filter = BWIcon(systemName: "line.3.horizontal.decrease")
     static let folder = BWIcon(systemName: "folder")
     static let generate = BWIcon(systemName: "arrow.triangle.2.circlepath")
+    static let generator = BWIcon(systemName: "wand.and.stars")
     static let gift = BWIcon(systemName: "gift")
     static let grid = BWIcon(systemName: "square.grid.2x2")
     static let groups = BWIcon(systemName: "person.2")

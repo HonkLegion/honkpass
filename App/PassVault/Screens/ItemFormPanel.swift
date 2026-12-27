@@ -191,6 +191,7 @@ struct ItemFormPanel: View {
             }
             BWFormField(BWText["password"], isFocused: focus == "password", bottomMargin: 0) {
                 BWTextInput(text: login.password, isSecure: !form.revealed.contains("password"), isMonospaced: true)
+                    .textContentType(.newPassword)
                     .focused($focus, equals: "password")
             } suffix: {
                 if !login.wrappedValue.password.isEmpty {
@@ -203,13 +204,7 @@ struct ItemFormPanel: View {
                     navigation.generator = GeneratorSession(purpose: .password(form), options: model.state.settings.generator)
                 }
             }
-            // bit-hint: the two parts of the text around the icon of the generator.
-            (Text(BWText["useGeneratorHelpTextPartOne"] + " ") + Text(Image(systemName: BWIcon.generate.systemName)).font(.system(size: TextStyle.xs.size))
-                + Text(" " + BWText["useGeneratorHelpTextPartTwo"]))
-                .textStyle(.xs)
-                .foregroundStyle(.secondary)
-                .padding(.top, Metric.space(2))
-                .padding(.bottom, Metric.space(4))
+            passwordHint
             if let created = login.wrappedValue.passkeyCreated {
                 // The passkey of the login: when it was made, and the button that removes it. The
                 // login is saved without it; a passkey cannot be typed in.
@@ -274,6 +269,31 @@ struct ItemFormPanel: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private var passwordHint: some View {
+        Group {
+            if focus == "password", login.wrappedValue.password.isEmpty,
+               navigation.generator == nil, model.state.session.isUnlocked, !form.isSaving {
+                let preset = model.state.settings.generator.suggestion
+                PasswordOffer(model: model, preset: preset) { value in
+                    guard model.state.session.isUnlocked, navigation.itemForm === form,
+                          model.state.settings.generator.suggestion == preset,
+                          !form.isSaving, case .login(var draft) = form.draft.content,
+                          draft.password.isEmpty else { return }
+                    draft.password = value
+                    form.draft.content = .login(draft)
+                }
+                .id(ObjectIdentifier(form))
+            } else {
+                let icon = Text(Image(systemName: BWIcon.generate.systemName)).font(.system(size: TextStyle.xs.size))
+                Text("\(BWText["useGeneratorHelpTextPartOne"]) \(icon) \(BWText["useGeneratorHelpTextPartTwo"])")
+                    .textStyle(.xs)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.top, Metric.space(2))
+        .padding(.bottom, Metric.space(4))
     }
 
     /// "App" offers running applications, with the system file chooser as a fallback.
@@ -570,6 +590,58 @@ struct ItemFormPanel: View {
         }
         if isNameMissing { focus = "name" }
         ItemActions(model: model, navigation: navigation).save(form)
+    }
+}
+
+/// A nonactivating offer in the hint slot. Typing or leaving the field removes it.
+private struct PasswordOffer: View {
+    let model: AppModel
+    let preset: PasswordPreset
+    let accept: (String) -> Void
+    @State private var preview: String?
+    @State private var failed = false
+
+    private var title: String {
+        switch preset {
+        case .password: BWText["useThisPassword"]
+        case .passphrase: BWText["useThisPassphrase"]
+        }
+    }
+
+    private var detail: String {
+        switch preset {
+        case .password(let options): "\(BWText["generatedPassword"]) · \(BWText["length"]) \(options.normalized.length)"
+        case .passphrase(let options): "\(BWText["numWords"]) · \(options.normalized.words)"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wand.and.stars").foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Button(title) {
+                    if let preview { accept(preview) }
+                }
+                .disabled(preview == nil)
+                Text(failed ? BWText["unexpectedError"] : detail)
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button(BWText["paste"]) {
+                NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+            }
+        }
+        .buttonStyle(.borderless)
+        .padding(10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .task(id: preset) {
+            preview = nil
+            failed = false
+            let value = try? await model.suggestPassword(preset)
+            guard !Task.isCancelled else { return }
+            if let value, !value.isEmpty { preview = value } else { failed = true }
+        }
+        .onDisappear { preview = nil }
     }
 }
 

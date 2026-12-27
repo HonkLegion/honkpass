@@ -251,6 +251,10 @@ final class AppModel {
         try await engine.generate(request)
     }
 
+    func suggestPassword(_ preset: PasswordPreset) async throws -> String {
+        try await engine.suggestPassword(preset)
+    }
+
     func generatorHistory() async throws -> [GeneratedValue] {
         try await engine.generatorHistory()
     }

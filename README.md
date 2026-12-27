@@ -141,6 +141,8 @@ This sets `SSH_AUTH_SOCK` for new apps in your macOS login session.
 Quit and reopen running clients, including Terminal.
 An explicit OpenSSH `IdentityAgent` setting or a shell override takes precedence.
 When the agent stops, HonkPass restores the previous value unless another app changed it.
+If macOS assigns its SSH agent a new launchd address, HonkPass keeps your selection
+and restores the new address when it stops.
 Turn off the default option to keep HonkPass from selecting itself when the agent starts again.
 
 For a persistent OpenSSH rule, select Configure automatically in Settings > SSH.

@@ -142,6 +142,12 @@ final class VaultNavigation {
     var question: Question?
     /// The open generator; nil while it is closed.
     var generator: GeneratorSession?
+
+    func openGenerator(_ model: AppModel) {
+        guard model.state.session.isUnlocked, generator == nil else { return }
+        generator = GeneratorSession(purpose: .standalone, options: model.state.settings.generator)
+    }
+
     /// The dialog with the history of the generator is open, over the generator or alone.
     var showsGeneratorHistory = false
     /// The item whose earlier passwords are shown in a dialog.

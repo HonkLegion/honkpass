@@ -1770,6 +1770,15 @@ public actor Engine {
     /// A new password, passphrase or user name from the options, which are brought inside their
     /// limits first. The vault must be unlocked: the generator belongs to an account.
     public func generate(_ request: GeneratorRequest) async throws -> String {
+        try await generate(request, record: true)
+    }
+
+    /// Merely focusing an empty login field must not add secrets to history.
+    public func suggestPassword(_ preset: PasswordPreset) async throws -> String {
+        try await generate(preset.request, record: false)
+    }
+
+    private func generate(_ request: GeneratorRequest, record: Bool) async throws -> String {
         guard current.session.isUnlocked else { throw EngineError.invalidState }
         let normalized: GeneratorRequest = switch request {
         case .password(let options): .password(options.normalized)
@@ -1789,7 +1798,7 @@ public actor Engine {
             let value = try await ports.crypto.generate(normalized)
             // A lock meanwhile: nothing made for the closed vault is given out.
             try check(token)
-            await remember(GeneratedValue(value: value, kind: kind, date: now()), token: token)
+            if record { await remember(GeneratedValue(value: value, kind: kind, date: now()), token: token) }
             try check(token)
             return value
         } catch {
