@@ -1,7 +1,7 @@
 import Engine
-import Darwin
 import Foundation
 import Synchronization
+import VaultModel
 
 /// How PassVault presents itself to the server. The version is the Bitwarden client version
 /// whose protocol PassVault implements; servers use it to decide which features to offer.
@@ -65,6 +65,10 @@ final class HTTPClient: Sendable {
 
     private func perform(_ task: URLSessionDataTask, maximumBytes: Int,
                          progress: (@Sendable (Int64, Int64) -> Void)? = nil) async throws -> (Data, Int) {
+        guard let url = task.originalRequest?.url, VaultServerURL.permitsTransport(to: url) else {
+            task.cancel()
+            throw EngineError.server("A valid HTTPS URL is required.")
+        }
         let started = Mutex(false)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -85,7 +89,7 @@ final class HTTPClient: Sendable {
                         accessToken: String? = nil) throws -> URLRequest {
         guard isAcceptable(server),
               var components = URLComponents(url: server.appending(path: path), resolvingAgainstBaseURL: false) else {
-            throw EngineError.server("The server URL is not usable. Public servers need HTTPS.")
+            throw EngineError.server("A valid HTTPS server URL is required.")
         }
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw EngineError.server("The server URL is not usable.") }
@@ -108,37 +112,8 @@ final class HTTPClient: Sendable {
         return request
     }
 
-    /// HTTPS everywhere. Plain HTTP only for this Mac and names of the local network.
     static func isAcceptable(_ server: URL) -> Bool {
-        guard let host = server.host(percentEncoded: false)?.lowercased(), !host.isEmpty,
-              server.user == nil, server.password == nil, server.query == nil, server.fragment == nil else { return false }
-        switch server.scheme?.lowercased() {
-        case "https": return true
-        case "http": return localHTTPHost(host)
-        default: return false
-        }
-    }
-
-    private static func localHTTPHost(_ host: String) -> Bool {
-        guard !host.contains("%") else { return false }
-        var ipv4 = in_addr()
-        if inet_aton(host, &ipv4) == 1 {
-            // inet_aton also accepts historical shorthand, hexadecimal and octal spellings.
-            guard inet_pton(AF_INET, host, &ipv4) == 1 else { return false }
-            let ip = UInt32(bigEndian: ipv4.s_addr)
-            return ip >> 24 == 127 || ip >> 24 == 10 || ip >> 20 == 0xac1
-                || ip >> 16 == 0xc0a8 || ip >> 16 == 0xa9fe
-        }
-        var ipv6 = in6_addr()
-        if inet_pton(AF_INET6, host, &ipv6) == 1 {
-            return withUnsafeBytes(of: ipv6) { bytes in
-                (bytes.dropLast().allSatisfy { $0 == 0 } && bytes.last == 1)
-                    || bytes[0] & 0xfe == 0xfc || (bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80)
-            }
-        }
-        if host.hasSuffix(".local") { return true }
-        return !host.isEmpty && host.utf8.contains { (97...122).contains($0) }
-            && host.utf8.allSatisfy { (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }
+        VaultServerURL.accepts(server)
     }
 
     /// A short text for a refused request. Server messages are shortened and hold no secret.

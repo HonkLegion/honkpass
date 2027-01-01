@@ -156,7 +156,9 @@ struct SettingsView: View {
                 }
                 Divider()
                 HStack(spacing: 8) {
-                    BWAvatar(text: model.state.accountName ?? account.email, id: account.id)
+                    AccountAvatar(model: model, account: account) { image in
+                        BWAvatar(text: model.state.accountName ?? account.email, id: account.id, image: image)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(account.email).font(.system(size: 12, weight: .medium))
                         Text(account.serverURL.host ?? "").font(.caption).foregroundStyle(.secondary)
@@ -361,6 +363,8 @@ struct SettingsView: View {
                 .disabled(preferences.setOpenAtLogin == nil)
             SettingsToggle(BWText["runInBackground"], isOn: $preferences.runsInBackground,
                            hint: BWText["runInBackgroundDescMac"])
+            SettingsToggle(BWText["hpStartInMenuBar"], isOn: $preferences.startsInMenuBar)
+                .disabled(!preferences.runsInBackground)
             SettingsToggle(BWText["hpMenuBarLeftClick"], isOn: $preferences.opensWindowOnLeftClick)
                 .disabled(!preferences.runsInBackground)
         }
@@ -401,6 +405,13 @@ struct SettingsView: View {
                 theme(.light, title: BWText["light"], scheme: .light)
                 theme(.dark, title: BWText["dark"], scheme: .dark)
             }
+        }
+        SettingsGroup {
+            SettingsToggle(BWText["hpNewVaultLayout"], isOn: $preferences.usesNewVaultLayout,
+                           hint: BWText["hpNewVaultLayoutHint"])
+            SettingsToggle(BWText["hpShowFolderTree"], isOn: $preferences.showsFolderTree)
+                .disabled(!preferences.usesNewVaultLayout)
+                .padding(.leading, 16)
         }
         SettingsGroup {
             BWSelect(BWText["language"], selection: $preferences.language, options: Self.languages,
@@ -494,14 +505,23 @@ struct SettingsView: View {
 
     @ViewBuilder private var ssh: some View {
         let status = preferences.defaultSSHAgentStatus
+        let canSelect = settings.sshAgent.isEnabled && status.isListening
         SettingsGroup {
             SettingsToggle(BWText["enableSshAgent"],
                            isOn: Binding(get: { settings.sshAgent.isEnabled }, set: { isOn in change { $0.sshAgent.isEnabled = isOn } }),
                            hint: BWText["enableSshAgentDesc"])
             SettingsToggle(BWText["hpDefaultSSHAgent"],
-                           isOn: Binding(get: { preferences.defaultSSHAgentStatus.isSelected }, set: setDefaultSSHAgent),
+                           isOn: Binding(get: { preferences.defaultSSHAgentStatus.isSelected }, set: { enabled in
+                               changeDefaultSSHAgent { await $0.setAsDefault(enabled) }
+                           }),
                            hint: BWText["hpDefaultSSHAgentHint"])
-                .disabled(isChangingDefaultSSHAgent || (!status.isSelected && (!settings.sshAgent.isEnabled || !status.isListening)))
+                .disabled(isChangingDefaultSSHAgent || (!status.isSelected && !canSelect))
+            SettingsToggle(BWText["hpEnforceDefaultSSHAgent"],
+                           isOn: Binding(get: { preferences.defaultSSHAgentStatus.isEnforced }, set: { enabled in
+                               changeDefaultSSHAgent { await $0.setEnforced(enabled) }
+                           }),
+                           hint: BWText["hpEnforceDefaultSSHAgentHint"])
+                .disabled(isChangingDefaultSSHAgent || (!status.isEnforced && (!status.isSelected || !canSelect)))
             if status.hasError {
                 Label(BWText["unexpectedError"], systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.theme(.vaultDanger))
@@ -517,12 +537,12 @@ struct SettingsView: View {
         OpenSSHSettings(model: model, toasts: state.toasts, editor: preferences.openSSHConfiguration)
     }
 
-    private func setDefaultSSHAgent(_ enabled: Bool) {
+    private func changeDefaultSSHAgent(_ change: @escaping (DefaultSSHAgent) async -> Void) {
         guard let agent = preferences.defaultSSHAgent, !isChangingDefaultSSHAgent else { return }
         isChangingDefaultSSHAgent = true
         Task {
             defer { isChangingDefaultSSHAgent = false }
-            await agent.setAsDefault(enabled)
+            await change(agent)
             preferences.defaultSSHAgentStatus = await agent.status
         }
     }

@@ -171,9 +171,11 @@ struct RootView: View {
                 navigation.toasts.show(.warning, title: BWText["loggedOut"], message: BWText["loginExpired"])
             case .storedAccountUnreadable:
                 navigation.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["loggedOutDesc"])
+            case .serverRequiresHTTPS:
+                navigation.toasts.show(.warning, title: BWText["selfHostedEnvMustUseHttps"],
+                                       message: BWText["hpServerOffline"])
             case .storedSettingsUnreadable:
-                navigation.toasts.show(.error, title: BWText["errorOccurred"],
-                                       message: BWText["settings"] + ": " + BWText["unexpectedError"])
+                navigation.toasts.show(.warning, title: BWText["settings"], message: BWText["hpTemporarySettings"])
             case .storeUnavailable:
                 navigation.toasts.show(.error, title: BWText["errorOccurred"], message: BWText["unexpectedError"])
             case .sshAgentUnlockRequired:

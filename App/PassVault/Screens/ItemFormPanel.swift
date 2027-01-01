@@ -593,8 +593,22 @@ struct ItemFormPanel: View {
     }
 }
 
+/// Track the live bounds in window coordinates without intercepting clicks or storing the password.
+private struct PasswordOfferBounds: NSViewRepresentable {
+    final class Marker: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            (window as? MainWindow)?.passwordOffer = self
+        }
+    }
+
+    func makeNSView(context: Context) -> Marker { Marker() }
+    func updateNSView(_ view: Marker, context: Context) {}
+}
+
 /// A nonactivating offer in the hint slot. Typing or leaving the field removes it.
-private struct PasswordOffer: View {
+struct PasswordOffer: View {
     let model: AppModel
     let preset: PasswordPreset
     let accept: (String) -> Void
@@ -608,32 +622,36 @@ private struct PasswordOffer: View {
         }
     }
 
-    private var detail: String {
-        switch preset {
-        case .password(let options): "\(BWText["generatedPassword"]) · \(BWText["length"]) \(options.normalized.length)"
-        case .passphrase(let options): "\(BWText["numWords"]) · \(options.normalized.words)"
-        }
-    }
-
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "wand.and.stars").foregroundStyle(Color.accentColor)
-            VStack(alignment: .leading, spacing: 2) {
-                Button(title) {
-                    if let preview { accept(preview) }
+        Button {
+            if let preview { accept(preview) }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: BWIcon.generator.systemName).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(failed ? BWText["unexpectedError"] : title)
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let preview {
+                        BWColorPassword(preview, style: TextStyle(size: 14, lineHeight: 19, weight: 600))
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .privacySensitive()
+                    }
                 }
-                .disabled(preview == nil)
-                Text(failed ? BWText["unexpectedError"] : detail)
-                    .font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(BWText["paste"]).fontWeight(.medium).foregroundStyle(Color.accentColor)
+                    .fixedSize()
             }
-            Spacer(minLength: 0)
-            Button(BWText["paste"]) {
-                NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
-            }
+            .allowsHitTesting(false)
+            .padding(10)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
-        .padding(10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .buttonStyle(.plain)
+        .disabled(preview == nil)
+        .background(PasswordOfferBounds())
+        .accessibilityLabel(failed ? BWText["unexpectedError"] : title)
+        .accessibilityIdentifier("login.password.suggestion")
         .task(id: preset) {
             preview = nil
             failed = false

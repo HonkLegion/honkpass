@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Nu s-a găsit nicio potrivire în baza de date a breșelor de securitate." },
+  "hpBreachCheckFailed": { "m": "Verificarea parolei în baza de date a breșelor nu s-a putut finaliza." },
+  "hpTemporarySettings": { "m": "Setările salvate nu sunt disponibile. Protecțiile temporare sunt active. Deblochează din nou pentru a reîncerca." },
+  "hpServerOffline": { "m": "Sincronizarea este întreruptă. Verifică adresa HTTPS înainte de a te autentifica din nou." },
   "hpFillPermissionTitle": { "m": "Completare în alte aplicații" },
   "hpFillPermissionHint": { "m": "macOS poate avertiza că protecția sistemului și a aplicațiilor este ocolită. HonkPass folosește această permisiune doar la cerere pentru a găsi și completa câmpul activ. Căutarea, copierea și completarea automată din macOS funcționează și fără ea." },
   "hpSSHOnce": { "m": "Permite o dată" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Fișierul nu poate fi modificat în siguranță. Verifică-l și încearcă din nou." },
   "hpDefaultSSHAgent": { "m": "Folosește HonkPass ca agent SSH implicit" },
   "hpDefaultSSHAgentHint": { "m": "Se aplică aplicațiilor nou pornite care folosesc agentul SSH implicit." },
+  "hpEnforceDefaultSSHAgent": { "m": "Păstrează HonkPass ca agent SSH implicit" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Cât timp rulează, HonkPass își restabilește adresa chiar dacă un alt agent o schimbă. Repornește aplicațiile deschise pentru a aplica modificarea." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Completează datele de conectare" },
   "hpOtherVaultAccounts": { "m": "Alte conturi din seif" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass propune completarea automată când adresa respectă această regulă." },
   "hpVaultSyncInterval": { "m": "Interval de sincronizare în fundal" },
   "hpGravatarHint": { "m": "HonkPass trimite către Gravatar amprenta SHA-256 a adresei tale de e-mail pentru a găsi imaginea ta de profil." },
-  "hpMenuBarLeftClick": { "m": "Deschide fereastra principală cu un clic stânga pe pictograma din bara de meniu" },
+  "hpStartInMenuBar": { "m": "Pornește doar în bara de meniu" },
+  "hpMenuBarLeftClick": { "m": "Afișează sau ascunde fereastra principală cu un clic stânga" },
   "hpBetaUpdates": { "m": "Primește actualizări beta" },
   "hpUpdateMode": { "m": "Actualizări" },
   "hpUpdateManual": { "m": "Manual" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Aspect nou pentru seif" },
+  "hpNewVaultLayoutHint": { "m": "Tipurile de elemente și favoritele apar sub câmpul de căutare. Poți fixa dosare în bara laterală." },
+  "hpShowFolderTree": { "m": "Afișează întregul arbore de dosare" },
+  "hpPinFolder": { "m": "Fixează dosarul" },
+  "hpUnpinFolder": { "m": "Anulează fixarea dosarului" },
+  "hpPinned": { "m": "Fixate" },
   "honkpassQuickName": {
     "m": "Nume utilizator"
   },

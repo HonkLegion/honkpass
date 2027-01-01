@@ -32,6 +32,15 @@ public struct EngineSettings: Sendable, Codable, Equatable {
     public static let `default` = EngineSettings(lockPolicy: .default, clipboardClearing: .after(seconds: 300),
                                                  showsWebsiteIcons: true)
 
+    /// Only in memory while the saved choices cannot be read. New accounts still get the defaults.
+    static let protective: EngineSettings = {
+        var settings = EngineSettings(lockPolicy: LockPolicy(timeout: .afterInactivity(minutes: 1), action: .lock),
+                                      clipboardClearing: .after(seconds: 10), showsWebsiteIcons: false)
+        settings.usesGravatar = false
+        settings.syncInterval = .disabled
+        return settings
+    }()
+
     public init(lockPolicy: LockPolicy, clipboardClearing: ClipboardClearing, showsWebsiteIcons: Bool,
                 generator: GeneratorOptions = GeneratorOptions(), sshAgent: SSHAgentSettings = .default,
                 asksForBiometricsOnStart: Bool = false) {
@@ -47,12 +56,15 @@ public struct EngineSettings: Sendable, Codable, Equatable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fallback = EngineSettings.default
-        lockPolicy = try container.decodeIfPresent(LockPolicy.self, forKey: .lockPolicy) ?? fallback.lockPolicy
-        clipboardClearing = try container.decodeIfPresent(ClipboardClearing.self, forKey: .clipboardClearing)
-            ?? fallback.clipboardClearing
-        showsWebsiteIcons = try container.decodeIfPresent(Bool.self, forKey: .showsWebsiteIcons) ?? fallback.showsWebsiteIcons
-        usesGravatar = try container.decodeIfPresent(Bool.self, forKey: .usesGravatar) ?? fallback.usesGravatar
-        syncInterval = (try? container.decode(VaultSyncInterval.self, forKey: .syncInterval)) ?? fallback.syncInterval
+        // A missing key is a legacy file. A present but invalid value is a read error.
+        func choice<T: Decodable>(_ key: CodingKeys, default value: T) throws -> T {
+            try container.contains(key) ? container.decode(T.self, forKey: key) : value
+        }
+        lockPolicy = try choice(.lockPolicy, default: fallback.lockPolicy)
+        clipboardClearing = try choice(.clipboardClearing, default: fallback.clipboardClearing)
+        showsWebsiteIcons = try choice(.showsWebsiteIcons, default: fallback.showsWebsiteIcons)
+        usesGravatar = try choice(.usesGravatar, default: fallback.usesGravatar)
+        syncInterval = try choice(.syncInterval, default: fallback.syncInterval)
         // Options this version cannot read are the defaults again; they hold no secret and no choice of safety.
         generator = (try? container.decodeIfPresent(GeneratorOptions.self, forKey: .generator)) ?? fallback.generator
         // An agent whose settings cannot be read is off.

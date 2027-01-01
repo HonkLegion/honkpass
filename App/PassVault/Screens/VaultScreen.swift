@@ -50,7 +50,7 @@ struct VaultScreen: View {
         return navigation.openItemID.map(PanelContent.item)
     }
 
-    private var vault: VaultContents { model.state.vault }
+    var vault: VaultContents { model.state.vault }
     private var hasPanel: Bool {
         navigation.openItemID != nil || navigation.itemForm != nil || navigation.sendForm != nil
     }
@@ -66,11 +66,16 @@ struct VaultScreen: View {
 
     var body: some View {
         let key = DetailMatches.Key(navigation.page == .vault ? navigation.search : "", model: model)
-        let results = navigation.page == .vault
-            ? vault.searchResults(navigation.search, preferred: navigation.filter, owner: navigation.owner,
-                                 openID: navigation.searchOriginID, filters: navigation.activeFilters,
-                                 sort: navigation.sort, detailScores: details.scores(for: key))
-            : VaultSearchResults(rows: [])
+        let results: VaultSearchResults = if navigation.page != .vault || showsDirectory {
+            VaultSearchResults(rows: [])
+        } else if preferences.usesNewVaultLayout && !navigation.searching {
+            VaultSearchResults(rows: vault.items(in: navigation.filter, owner: navigation.owner,
+                                                  sort: navigation.sort, filters: navigation.browsing.filters))
+        } else {
+            vault.searchResults(navigation.search, preferred: searchPreference, owner: navigation.owner,
+                                openID: navigation.searchOriginID, filters: navigation.activeFilters,
+                                sort: navigation.sort, detailScores: details.scores(for: key))
+        }
         let rows = results.rows
         return GeometryReader { geometry in
             let room = geometry.size.width
@@ -167,6 +172,9 @@ struct VaultScreen: View {
             }
             .onChange(of: compact) { showsResults = false }
         }
+        .onChange(of: preferences.usesNewVaultLayout) {
+            navigation.adaptFilters(toNewLayout: preferences.usesNewVaultLayout)
+        }
         .task(id: key) { await details.update(key, model: model) }
     }
 
@@ -195,6 +203,8 @@ struct VaultScreen: View {
                             header(width: list.size.width, results: results)
                             if navigation.page == .sends {
                                 SendList(model: model, navigation: navigation, width: list.size.width)
+                            } else if showsDirectory {
+                                folderDirectory
                             } else {
                                 vaultList(rows, width: list.size.width)
                             }
@@ -301,7 +311,7 @@ struct VaultScreen: View {
         SidebarToggleButton(label: BWText["toggleSideNavigation"]) { navigation.sideNavigation.toggle() }
     }
 
-    private var ownerName: String {
+    var ownerName: String {
         switch navigation.owner {
         case .all: BWText["allVaults"]
         case .user: BWText["myVault"]
@@ -340,7 +350,7 @@ struct VaultScreen: View {
         .padding(.trailing, 12)
     }
 
-    private func groupTitle(_ key: String) -> some View {
+    func groupTitle(_ key: String) -> some View {
         Group {
             if navigation.isSideNavigationCollapsed && !previewsSidebar {
                 Divider().padding(.horizontal, 10)
@@ -353,12 +363,14 @@ struct VaultScreen: View {
         .frame(height: 30)
     }
 
+    var onlyRail: Bool { navigation.isSideNavigationCollapsed && !previewsSidebar }
+
     private var sideNavigation: some View {
-        let collapsed = navigation.isSideNavigationCollapsed && !previewsSidebar
-        let counts = vault.sidebarCounts(owner: navigation.owner)
+        let collapsed = onlyRail
+        let counts = preferences.usesNewVaultLayout ? [:] : vault.sidebarCounts(owner: navigation.owner)
         let previewWidth = navigation.isSideNavigationCollapsed && previewsSidebar ? navigation.sideNavigation.saved : nil
-        // Reveal the last filter when Send opens, without moving the rail during a hover preview.
-        let sendTarget = navigation.isSendListOpen && !navigation.isSideNavigationCollapsed
+        // Only the classic layout needs to reveal new rows when Send expands.
+        let sendTarget = !preferences.usesNewVaultLayout && navigation.isSendListOpen && !navigation.isSideNavigationCollapsed
             ? BWScrollTarget(id: SendType.file) : nil
         return SideNavigation(isCollapsed: collapsed, previewWidth: previewWidth, scrollTarget: sendTarget) {
             if !navigation.isSideNavigationCollapsed {
@@ -370,45 +382,44 @@ struct VaultScreen: View {
                         .environment(\.isSideNavigationCollapsed, true)
                         .frame(width: 43)
                 }
-                if !collapsed { scope }
+                if !collapsed {
+                    if preferences.usesNewVaultLayout { navigationTitle } else { scope }
+                }
             }
             .frame(height: 37)
             .padding(.top, navigation.isSideNavigationCollapsed ? 10 : 0)
         } items: {
-            filterItem("allItems", .grid, .allItems, counts)
-            filterItem("favorites", .star, .favorites, counts)
-            groupTitle("types")
-            filterItem("typeLogin", .globe, .type(.login), counts)
-            filterItem("cards", .creditCard, .type(.card), counts)
-            filterItem("identities", .idCard, .type(.identity), counts)
-            filterItem("notes", .stickyNote, .type(.secureNote), counts)
-            filterItem("sshKeys", .key, .type(.sshKey), counts)
-            locations
-            Divider().padding(.horizontal, collapsed ? 10 : 18).padding(.vertical, 9)
-            filterItem("archiveNoun", .archive, .archive)
-            filterItem("trash", .trash, .trash)
-            // send-filters-nav.component.html: the group of the Sends with its two types. A click on
-            // the group shows all of them.
-            let showsSends = navigation.page == .sends
-            NavItem(BWText["send"], icon: .send, isActive: showsSends && (collapsed || !navigation.isSendListOpen),
-                    chevron: navigation.isSendListOpen ? .open : .closed,
-                    onToggle: { navigation.isSendListOpen.toggle() }) {
-                navigation.showSends(nil)
-            }
-            if navigation.isSendListOpen {
-                NavItem(BWText["all"], icon: .send, depth: 1, isActive: showsSends && navigation.sendFilter == nil) { navigation.showSends(nil) }
-                NavItem(BWText["sendTypeText"], icon: .fileText, depth: 1, isActive: showsSends && navigation.sendFilter == .text) {
-                    navigation.showSends(.text)
+            if preferences.usesNewVaultLayout {
+                vaultLinks
+                groupTitle("send")
+                sendFilters(depth: 0)
+                groupTitle("tools")
+            } else {
+                filterItem("allItems", .grid, .allItems, counts)
+                filterItem("favorites", .star, .favorites, counts)
+                groupTitle("types")
+                filterItem("typeLogin", .globe, .type(.login), counts)
+                filterItem("cards", .creditCard, .type(.card), counts)
+                filterItem("identities", .idCard, .type(.identity), counts)
+                filterItem("notes", .stickyNote, .type(.secureNote), counts)
+                filterItem("sshKeys", .key, .type(.sshKey), counts)
+                locations
+                Divider().padding(.horizontal, collapsed ? 10 : 18).padding(.vertical, 9)
+                filterItem("archiveNoun", .archive, .archive)
+                filterItem("trash", .trash, .trash)
+                NavItem(BWText["send"], icon: .send,
+                        isActive: navigation.page == .sends && (collapsed || !navigation.isSendListOpen),
+                        chevron: navigation.isSendListOpen ? .open : .closed,
+                        onToggle: { navigation.isSendListOpen.toggle() }) {
+                    navigation.showSends(nil)
                 }
-                NavItem(BWText["sendTypeFile"], icon: .file, depth: 1, isActive: showsSends && navigation.sendFilter == .file) {
-                    navigation.showSends(.file)
-                }
-                .id(SendType.file)
+                if navigation.isSendListOpen { sendFilters(depth: 1) }
             }
             NavItem(BWText["generator"], icon: .generator) {
                 resetPreview()
                 navigation.openGenerator(model)
             }
+            if preferences.usesNewVaultLayout { managementLinks }
         } footer: {
             HStack(spacing: 2) {
                 accountButton
@@ -417,6 +428,21 @@ struct VaultScreen: View {
                         .buttonStyle(.plain).help(BWText["lockVault"]).accessibilityLabel(BWText["lockVault"])
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func sendFilters(depth: Int) -> some View {
+        sendFilter("all", .send, nil, depth: depth)
+        sendFilter("sendTypeText", .fileText, .text, depth: depth)
+        sendFilter("sendTypeFile", .file, .file, depth: depth)
+            .id(SendType.file)
+    }
+
+    private func sendFilter(_ key: String, _ icon: BWIcon, _ type: SendType?, depth: Int) -> some View {
+        let title = onlyRail ? BWText["send"] + " · " + BWText[key] : BWText[key]
+        return NavItem(title, icon: icon, depth: depth,
+                       isActive: navigation.page == .sends && navigation.sendFilter == type) {
+            navigation.showSends(type)
         }
     }
 
@@ -479,18 +505,18 @@ struct VaultScreen: View {
         }
     }
 
-    private var selectedFolder: Bool {
+    var selectedFolder: Bool {
         if case .folder = navigation.filter { return true }
         return false
     }
 
-    private var selectedCollection: Bool {
+    var selectedCollection: Bool {
         if case .collection = navigation.filter { return true }
         return false
     }
 
     /// The folders of the tree that show now, each with its depth in the side navigation.
-    private var visibleFolders: [(node: FolderNode, depth: Int)] {
+    var visibleFolders: [(node: FolderNode, depth: Int)] {
         func rows(_ nodes: [FolderNode], depth: Int) -> [(node: FolderNode, depth: Int)] {
             nodes.flatMap { node in
                 [(node, depth)] + (navigation.openFolderIDs.contains(node.id) ? rows(node.children, depth: depth + 1) : [])
@@ -544,6 +570,7 @@ struct VaultScreen: View {
         let showsOwner = tableWidth >= 650
         return BWScrollView(scrollTarget: navigation.openItemID.map { BWScrollTarget(id: $0) }, onScroll: { listScrolls = $0.isScrollable }) {
             // Leave room to scroll the last row clear of the floating actions.
+            if preferences.usesNewVaultLayout && selectedFolder && !navigation.searching { subfolders }
             table(items: rows, showsOwner: showsOwner, width: tableWidth)
                 .padding(.horizontal, 10)
                 .padding(.bottom, Metric.space(4) + (checkedItems.isEmpty ? 0 : 60))
@@ -580,9 +607,15 @@ struct VaultScreen: View {
         return bar
     }
 
-    private var filterTitle: String { title(for: navigation.filter) }
+    private var filterTitle: String {
+        if showsDirectory { return BWText["myFolders"] }
+        if preferences.usesNewVaultLayout, navigation.filter == .allItems, navigation.owner != .all { return ownerName }
+        if preferences.usesNewVaultLayout, selectedFolder || selectedCollection,
+           let leaf = title(for: navigation.filter).split(separator: "/").last { return String(leaf) }
+        return title(for: navigation.filter)
+    }
 
-    private func title(for filter: VaultFilter) -> String {
+    func title(for filter: VaultFilter) -> String {
         switch filter {
         case .allItems: BWText["allItems"]
         case .favorites: BWText["favorites"]
@@ -736,6 +769,8 @@ struct VaultScreen: View {
                 if navigation.page == .sends {
                     Image(systemName: "paperplane.fill").font(.system(size: 16)).foregroundStyle(.theme(.vaultSymbol))
                         .accessibilityHidden(true)
+                } else if preferences.usesNewVaultLayout {
+                    sectionSymbol
                 } else {
                     Button(action: home) {
                         Illustration(.brandMark).foregroundStyle(.theme(.vaultSymbol)).frame(width: 19, height: 19)
@@ -750,13 +785,23 @@ struct VaultScreen: View {
                 }
                 Spacer(minLength: 0)
                 if inline { search.frame(width: min(320, width * 0.46)).transition(.identity) }
-                VaultNewButton(model: model, navigation: navigation)
+                if showsDirectory {
+                    Button { navigation.folderDialog = .add } label: {
+                        Label(BWText["addFolder"], systemImage: "folder.badge.plus")
+                    }.buttonStyle(.borderedProminent)
+                } else {
+                    VaultNewButton(model: model, navigation: navigation)
+                }
             }
             .padding(.leading, leadingInset)
             .frame(height: 61)
             .background { WindowDragRegion() }
             if !inline { search.padding(.bottom, 6).transition(.identity) }
-            if navigation.page == .vault && navigation.searching { filterBar(results).padding(.bottom, 8) }
+            if navigation.page == .vault && navigation.searching {
+                filterBar(results).padding(.bottom, 8)
+            } else if preferences.usesNewVaultLayout && navigation.page == .vault && !showsDirectory {
+                browseBar(count: results.rows.count, width: width).padding(.bottom, 7)
+            }
         }
         .padding(.horizontal, 16)
     }
@@ -888,13 +933,14 @@ struct VaultScreen: View {
 
     private func table(items: [VaultItemSummary], showsOwner: Bool, width: CGFloat) -> some View {
         let optionsColumn = optionsColumn(in: width, showsOwner: showsOwner)
+        let showLocation = preferences.usesNewVaultLayout && width >= 850
         return LazyVStack(spacing: 0) {
-            tableHeader(items: items, showsOwner: showsOwner, optionsColumn: optionsColumn)
+            tableHeader(items: items, showsOwner: showsOwner, showLocation: showLocation, optionsColumn: optionsColumn)
             Rectangle().fill(.theme(.vaultLine)).frame(height: 1)
             ForEach(items) { item in
                 // One child per item lets the lazy stack count rows without building their contents.
                 VStack(spacing: 0) {
-                    row(item, showsOwner: showsOwner, optionsColumn: optionsColumn)
+                    row(item, showsOwner: showsOwner, showLocation: showLocation, optionsColumn: optionsColumn)
                     if item.id != items.last?.id {
                         Rectangle().fill(.theme(.vaultLine)).frame(height: 1).padding(.leading, 79)
                     }
@@ -905,7 +951,7 @@ struct VaultScreen: View {
         }
     }
 
-    private func tableHeader(items: [VaultItemSummary], showsOwner: Bool, optionsColumn: CGFloat) -> some View {
+    private func tableHeader(items: [VaultItemSummary], showsOwner: Bool, showLocation: Bool, optionsColumn: CGFloat) -> some View {
         HStack(spacing: 0) {
             checkboxCell(BWCheckboxBox(isOn: Binding(get: { !items.isEmpty && items.allSatisfy { navigation.checkedItemIDs.contains($0.id) } },
                                                      set: { navigation.checkedItemIDs = $0 ? Set(items.map(\.id)) : [] }),
@@ -914,8 +960,12 @@ struct VaultScreen: View {
             sortableHeader(BWText["name"], .name)
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             if showsOwner {
-                sortableHeader(BWText["owner"], .owner)
+                sortableHeader(BWText[preferences.usesNewVaultLayout ? "vault" : "owner"], .owner)
                     .frame(width: Self.ownerColumn, alignment: .leading)
+            }
+            if showLocation {
+                Text(BWText["folder"]).font(.system(size: 12, weight: .medium))
+                    .padding(.leading, 8).frame(width: 162, alignment: .leading)
             }
             Text(BWText["options"])
                 .font(.system(size: 12, weight: .medium))
@@ -957,7 +1007,7 @@ struct VaultScreen: View {
         .padding(Metric.space(3))
     }
 
-    private func row(_ item: VaultItemSummary, showsOwner: Bool, optionsColumn: CGFloat) -> some View {
+    private func row(_ item: VaultItemSummary, showsOwner: Bool, showLocation: Bool, optionsColumn: CGFloat) -> some View {
         let selected = item.id == navigation.openItemID || (navigation.itemForm?.mode == .edit && item.id == navigation.itemForm?.original.id)
         return HStack(spacing: 0) {
             checkboxCell(BWCheckboxBox(isOn: Binding(get: { navigation.checkedItemIDs.contains(item.id) },
@@ -983,6 +1033,7 @@ struct VaultScreen: View {
                     .frame(width: Self.ownerColumn, alignment: .leading)
                     .contentShape(Rectangle()).onTapGesture { open(item) }
             }
+            if showLocation { folderCell(item, selected: selected) }
             // td bitCell "tw-text-right tw-whitespace-nowrap" with the "tw-p-3" of a cell.
             quickActions(item, isCompact: optionsColumn < Self.optionsColumn)
                 .environment(\.vaultRowActions, true)
@@ -1135,8 +1186,11 @@ struct VaultScreen: View {
 
     /// emptyState$ in vault.component.ts.
     private var emptyState: some View {
+        let filtered = preferences.usesNewVaultLayout && !navigation.searching && !navigation.browsing.filters.isEmpty
         let (illustration, title, description): (Illustration.Name, String, String) =
-            if !navigation.search.trimmingCharacters(in: .whitespaces).isEmpty {
+            if filtered {
+                (.noResults, "noItemsMatchSelectedFilters", "clearFiltersOrTryAnother")
+            } else if !navigation.search.trimmingCharacters(in: .whitespaces).isEmpty {
                 (.noResults, "noSearchResults", "clearFiltersOrTryAnother")
             } else {
                 switch navigation.filter {
@@ -1149,7 +1203,9 @@ struct VaultScreen: View {
         // showAddCipherBtn: not for the trash, the favourites and the archive.
         let showsNewButton = ![VaultFilter.trash, .favorites, .archive].contains(navigation.filter)
         return StatusLockup(illustration: illustration, title: BWText[title], description: BWText[description]) {
-            if showsNewButton {
+            if filtered {
+                BWButton(BWText["showAll"], isBlock: false) { navigation.browsing = .init() }
+            } else if showsNewButton {
                 // vault-new-cipher-menu with buttonType "secondary" and no icon: "add item". It is the
                 // menu of the strip at the top and opens there, so that one menu serves both.
                 BWButton(BWText["addItem"], isBlock: false) { navigation.isNewMenuOpen = true }

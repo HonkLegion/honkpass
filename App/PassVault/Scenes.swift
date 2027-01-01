@@ -263,6 +263,11 @@ struct SceneDriver {
             case "notices":
                 // The composition root gave the engine three notices; the window shows them as toasts.
                 flow.email = ""
+            case "security-notices":
+                // Preview both check outcomes without ever querying an external service.
+                flow.email = ""
+                navigation.toasts.show(.success, message: BWText["hpBreachNoMatch"])
+                navigation.toasts.show(.error, message: BWText["hpBreachCheckFailed"])
             case "log-in-email":
                 flow.email = ""
             case "log-in-server":
@@ -383,6 +388,22 @@ struct SceneDriver {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
                 settingsSection = .security
+            case "vault-navigation":
+                guard model.prefill != nil else {
+                    finish("SCENE FAILED: vault-navigation needs --fake-backend")
+                    return
+                }
+                guard await logIn(account) else { return }
+                preferences?.usesNewVaultLayout = true
+                for _ in 0..<100 where !model.state.session.isUnlocked {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                if let user = model.state.session.account {
+                    for id in ["finance", "development"] {
+                        preferences?.togglePinnedFolder(id, for: user)
+                    }
+                }
+                navigation.openFolderIDs = ["travel"]
             case "vault-folders-tree":
                 // No reference picture: the test account has no nested folders, and the scene must
                 // not add any to it. So it needs the fake backend.
@@ -418,6 +439,14 @@ struct SceneDriver {
                 if name == "form-edit-login-no-website" { await prepareLoginWithoutPassword() }
                 for _ in 0..<100 where !model.state.session.isUnlocked {
                     try? await Task.sleep(for: .milliseconds(50))
+                }
+                if name == "form-password-suggestion", model.prefill != nil {
+                    var settings = model.state.settings
+                    var options = PasswordOptions()
+                    options.length = 32
+                    options.special = true
+                    settings.generator.passwordDefault = .password(options)
+                    try? await model.setSettings(settings)
                 }
                 navigation.itemPanelStartsAtEnd = form.startsAtEnd
                 if let name = form.item, let id = model.state.vault.items.first(where: { $0.name == name })?.id,
@@ -892,6 +921,7 @@ struct SceneDriver {
         "form-edit-note": FormScene(item: "Example Note"),
         "form-edit-ssh-key": FormScene(item: "Example SSH Key"),
         "form-new-login": FormScene(new: .login),
+        "form-password-suggestion": FormScene(new: .login),
         "form-new-card": FormScene(new: .card),
         "form-new-identity": FormScene(new: .identity),
         "form-new-identity-2": FormScene(new: .identity, startsAtEnd: true),

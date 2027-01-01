@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Nessuna corrispondenza nel database delle violazioni." },
+  "hpBreachCheckFailed": { "m": "Impossibile completare la verifica della password nelle violazioni." },
+  "hpTemporarySettings": { "m": "Impostazioni salvate non disponibili. Sono attive protezioni temporanee. Sblocca di nuovo per riprovare." },
+  "hpServerOffline": { "m": "Sincronizzazione in pausa. Verifica l’indirizzo HTTPS prima di accedere di nuovo." },
   "hpFillPermissionTitle": { "m": "Compilazione in altre app" },
   "hpFillPermissionHint": { "m": "macOS può segnalare che la protezione del sistema e delle app viene aggirata. HonkPass usa questo permesso solo su richiesta per trovare e compilare il campo attivo. La ricerca, la copia e la compilazione automatica di macOS funzionano anche senza." },
   "hpSSHOnce": { "m": "Consenti una volta" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Impossibile modificare il file in sicurezza. Controllalo e riprova." },
   "hpDefaultSSHAgent": { "m": "Usa HonkPass come agente SSH predefinito" },
   "hpDefaultSSHAgentHint": { "m": "Si applica alle app appena avviate che usano l’agente SSH predefinito." },
+  "hpEnforceDefaultSSHAgent": { "m": "Mantieni HonkPass come agente SSH predefinito" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Quando è in esecuzione, HonkPass ripristina il proprio indirizzo anche se un altro agente lo modifica. Riavvia le app aperte per applicare la modifica." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Compila i dati di accesso" },
   "hpOtherVaultAccounts": { "m": "Altri account nella cassaforte" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass propone il riempimento automatico quando l’indirizzo corrisponde a questa regola." },
   "hpVaultSyncInterval": { "m": "Intervallo di sincronizzazione in background" },
   "hpGravatarHint": { "m": "HonkPass invia a Gravatar un hash SHA-256 del tuo indirizzo email per recuperare la tua immagine del profilo." },
-  "hpMenuBarLeftClick": { "m": "Apri la finestra principale con un clic sinistro sull’icona nella barra dei menu" },
+  "hpStartInMenuBar": { "m": "Avvia solo nella barra dei menu" },
+  "hpMenuBarLeftClick": { "m": "Mostra o nascondi la finestra principale con un clic sinistro" },
   "hpBetaUpdates": { "m": "Ricevi aggiornamenti beta" },
   "hpUpdateMode": { "m": "Aggiornamenti" },
   "hpUpdateManual": { "m": "Manualmente" },
@@ -149,6 +156,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nuova disposizione della cassaforte" },
+  "hpNewVaultLayoutHint": { "m": "I tipi di elementi e i preferiti si trovano sotto il campo di ricerca. Puoi fissare le cartelle nella barra laterale." },
+  "hpShowFolderTree": { "m": "Mostra l’intero albero delle cartelle" },
+  "hpPinFolder": { "m": "Fissa cartella" },
+  "hpUnpinFolder": { "m": "Non fissare più la cartella" },
+  "hpPinned": { "m": "Fissate" },
   "honkpassQuickName": {
     "m": "Nome utente"
   },

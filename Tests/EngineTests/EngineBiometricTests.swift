@@ -201,6 +201,22 @@ import VaultModel
 
     // MARK: The AutoFill extension
 
+    @Test func aConcurrentUnlockDoesNotIssueAnAutoFillReceipt() async throws {
+        let (engine, handles) = try await lockedEngineWithTouchID()
+        let operation = PasskeyOperation.assertion(rpID: "passkey.example", clientDataHash: Data("challenge".utf8))
+        let request = AutoFillRequest.unlockWithTouchID(reason: reason, passkey: operation)
+        await handles.biometrics.holdNextQuestion()
+        let asking = Task { await engine.autoFill(request) }
+        for _ in 0..<200 where await !handles.biometrics.isAsking { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(await handles.biometrics.isAsking)
+        #expect(await engine.autoFill(request) == .status(AutoFillStatus(vault: .locked, canUnlockWithTouchID: true,
+                                                                          account: account.email)))
+        try await engine.unlock(masterPassword: account.masterPassword)
+        await handles.biometrics.answerQuestion()
+        #expect(await asking.value == .failure(.touchIDFailed))
+        #expect(await engine.autoFill(.status) == .status(AutoFillStatus(vault: .unlocked, account: account.email)))
+    }
+
     @Test func theAutoFillWindowLearnsOfTouchIDAndUnlocksWithIt() async throws {
         let (engine, handles) = try await lockedEngineWithTouchID()
         let locked = AutoFillResponse.status(AutoFillStatus(vault: .locked, canUnlockWithTouchID: true, account: account.email))
@@ -218,8 +234,9 @@ import VaultModel
         let unlocked = AutoFillResponse.status(AutoFillStatus(vault: .unlocked, account: account.email))
         #expect(await engine.autoFill(.unlockWithTouchID(reason: reason)) == unlocked)
         #expect(await handles.biometrics.reasons.last == reason)
-        // An open vault has nothing to unlock: the answer is its state.
-        #expect(await engine.autoFill(.unlockWithTouchID(reason: reason)) == unlocked)
+        // An already-open vault cannot prove this attempt succeeded.
+        #expect(await engine.autoFill(.unlockWithTouchID(reason: reason)) == .failure(.touchIDFailed))
+        #expect(await engine.autoFill(.status) == unlocked)
     }
 
     @Test func theStatusOfALockedVaultFollowsTheSensorAndTheSetting() async throws {

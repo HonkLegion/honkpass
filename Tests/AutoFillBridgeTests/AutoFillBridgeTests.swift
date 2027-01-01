@@ -79,6 +79,16 @@ import VaultModel
         #expect(relay.endpoint == nil)
     }
 
+    @Test func passkeyUnlockAndReceiptRoundTripIndependentlyOfStatus() throws {
+        let operation = PasskeyOperation.assertion(rpID: "passkey.example", clientDataHash: Data("challenge".utf8))
+        let question = AutoFillRequest.unlockWithTouchID(reason: "unlock", passkey: operation)
+        #expect(Wire.decode(AutoFillRequest.self, from: try #require(Wire.encode(question))) == question)
+        var status = AutoFillStatus(vault: .unlocked)
+        status.unlockProof = UUID()
+        let answer = AutoFillResponse.status(status)
+        #expect(Wire.decode(AutoFillResponse.self, from: try #require(Wire.encode(answer))) == answer)
+    }
+
     @Test func aMessageIsReadOnlyWhenItIsWholeAndNotTooLarge() throws {
         let questions: [AutoFillRequest] = [.status, .logins(services: []), .logins(services: ["a.example", "https://b.example/x"]),
                                             .password(itemID: "id"), .unlock(pin: "4812"),

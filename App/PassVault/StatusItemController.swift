@@ -5,8 +5,10 @@ import DesignKit
 /// commands as the main window and global shortcuts.
 @MainActor
 final class StatusItemController: NSObject {
+    enum WindowAction { case show, toggle }
+
     private let statusItem: NSStatusItem
-    private let showMainWindow: () -> Void
+    private let handleWindow: (WindowAction) -> Void
     private let opensWindowOnLeftClick: () -> Bool
     private let showQuickAccess: () -> Void
     private let autofill: () -> Void
@@ -16,10 +18,10 @@ final class StatusItemController: NSObject {
     private let menu = NSMenu()
 
     init(opensWindowOnLeftClick: @escaping () -> Bool,
-         showMainWindow: @escaping () -> Void, showQuickAccess: @escaping () -> Void,
+         handleWindow: @escaping (WindowAction) -> Void, showQuickAccess: @escaping () -> Void,
          autofill: @escaping () -> Void, lockVault: @escaping () -> Void,
          openSettings: @escaping () -> Void, isUnlocked: @escaping () -> Bool) {
-        self.showMainWindow = showMainWindow
+        self.handleWindow = handleWindow
         self.opensWindowOnLeftClick = opensWindowOnLeftClick
         self.showQuickAccess = showQuickAccess
         self.autofill = autofill
@@ -88,14 +90,14 @@ final class StatusItemController: NSObject {
         menu.item(withTag: Item.settings.rawValue)?.isEnabled = unlocked
     }
 
-    func openWindowIfRequested(by type: NSEvent.EventType, modifiers: NSEvent.ModifierFlags) -> Bool {
+    func toggleWindowIfRequested(by type: NSEvent.EventType, modifiers: NSEvent.ModifierFlags) -> Bool {
         guard type == .leftMouseDown, !modifiers.contains(.control), opensWindowOnLeftClick() else { return false }
-        showMainWindow()
+        handleWindow(.toggle)
         return true
     }
 
     @objc private func activate(_ button: NSStatusBarButton) {
-        if let event = NSApp.currentEvent, openWindowIfRequested(by: event.type, modifiers: event.modifierFlags) { return }
+        if let event = NSApp.currentEvent, toggleWindowIfRequested(by: event.type, modifiers: event.modifierFlags) { return }
         guard let window = button.window, let screen = window.screen else { return }
         let origin = window.convertPoint(toScreen: button.convert(button.bounds.origin, to: nil))
         // Keep the native leading inset and account for the rim above the menu's content frame.
@@ -115,7 +117,7 @@ final class StatusItemController: NSObject {
     @objc private func settings() { openSettings() }
 
     @objc private func show() {
-        showMainWindow()
+        handleWindow(.show)
     }
 
     @objc private func quit() {

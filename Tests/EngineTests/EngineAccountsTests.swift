@@ -27,6 +27,40 @@ import VaultModel
         try await engine.logIn(server: account.server, email: account.email, masterPassword: account.masterPassword)
     }
 
+    @Test func switchingAccountsCannotCarryOverTemporarySettings() async throws {
+        let (engine, handles) = try await makeTwoServerEngine()
+        try await engine.addAccount()
+        try await logIn(engine, second)
+        await handles.store.makeUnreadable(settings: true)
+        try await engine.switchAccount(to: first.userID)
+        let blocked = await engine.state
+        #expect(blocked.notices.contains(.storedSettingsUnreadable))
+        #expect(!blocked.settings.usesGravatar && !blocked.settings.showsWebsiteIcons)
+        await handles.store.makeUnreadable(settings: false)
+        try await engine.switchAccount(to: second.userID)
+        #expect(await engine.state.settings == .default)
+        #expect(await !engine.state.notices.contains(.storedSettingsUnreadable))
+    }
+
+    @Test func anUnlockForOneAccountCannotAuthorizeRegistrationInAnother() async throws {
+        let (engine, _) = try await makeTwoServerEngine()
+        try await engine.addAccount()
+        try await logIn(engine, second)
+        try await engine.setPin("4812", asksForMasterPasswordAfterRestart: false)
+        await engine.lock()
+        var creation = PasskeyRegistrationRequest(rpID: "passkey.example", userName: "example",
+                                                  userHandle: Data("user".utf8), clientDataHash: Data("challenge".utf8),
+                                                  algorithms: [-7], userVerification: .required, isUserVerified: true)
+        guard case .status(let status) = await engine.autoFill(.unlock(pin: "4812", passkey: creation.operation)) else {
+            throw EngineError.invalidState
+        }
+        let proof: UUID = try #require(status.unlockProof)
+        creation.unlockProof = proof
+        try await engine.switchAccount(to: first.userID)
+        try await engine.unlock(masterPassword: first.masterPassword)
+        #expect(await engine.autoFill(.registerPasskey(creation)) == .failure(.userNotVerified))
+    }
+
     @Test func aSecondAccountIsAddedAndTheFirstWaitsLocked() async throws {
         let (engine, handles) = try await makeTwoServerEngine()
         #expect(await engine.state.otherAccounts.isEmpty)

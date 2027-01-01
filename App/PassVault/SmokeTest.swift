@@ -47,6 +47,13 @@ struct SmokeTest {
             }
             await wait { model.state.activity == nil }
             check(model.state.session == .loggedOut, "the engine starts logged out")
+            if CommandLine.arguments.contains("--start-in-menu-bar") {
+                check(!mainWindow.isVisible && !mainWindow.window.isMiniaturized && NSApp.activationPolicy() == .accessory,
+                      "menu bar startup leaves the main window and Dock hidden")
+                check(statusItem.isShown && statusItem.isInstalled && statusItem.perform(.show),
+                      "the menu bar remains usable after a background launch")
+                await wait { mainWindow.isVisible }
+            }
             check(mainWindow.isVisible, "the main window is open")
             check(NSApp.activationPolicy() == .regular, "the open main window keeps HonkPass in the Dock")
             check(statusItem.isInstalled, "the menu bar item is installed")
@@ -54,7 +61,7 @@ struct SmokeTest {
                   "the native menu bar menu offers all requested actions in order")
             check(preferences.updater == nil && NSApp.mainMenu?.items.first?.submenu?.item(withTitle: BWText["checkForUpdates"]) == nil,
                   "synthetic runs have no updater and the application menu omits manual checks")
-            check(!preferences.opensWindowOnLeftClick && !statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: []),
+            check(!preferences.opensWindowOnLeftClick && !statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: []),
                   "a left click opens the menu by default")
             check(LegalInformation.indexURL.map { FileManager.default.fileExists(atPath: $0.path) } == true,
                   "offline licenses are available from the app bundle")
@@ -85,6 +92,16 @@ struct SmokeTest {
                 check(navigation.itemForm?.draft.name == "Example" && login.username == "demo"
                       && login.verificationKey == setupURL.absoluteString, "code setup opens a reviewable login draft")
             } else { check(false, "code setup opens the editor after unlock") }
+            let draft = navigation.itemForm
+            preferences.opensWindowOnLeftClick = true
+            check(statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: []), "left click can hide an editor")
+            await wait { !mainWindow.isVisible }
+            check(!mainWindow.isVisible && navigation.question == nil && NSApp.activationPolicy() == .accessory,
+                  "hiding an unfinished edit skips the discard prompt and hides the Dock icon")
+            _ = statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [])
+            await wait { mainWindow.isVisible }
+            check(mainWindow.isVisible && draft != nil && navigation.itemForm === draft && navigation.question == nil,
+                  "showing the editor again keeps the same draft")
             navigation.itemForm = nil
             await settle()
             check(showsItemList, "the window shows the item list")
@@ -92,10 +109,11 @@ struct SmokeTest {
             await wait { mainWindow.window.isMiniaturized }
             check(mainWindow.window.isMiniaturized && NSApp.activationPolicy() == .regular,
                   "minimizing the main window retains its Dock entry")
-            mainWindow.show()
+            _ = statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [])
+            preferences.opensWindowOnLeftClick = false
             await settle()
             check(!mainWindow.window.isMiniaturized && mainWindow.isVisible && NSApp.activationPolicy() == .regular,
-                  "showing the main window restores it from the Dock")
+                  "left click restores a minimized main window from the Dock")
             mainWindow.close()
             mainWindow.show()
             await settle()
@@ -778,6 +796,9 @@ struct SmokeTest {
                         let first = Task { await client.sshSignature(for: git) }
                         await wait { model.state.sshApproval?.verifiedGitApp == app && sshApprovalWindow.window?.isVisible == true }
                         let panel = sshApprovalWindow.window
+                        // The second panel can already be visible while AppKit is transferring focus.
+                        await wait { NSApp.isActive && panel?.isKeyWindow == true }
+                        check(NSApp.isActive && panel?.isKeyWindow == true, "the Git approval window receives keyboard focus")
                         panel?.press(.return, givesContentTheKeyboard: false)
                         await settle()
                         check(model.state.sshApproval?.verifiedGitApp == app, "Return alone does not grant Git consent")
@@ -879,6 +900,7 @@ struct SmokeTest {
             await wait { !preferences.isRecordingShortcut }
             check(preferences.quickAccessShortcut.display == "⌘K" && !preferences.isRecordingShortcut && settingsWindow.state.editedShortcut == nil,
                   "a typed shortcut is kept, and the dialog closes")
+            checkNavigationPreferences(check)
             // The enable switch persists independently of the shortcut value and the fill switch.
             let shortcutSuite = "HonkPass.shortcut-test." + UUID().uuidString
             if let defaults = UserDefaults(suiteName: shortcutSuite) {
@@ -1469,15 +1491,24 @@ struct SmokeTest {
             await settle()
 
             preferences.opensWindowOnLeftClick = true
-            check(!statusItem.openWindowIfRequested(by: .rightMouseDown, modifiers: [])
-                  && !statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: [.control]),
+            check(!statusItem.toggleWindowIfRequested(by: .rightMouseDown, modifiers: [])
+                  && !statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [.control]),
                   "secondary clicks still open the menu")
-            check(statusItem.openWindowIfRequested(by: .leftMouseDown, modifiers: []), "left click uses the window preference")
+            check(statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: []), "left click uses the window preference")
             await wait { mainWindow.isVisible }
             check(mainWindow.isVisible && showsPasswordField && !showsItemList, "left click reopens the locked window")
-            preferences.opensWindowOnLeftClick = false
-            mainWindow.close()
+            check(statusItem.perform(.show), "the Show command remains available while the window is visible")
             await settle()
+            check(mainWindow.isVisible, "the Show command never hides a visible window")
+            _ = statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [])
+            await wait { !mainWindow.isVisible }
+            check(!mainWindow.isVisible && statusItem.isShown && NSApp.activationPolicy() == .accessory,
+                  "second left click hides the main window and keeps the status item")
+            _ = statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [])
+            _ = statusItem.toggleWindowIfRequested(by: .leftMouseDown, modifiers: [])
+            await settle()
+            check(!mainWindow.isVisible && NSApp.activationPolicy() == .accessory, "two rapid clicks return to the hidden state")
+            preferences.opensWindowOnLeftClick = false
             check(statusItem.perform(.show), "the menu of the menu bar item has \"show\"")
             await settle()
             check(mainWindow.isVisible, "\"show\" in the menu bar opens the main window again")
@@ -1640,7 +1671,11 @@ struct SmokeTest {
             }
 
             // These checks open another window. Keep them after the main window's keyboard checks.
-            check(await providerHandles(.label), "clicking Fill on the right of a provider row returns that login")
+            if model.prefill != nil {
+                check(await acceptsPasswordOffer(), "the preview and trailing action both insert the suggested password")
+            }
+            check(await providerHandles(.label, suggestedItemID: item?.id),
+                  "clicking Fill on the right of a provider row returns that login")
             check(await providerHandles(.name), "clicking another account's name returns that login immediately")
             check(await providerHandles(.keyboard), "Down and Return in the search field fill the second visible account")
             check(await providerHandles(.close), "the close button cancels AutoFill while the search contains text")
@@ -1653,14 +1688,143 @@ struct SmokeTest {
         }
     }
 
+    private func checkNavigationPreferences(_ check: (Bool, String) -> Void) {
+        let nav = VaultNavigation()
+        nav.filter = .type(.sshKey)
+        nav.search = "demo"
+        nav.toggleFilter(.favorite)
+        let form = ItemForm(mode: .new, draft: ItemDraft(new: .login))
+        nav.itemForm = form
+        nav.adaptFilters(toNewLayout: true)
+        check(nav.filter == .allItems && nav.browsing.filters == [.type(.sshKey)]
+              && nav.browsing.preferred == .type(.sshKey), "classic item types become visible browse filters")
+        nav.adaptFilters(toNewLayout: false)
+        check(nav.filter == .type(.sshKey) && nav.browsing.filters.isEmpty
+              && nav.search == "demo" && nav.activeFilters == [.favorite] && nav.itemForm === form,
+              "switching layouts preserves a global search and its editor")
+        nav.filter = .favorites
+        nav.adaptFilters(toNewLayout: true)
+        check(nav.filter == .allItems && nav.browsing.favorites, "classic favorites become a visible browse filter")
+        nav.filter = .folder("test-folder")
+        nav.adaptFilters(toNewLayout: false)
+        check(nav.filter == .folder("test-folder") && nav.browsing.filters.isEmpty,
+              "the classic sidebar keeps the location and discards hidden filters")
+        nav.browsing.directory = true
+        nav.browsing.favorites = true
+        nav.clearFilters()
+        check(!nav.browsing.directory && nav.browsing.filters.isEmpty, "opening a result can leave the folder directory")
+        nav.expandedOrganizations = ["test-org"]
+        nav.openFolderIDs = ["test-folder"]
+        nav.closeItemViews()
+        check(nav.expandedOrganizations.isEmpty && nav.openFolderIDs.isEmpty, "expanded locations clear with the session")
+
+        let suite = "HonkPass.navigation-test." + UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            check(false, "an isolated suite is available for navigation preferences")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let first = Account(id: "account-a", email: "one@vault.test", serverURL: URL(string: "https://vault.test/team/")!)
+        let renamed = Account(id: first.id, email: "new@vault.test", serverURL: URL(string: "https://VAULT.test:443/team")!)
+        let second = Account(id: "account-b", email: first.email, serverURL: first.serverURL)
+        let remote = Account(id: first.id, email: first.email, serverURL: URL(string: "https://remote.test/team")!)
+        let neighbor = Account(id: first.id, email: first.email, serverURL: URL(string: "https://vault.test/other")!)
+        let saved = AppPreferences(defaults: defaults)
+        check(!saved.startsInMenuBar && !saved.shouldStartInMenuBar, "menu bar startup is opt-in")
+        saved.startsInMenuBar = true
+        check(!saved.usesNewVaultLayout && !saved.showsFolderTree && saved.pinnedFolderIDs(for: first).isEmpty,
+              "the original layout starts with the tree off and no pinned folders")
+        saved.usesNewVaultLayout = true
+        saved.showsFolderTree = true
+        saved.togglePinnedFolder("f1", for: first)
+        saved.togglePinnedFolder("f2", for: first)
+        saved.togglePinnedFolder("f3", for: second)
+        let restored = AppPreferences(defaults: defaults)
+        check(restored.shouldStartInMenuBar, "menu bar startup persists between launches")
+        restored.runsInBackground = false
+        check(!AppPreferences(defaults: defaults).shouldStartInMenuBar, "without a menu bar item the main window must open")
+        restored.runsInBackground = true
+        check(restored.shouldStartInMenuBar, "reenabling background mode restores the launch choice")
+        check(restored.usesNewVaultLayout && restored.showsFolderTree && restored.pinnedFolderIDs(for: renamed) == ["f1", "f2"],
+              "layout, tree and pinned IDs persist across launches and account email changes")
+        check(restored.pinnedFolderIDs(for: second) == ["f3"] && restored.pinnedFolderIDs(for: remote).isEmpty
+              && restored.pinnedFolderIDs(for: neighbor).isEmpty, "pins are isolated by account and server including the base path")
+        restored.usesNewVaultLayout = false
+        restored.togglePinnedFolder("f1", for: first)
+        let original = AppPreferences(defaults: defaults)
+        check(!original.usesNewVaultLayout && original.showsFolderTree && original.pinnedFolderIDs(for: first) == ["f2"],
+              "the original layout preserves the tree choice and the remaining pin")
+        original.usesNewVaultLayout = true
+        original.showsFolderTree = false
+        original.togglePinnedFolder("f2", for: first)
+        let flat = AppPreferences(defaults: defaults)
+        check(flat.usesNewVaultLayout && !flat.showsFolderTree && flat.pinnedFolderIDs(for: first).isEmpty
+              && flat.pinnedFolderIDs(for: second) == ["f3"], "turning off the tree and clearing pins preserve other choices")
+
+        let preview = AppPreferences(defaults: nil)
+        preview.usesNewVaultLayout = true
+        preview.showsFolderTree = true
+        preview.togglePinnedFolder("preview", for: first)
+        let fresh = AppPreferences(defaults: nil)
+        check(preview.pinnedFolderIDs(for: first) == ["preview"] && fresh.pinnedFolderIDs(for: first).isEmpty
+              && !fresh.usesNewVaultLayout && !fresh.showsFolderTree, "preview preferences stay in memory in their own instance")
+    }
+
+    private func acceptsPasswordOffer() async -> Bool {
+        var options = PasswordOptions()
+        options.length = 32
+        options.special = true
+        var accepted: [String] = []
+        let offer = PasswordOffer(model: model, preset: .password(options)) { accepted.append($0) }
+        let host = NSHostingController(rootView: offer.frame(width: 440, height: 100))
+        let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 100),
+                                styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentViewController = host
+        window.setContentSize(NSSize(width: 440, height: 100))
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        defer { window.close(); mainWindow.show() }
+        await settle()
+        guard let marker = window.passwordOffer else {
+            print("Password offer has no focus marker")
+            return false
+        }
+        let frame = marker.convert(marker.visibleRect, to: nil)
+        guard frame.width > 200, frame.height > 24,
+              !window.isInsidePasswordOffer(NSPoint(x: frame.midX, y: frame.minY - 2)) else {
+            print("Unexpected password offer bounds: \(frame)")
+            return false
+        }
+        for x in [frame.minX + 80, frame.maxX - 25] {
+            let point = NSPoint(x: x, y: frame.midY - 6)
+            guard window.isInsidePasswordOffer(point), click(point, in: window) else {
+                print("Password offer missed at \(point)")
+                return false
+            }
+            await settle()
+        }
+        let expected = String(repeating: "Ab3#", count: 8)
+        if accepted.count != 2 { print("Password offer actions received: \(accepted.count)") }
+        return accepted == [expected, expected]
+    }
+
     private enum ProviderInput { case label, name, keyboard, close }
 
     /// Drive the real controls. Calling the accessibility action would bypass hit testing.
-    private func providerHandles(_ input: ProviderInput) async -> Bool {
-        guard let website = model.state.vault.items.first(where: { $0.type == .login && !$0.isInTrash && !$0.websites.isEmpty })?
-            .websites.first?.address else { return false }
+    private func providerHandles(_ input: ProviderInput, suggestedItemID: String? = nil) async -> Bool {
+        // Server order varies and the fake edit test renames Example Mail. Keep its original
+        // ID and read its current website, avoiding the protected intranet fixture.
+        var services: [String] = []
+        if input == .label {
+            guard let suggestedItemID, let mail = model.state.vault.items.first(where: { $0.id == suggestedItemID }),
+                  !mail.asksForMasterPassword, mail.fields.contains(.password),
+                  let website = mail.websites.first?.address else { return false }
+            services = [website]
+        }
         var outcome: ProviderModel.Outcome?
-        let provider = ProviderModel(request: .chooseLogin(services: input == .label ? [website] : []), asking: autoFill,
+        let provider = ProviderModel(request: .chooseLogin(services: services), asking: autoFill,
                                      actions: .init(openApp: { _ in }, finish: { outcome = $0 }, verifyUser: { _ in false }))
         let host = NSHostingController(rootView: ProviderView(model: provider))
         let window = AutoFillPreviewWindow()

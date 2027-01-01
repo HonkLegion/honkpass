@@ -7,6 +7,27 @@ import VaultModel
 /// side navigation. It is view state only; the items come from the engine state.
 @MainActor @Observable
 final class VaultNavigation {
+    /// Browsing filters affect the list. A search still spans the whole account.
+    struct Browsing {
+        var directory = false
+        var type: ItemType?
+        var favorites = false
+
+        var filters: Set<VaultFilter> {
+            var result: Set<VaultFilter> = []
+            if let type { result.insert(.type(type)) }
+            if favorites { result.insert(.favorites) }
+            return result
+        }
+
+        var preferred: VaultFilter {
+            if let type { return .type(type) }
+            return favorites ? .favorites : .allItems
+        }
+    }
+
+    var browsing = Browsing()
+    var expandedOrganizations: Set<String> = []
     var filter = VaultFilter.allItems
     var activeFilters: [SearchFacet] = []
     var searching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -25,9 +46,30 @@ final class VaultNavigation {
     }
 
     func clearFilters() {
+        browsing = Browsing()
         owner = .all
         filter = .allItems
         clearSearchFilters()
+    }
+
+    /// The classic sidebar can represent one filter. Keep the current location first,
+    /// then the selected item type, then favorites. Never close an editor or clear a query.
+    func adaptFilters(toNewLayout enabled: Bool) {
+        if enabled {
+            switch filter {
+            case .type(let type):
+                browsing.type = type
+                filter = .allItems
+            case .favorites:
+                browsing.favorites = true
+                filter = .allItems
+            default: break
+            }
+        } else {
+            if filter == .allItems { filter = browsing.preferred }
+            browsing = Browsing()
+        }
+        checkedItemIDs = []
     }
 
     private(set) var searchOriginID: String?
@@ -293,6 +335,8 @@ final class VaultNavigation {
     func closeItemViews() {
         search = ""
         clearFilters()
+        expandedOrganizations = []
+        openFolderIDs = []
         invalidateFileWork()
         openItemID = nil
         checkedItemIDs = []

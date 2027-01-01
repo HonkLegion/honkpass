@@ -2,28 +2,35 @@ import AppKit
 import Engine
 
 /// The general pasteboard of macOS.
-public struct MacClipboard: ClipboardPort {
-    public init() {}
+@MainActor public final class MacClipboard: ClipboardPort {
+    private var testPasteboard: NSPasteboard?
+    private var pasteboard: NSPasteboard { testPasteboard ?? .general }
+    private var copiedChange: Int?
 
-    @MainActor
+    public nonisolated init() {}
+
+    init(pasteboard: NSPasteboard) { testPasteboard = pasteboard }
+
     public func copy(_ text: String, isSensitive: Bool) async {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        let item = NSPasteboardItem()
+        guard item.setString(text, forType: .string) else { return }
         if isSensitive {
-            // The convention of nspasteboard.org: clipboard managers do not record such an entry.
-            pasteboard.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+            // Publish the text and the hint to clipboard managers together.
+            guard item.setString("", forType: .init("org.nspasteboard.ConcealedType")) else { return }
         }
+        pasteboard.clearContents()
+        copiedChange = pasteboard.writeObjects([item]) ? pasteboard.changeCount : nil
     }
 
-    @MainActor
     public func clear(ifStill text: String) async {
-        let pasteboard = NSPasteboard.general
-        if pasteboard.string(forType: .string) == text { pasteboard.clearContents() }
+        // A newer copy belongs to its owner even if the text is identical.
+        guard let copiedChange, pasteboard.changeCount == copiedChange,
+              pasteboard.string(forType: .string) == text, pasteboard.changeCount == copiedChange else { return }
+        pasteboard.clearContents()
+        self.copiedChange = nil
     }
 
-    @MainActor
     public func read() async -> String? {
-        NSPasteboard.general.string(forType: .string)
+        pasteboard.string(forType: .string)
     }
 }

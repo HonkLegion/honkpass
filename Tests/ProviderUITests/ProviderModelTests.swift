@@ -13,6 +13,9 @@ private actor FakeApp: AutoFillAsking {
     private var isRunning: Bool
     /// How long the answer to "status" takes: an app that is slow to say how its vault is.
     private var statusDelay: Duration?
+    private var unlockElsewhere = false
+
+    func useConcurrentUnlock() { unlockElsewhere = true }
 
     init(engine: Engine, isRunning: Bool = true) {
         self.engine = engine
@@ -30,6 +33,11 @@ private actor FakeApp: AutoFillAsking {
     func ask(_ request: AutoFillRequest) async -> AutoFillResponse {
         guard isRunning else { return .failure(.unavailable) }
         if request == .status, let statusDelay { try? await Task.sleep(for: statusDelay) }
+        if case .unlockWithTouchID = request, unlockElsewhere {
+            try? await engine.unlock(masterPassword: FakeAccount.demo.masterPassword)
+            // An older host can answer a cancelled biometric prompt with just its current status.
+            return await engine.autoFill(.status)
+        }
         return await engine.autoFill(request)
     }
 }
@@ -550,6 +558,29 @@ private actor FakeApp: AutoFillAsking {
             return
         }
         #expect(assertion.authenticatorData == Data("fake-authenticator-data:verified".utf8))
+    }
+
+    @Test func aConcurrentUnlockDoesNotVerifyThePasskeyRequest() async throws {
+        let (app, _) = try await lockedAppWithTouchID(withPasskey: true)
+        await app.useConcurrentUnlock()
+        let recorder = Recorder()
+        recorder.verdict = nil
+        let model = model(.choosePasskey(question("passkey.example", .required)), app, recorder)
+        model.start()
+        try #require(await eventually { !recorder.outcomes.isEmpty })
+        #expect(recorder.verifications.count == 1)
+        #expect(recorder.outcomes == [.cancelled])
+    }
+
+    @Test func aConcurrentUnlockAloneCannotConsentToOptionalRegistration() async throws {
+        let (app, _) = try await lockedAppWithTouchID()
+        await app.useConcurrentUnlock()
+        let recorder = Recorder()
+        let model = model(.newPasskey(newPasskey()), app, recorder)
+        model.start()
+        try #require(await eventually { model.screen == .passkeyTargets && !model.isBusy })
+        #expect(recorder.outcomes.isEmpty && recorder.verifications.isEmpty)
+        model.cancel()
     }
 
     @Test func relockingDuringSelectionInvalidatesTheEarlierPinVerification() async throws {

@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         preferences.isAppearanceFixed = launch.appearance != nil
         // The pictures of the reference were taken with the quick copy buttons on.
         if isDevelopmentRun { preferences.showsQuickCopyActions = true }
+        if launch.startsInMenuBar { preferences.startsInMenuBar = true }
         self.preferences = preferences
         if !isDevelopmentRun {
             preferences.defaultSSHAgent = DefaultSSHAgent(path: UnixSSHAgentSocket.defaultPath) { [weak preferences] status in
@@ -70,6 +71,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
         if launch.usesFakeBackend, launch.scene == "vault-empty" {
             fakeAccount.contents = .empty
+        }
+        if launch.usesFakeBackend, launch.scene == "vault-navigation" {
+            fakeAccount.contents = NavigationSamples.vault
         }
         if launch.usesFakeBackend, let scene = launch.scene,
            ["quick-access-compact", "quick-access-single-vault"].contains(scene) {
@@ -136,6 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         #if DEBUG
         // The scene "notices" shows what the window says about each of them.
         if launch.scene == "notices" { notices = [.sessionExpired, .storedAccountUnreadable, .storedSettingsUnreadable] }
+        if launch.scene == "security-notices" { notices = [.serverRequiresHTTPS, .storedSettingsUnreadable] }
         #endif
         let engine: Engine
         #if DEBUG
@@ -171,7 +176,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
     }
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if preferences.shouldStartInMenuBar { NSApp.setActivationPolicy(.accessory) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if preferences.defaultSSHAgent != nil {
+            NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshDefaultSSHAgent(_:)),
+                                                               name: NSWorkspace.didWakeNotification, object: nil)
+        }
         if let appearance = launch.appearance {
             NSApp.appearance = NSAppearance(named: appearance)
         } else {
@@ -190,6 +203,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }, openItem: { [weak self, navigation] id in
             navigation.leaveForm {
                 navigation.itemForm = nil
+                navigation.sendForm = nil
+                navigation.page = .vault
                 navigation.clearFilters()
                 navigation.search = ""
                 navigation.openItemID = id
@@ -221,9 +236,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         model.onSSHStateChanged = { [weak sshApprovalWindow] in sshApprovalWindow?.update() }
         sshApprovalWindow.update()
         let statusItem = StatusItemController(opensWindowOnLeftClick: { [preferences] in preferences.opensWindowOnLeftClick },
-                                              showMainWindow: { [weak self, weak quickAccess] in
+                                              handleWindow: { [weak self, weak quickAccess] action in
                                                   quickAccess?.close()
-                                                  self?.mainWindow?.showFromStatusMenu()
+                                                  self?.handleStatusWindow(action)
                                               },
                                               showQuickAccess: { [weak quickAccess] in quickAccess?.show() },
                                               autofill: { [weak quickAccess] in quickAccess?.fillFromShortcut() },
@@ -268,6 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             Task { await autoFill.start() }
         }
         self.mainWindow = mainWindow
+        let opensCodeSetup = pendingCodeSetup != nil
         presentCodeSetup()
         applyScreenshotSetting()
         self.statusItem = statusItem
@@ -283,13 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
                                                    queue: .main) { [weak self] _ in
                 // A close and a reopen can occur in the same event loop turn.
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, let main = self.mainWindow?.window, let settings = self.settingsWindow?.window,
-                          !main.isVisible, !main.isMiniaturized, !settings.isVisible, !settings.isMiniaturized else { return }
-                    if self.preferences.runsInBackground {
-                        NSApp.setActivationPolicy(.accessory)
-                    } else {
-                        NSApp.terminate(nil)
-                    }
+                    self?.updateActivationAfterHidingWindow()
                 }
             }
         }
@@ -321,7 +331,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         NSApp.mainMenu = MainMenu.build(delegate: self)
         mainWindow.window.level = preferences.isAlwaysOnTop ? .floating : .normal
         installActivityMonitor()
-        mainWindow.show()
+        if !preferences.shouldStartInMenuBar || opensCodeSetup || !statusItem.isInstalled
+            || !statusItem.isShown || NSApp.activationPolicy() != .accessory {
+            mainWindow.show()
+        }
 
         #if DEBUG
         if launch.runsFillCheck {
@@ -408,15 +421,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        refreshDefaultSSHAgent(notification)
         // The user may come back from the settings of the system, where the agent is allowed.
         autoFill?.startIfNeeded()
         refreshAutoFillStatus()
         if preferences.setOpenAtLogin != nil { preferences.isOpenAtLoginOn = SMAppService.mainApp.status == .enabled }
     }
 
+    @objc private func refreshDefaultSSHAgent(_ notification: Notification) {
+        guard let agent = preferences.defaultSSHAgent, preferences.defaultSSHAgentStatus.isEnforced else { return }
+        Task { await agent.refreshIfEnforced() }
+    }
+
     private func refreshAutoFillStatus() {
         guard let autoFill else { return }
         Task { preferences.isAutoFillOn = await autoFill.isOn }
+    }
+
+    private func handleStatusWindow(_ action: StatusItemController.WindowAction) {
+        guard let mainWindow else { return }
+        // Only the explicit Show command needs to wait for native menu tracking to finish.
+        if action == .show {
+            DispatchQueue.main.async { mainWindow.showFromStatusMenu() }
+            return
+        }
+        let window = mainWindow.window
+        if preferences.runsInBackground, !NSApp.isHidden, window.isVisible, window.isOnActiveSpace,
+           !window.isMiniaturized, window.attachedSheet == nil {
+            // Hiding must bypass the close/discard flow for an unfinished edit.
+            window.orderOut(nil)
+            updateActivationAfterHidingWindow()
+        } else {
+            mainWindow.showFromStatusMenu()
+        }
+    }
+
+    private func updateActivationAfterHidingWindow() {
+        guard let main = mainWindow?.window, let settings = settingsWindow?.window,
+              !main.isVisible, !main.isMiniaturized, !settings.isVisible, !settings.isMiniaturized else { return }
+        if preferences.runsInBackground {
+            NSApp.setActivationPolicy(.accessory)
+        } else if navigation.itemForm?.isDirty == true || navigation.sendForm?.isDirty == true {
+            // Background mode can be disabled in Settings while an editor is hidden.
+            mainWindow?.show()
+        } else {
+            NSApp.terminate(nil)
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -632,7 +682,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     private var webVaultURL: URL? {
         guard let url = model.state.session.account?.serverURL ?? flow.serverURL,
-              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+              VaultServerURL.accepts(url) else { return nil }
         return url
     }
 

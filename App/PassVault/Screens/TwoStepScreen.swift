@@ -2,6 +2,7 @@ import AppKit
 import DesignKit
 import Engine
 import SwiftUI
+import VaultModel
 
 /// The second step of a log-in: a code from an authenticator app or from an email.
 /// Source: libs/auth/src/angular/two-factor-auth (two-factor-auth.component.html and its child
@@ -183,7 +184,7 @@ struct TwoStepScreen: View {
 
     /// Opens the page of the web vault where a recovery code turns two-step login off.
     private func openRecovery() {
-        guard let server = flow.serverURL, ["http", "https"].contains(server.scheme?.lowercased() ?? ""),
+        guard let server = flow.serverURL, VaultServerURL.accepts(server),
               let url = URL(string: server.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/#/recover-2fa")
         else { return }
         NSWorkspace.shared.open(url)

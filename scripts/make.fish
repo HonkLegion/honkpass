@@ -259,7 +259,7 @@ switch "$action"
         require_server smoke; or exit 1
         build_app; or exit $status
         step 'Testing app on fake backend' $logs/smoke.log "$app/Contents/MacOS/HonkPass" --smoke-test --fake-backend; or exit $status
-        step 'Testing app with two-step login' $logs/smoke-two-step.log "$app/Contents/MacOS/HonkPass" --smoke-test --fake-backend --two-step; or exit $status
+        step 'Testing menu bar startup with two-step login' $logs/smoke-two-step.log "$app/Contents/MacOS/HonkPass" --smoke-test --fake-backend --two-step --start-in-menu-bar; or exit $status
         if curl -fs -o /dev/null --max-time 2 "$server_url/alive"
             set -l account support/vaultwarden/test-account.json
             step 'Testing app on local Vaultwarden' $logs/smoke-live.log env PASSVAULT_SMOKE_SERVER=(jq -r .server $account) PASSVAULT_SMOKE_EMAIL=(jq -r .email $account) \

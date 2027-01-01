@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Tietovuototietokannasta ei löytynyt osumaa." },
+  "hpBreachCheckFailed": { "m": "Salasanan tietovuototarkistusta ei voitu viimeistellä." },
+  "hpTemporarySettings": { "m": "Tallennettuja asetuksia ei voi käyttää. Tilapäinen suojaus on käytössä. Yritä uudelleen avaamalla lukitus uudestaan." },
+  "hpServerOffline": { "m": "Synkronointi on keskeytetty. Tarkista HTTPS-osoite ennen seuraavaa kirjautumista." },
   "hpFillPermissionTitle": { "m": "Täyttö muissa apeissa" },
   "hpFillPermissionHint": { "m": "macOS voi varoittaa järjestelmän ja appien suojauksen ohittamisesta. HonkPass käyttää lupaa aktiivisen kentän etsimiseen ja täyttämiseen vain pyynnöstäsi. Haku, kopiointi ja macOS:n automaattinen täyttö toimivat ilman lupaa." },
   "hpSSHOnce": { "m": "Salli kerran" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Tiedostoa ei voi muuttaa turvallisesti. Tarkista se ja yritä uudelleen." },
   "hpDefaultSSHAgent": { "m": "Käytä HonkPassia oletusarvoisena SSH-agenttina" },
   "hpDefaultSSHAgentHint": { "m": "Koskee juuri käynnistettyjä appeja, jotka käyttävät oletusarvoista SSH-agenttia." },
+  "hpEnforceDefaultSSHAgent": { "m": "Pidä HonkPass oletusarvoisena SSH-agenttina" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Kun HonkPass on käynnissä, se palauttaa osoitteensa, vaikka toinen agentti muuttaisi sitä. Ota muutos käyttöön käynnistämällä avoimet apit uudelleen." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Täytä kirjautumistiedot" },
   "hpOtherVaultAccounts": { "m": "Muut holvin tilit" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass ehdottaa automaattista täyttöä, kun osoite vastaa tätä sääntöä." },
   "hpVaultSyncInterval": { "m": "Taustasynkronoinnin aikaväli" },
   "hpGravatarHint": { "m": "HonkPass lähettää sähköpostiosoitteesi SHA-256-tiivisteen Gravatarille profiilikuvasi hakemista varten." },
-  "hpMenuBarLeftClick": { "m": "Avaa pääikkuna napsauttamalla valikkorivin kuvaketta hiiren vasemmalla painikkeella" },
+  "hpStartInMenuBar": { "m": "Käynnistä vain valikkorivillä" },
+  "hpMenuBarLeftClick": { "m": "Näytä tai kätke pääikkuna hiiren vasemmalla painikkeella" },
   "hpBetaUpdates": { "m": "Vastaanota beetapäivityksiä" },
   "hpUpdateMode": { "m": "Päivitykset" },
   "hpUpdateManual": { "m": "Manuaalisesti" },
@@ -149,6 +156,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Holvin uusi asettelu" },
+  "hpNewVaultLayoutHint": { "m": "Kohdetyypit ja suosikit ovat hakukentän alla. Voit kiinnittää kansioita sivupalkkiin." },
+  "hpShowFolderTree": { "m": "Näytä koko kansiopuu" },
+  "hpPinFolder": { "m": "Kiinnitä kansio" },
+  "hpUnpinFolder": { "m": "Irrota kansio" },
+  "hpPinned": { "m": "Kiinnitetyt" },
   "honkpassQuickName": {
     "m": "Käyttäjätunnus"
   },

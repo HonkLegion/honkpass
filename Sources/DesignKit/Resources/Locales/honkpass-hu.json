@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Nincs egyezés a kiszivárgott adatok között." },
+  "hpBreachCheckFailed": { "m": "Nem sikerült befejezni a jelszó szivárgásának ellenőrzését." },
+  "hpTemporarySettings": { "m": "A mentett beállítások nem érhetők el. Ideiglenes védelem aktív. Az újrapróbálkozáshoz oldja fel ismét a széfet." },
+  "hpServerOffline": { "m": "A szinkronizálás szünetel. Újbóli bejelentkezés előtt ellenőrizze a HTTPS-címet." },
   "hpFillPermissionTitle": { "m": "Kitöltés más appokban" },
   "hpFillPermissionHint": { "m": "A macOS figyelmeztethet a rendszer és az appok védelmének megkerülésére. A HonkPass csak kérésre használja ezt az engedélyt az aktív mező megkereséséhez és kitöltéséhez. A keresés, a másolás és a macOS automatikus kitöltése enélkül is működik." },
   "hpSSHOnce": { "m": "Egyszeri engedély" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "A fájl nem módosítható biztonságosan. Ellenőrizze, majd próbálja újra." },
   "hpDefaultSSHAgent": { "m": "A HonkPass használata alapértelmezett SSH-ügynökként" },
   "hpDefaultSSHAgentHint": { "m": "Az alapértelmezett SSH-ügynököt használó, újonnan indított alkalmazásokra vonatkozik." },
+  "hpEnforceDefaultSSHAgent": { "m": "A HonkPass maradjon az alapértelmezett SSH-ügynök" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Amíg fut, a HonkPass akkor is visszaállítja a címét, ha egy másik ügynök módosítja. A módosítás érvényesítéséhez indítsa újra a megnyitott alkalmazásokat." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Belépési adatok kitöltése" },
   "hpOtherVaultAccounts": { "m": "További fiókok a széfben" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "A HonkPass automatikus kitöltést ajánl, ha a cím megfelel ennek a szabálynak." },
   "hpVaultSyncInterval": { "m": "Háttérbeli szinkronizálás időköze" },
   "hpGravatarHint": { "m": "A HonkPass elküldi az e-mail-címed SHA-256 kivonatát a Gravatarnak a profilképed lekéréséhez." },
-  "hpMenuBarLeftClick": { "m": "A főablak megnyitása a menüsor ikonjára kattintva a bal egérgombbal" },
+  "hpStartInMenuBar": { "m": "Indítás csak a menüsoron" },
+  "hpMenuBarLeftClick": { "m": "A főablak megjelenítése vagy elrejtése bal kattintással" },
   "hpBetaUpdates": { "m": "Bétafrissítések fogadása" },
   "hpUpdateMode": { "m": "Frissítések" },
   "hpUpdateManual": { "m": "Kézzel" },
@@ -125,6 +132,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "A széf új elrendezése" },
+  "hpNewVaultLayoutHint": { "m": "Az elemtípusokat és a kedvenceket a keresőmező alatt találod. A mappákat kitűzheted az oldalsávra." },
+  "hpShowFolderTree": { "m": "A teljes mappafa megjelenítése" },
+  "hpPinFolder": { "m": "Mappa kitűzése" },
+  "hpUnpinFolder": { "m": "Mappa kitűzésének megszüntetése" },
+  "hpPinned": { "m": "Kitűzve" },
   "honkpassQuickName": {
     "m": "Felhasználónév"
   },

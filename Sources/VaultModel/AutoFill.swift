@@ -122,10 +122,10 @@ public enum AutoFillRequest: Sendable, Codable, Equatable {
     /// The verification code of one login, as its authenticator key gives it now.
     case verificationCode(itemID: String)
     /// Unlocks the vault with the PIN the user typed into the extension.
-    case unlock(pin: String)
+    case unlock(pin: String, passkey: PasskeyOperation? = nil)
     /// Unlocks the vault with Touch ID. The app has the system ask the user; `reason` is what
     /// its question says the app wants to do. The answer comes when the user has answered.
-    case unlockWithTouchID(reason: String)
+    case unlockWithTouchID(reason: String, passkey: PasskeyOperation? = nil)
     /// The user has just turned the extension on in the settings of the system: the entries
     /// of the system's store are written again. The answer is the state of the vault.
     case storeIdentities
@@ -144,6 +144,12 @@ public enum PasskeyUserVerification: String, Sendable, Codable {
     case discouraged, preferred, required
 }
 
+/// The system's challenge identifies the current operation even while the user chooses a login.
+public enum PasskeyOperation: Sendable, Codable, Equatable {
+    case assertion(rpID: String, clientDataHash: Data)
+    case registration(rpID: String, clientDataHash: Data, userHandle: Data)
+}
+
 public struct PasskeyAssertionRequest: Sendable, Codable, Equatable {
     public var rpID: String
     /// The hash of what the website sent to be signed. The system makes it.
@@ -156,6 +162,8 @@ public struct PasskeyAssertionRequest: Sendable, Codable, Equatable {
     /// The extension has verified the user for this request: with the PIN of the vault, or
     /// with Touch ID or the password of the Mac.
     public var isUserVerified: Bool
+    /// Present only when this request used the vault unlock for verification.
+    public var unlockProof: UUID?
 
     public init(rpID: String, clientDataHash: Data, allowedCredentialIDs: [Data] = [], itemID: String,
                 userVerification: PasskeyUserVerification, isUserVerified: Bool) {
@@ -196,6 +204,10 @@ public struct PasskeyRegistrationRequest: Sendable, Codable, Equatable {
     public var excludedCredentialIDs: [Data]
     public var userVerification: PasskeyUserVerification
     public var isUserVerified: Bool
+    public var unlockProof: UUID?
+    public var operation: PasskeyOperation {
+        .registration(rpID: rpID, clientDataHash: clientDataHash, userHandle: userHandle)
+    }
     /// The login that gets the passkey, in place of one it has. nil makes a new login.
     public var itemID: String?
 
@@ -271,6 +283,8 @@ public struct AutoFillStatus: Sendable, Codable, Equatable {
     public var asksForTouchIDAtOnce: Bool
     /// The email of the account, to show whose vault is locked.
     public var account: String?
+    /// Single-use receipt for a successful passkey unlock. A status poll never includes one.
+    public var unlockProof: UUID?
 
     public init(vault: Vault, canUnlockWithPin: Bool = false, canUnlockWithTouchID: Bool = false,
                 asksForTouchIDAtOnce: Bool = false, account: String? = nil) {
@@ -289,6 +303,7 @@ public struct AutoFillStatus: Sendable, Codable, Equatable {
         canUnlockWithTouchID = try values.decodeIfPresent(Bool.self, forKey: .canUnlockWithTouchID) ?? false
         asksForTouchIDAtOnce = try values.decodeIfPresent(Bool.self, forKey: .asksForTouchIDAtOnce) ?? false
         account = try values.decodeIfPresent(String.self, forKey: .account)
+        unlockProof = try values.decodeIfPresent(UUID.self, forKey: .unlockProof)
     }
 }
 

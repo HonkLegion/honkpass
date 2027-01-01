@@ -4,6 +4,8 @@ import AppKit
 struct LaunchOptions {
     /// `--fake-backend`: in-memory fakes with a synthetic account. No server, no SDK calls.
     let usesFakeBackend: Bool
+    /// Simulate a saved background launch preference without changing the user's settings.
+    let startsInMenuBar: Bool
     /// `--two-step`: the fake account has two-step login by authenticator app and by email.
     let fakeAccountHasTwoStep: Bool
     /// `--smoke-test`: run SmokeTest and exit.
@@ -39,6 +41,7 @@ struct LaunchOptions {
             return arguments[index + 1]
         }
         usesFakeBackend = arguments.contains("--fake-backend")
+        startsInMenuBar = usesFakeBackend && arguments.contains("--start-in-menu-bar")
         fakeAccountHasTwoStep = arguments.contains("--two-step")
         runsSmokeTest = arguments.contains("--smoke-test")
         runsFillCheck = arguments.contains("--fill-check")

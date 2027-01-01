@@ -112,6 +112,15 @@ import VaultModel
         _ = try await nextState(of: engine) { !$0.session.isUnlocked }
     }
 
+    @Test func corruptedPrivacyChoicesAreNotMissingChoices() {
+        for json in [#"{"syncInterval":"bad"}"#, #"{"usesGravatar":null}"#, #"{"showsWebsiteIcons":42}"#,
+                     #"{"lockPolicy":null}"#, #"{"clipboardClearing":{}}"#] {
+            #expect(throws: DecodingError.self) {
+                _ = try JSONDecoder().decode(EngineSettings.self, from: Data(json.utf8))
+            }
+        }
+    }
+
     @Test func settingsOfAnOlderFileGetTheDefaultsForWhatIsMissing() throws {
         let old = Data(#"{"showsWebsiteIcons":false}"#.utf8)
         let settings = try JSONDecoder().decode(EngineSettings.self, from: old)

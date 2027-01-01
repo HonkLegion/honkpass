@@ -25,6 +25,34 @@ import VaultModel
         return registration
     }
 
+    @Test func anUnlockCanVerifyOnlyItsOwnPasskeyOperationOnce() async throws {
+        let (engine, _) = try await makeUnlockedEngine()
+        try await engine.setPin("4812", asksForMasterPasswordAfterRestart: false)
+        var creation = registration(verification: .required)
+        func unlock(_ operation: PasskeyOperation) async throws -> UUID {
+            await engine.lock()
+            guard case .status(let status) = await engine.autoFill(.unlock(pin: "4812", passkey: operation)) else {
+                throw EngineError.invalidState
+            }
+            return try #require(status.unlockProof)
+        }
+        creation.unlockProof = try await unlock(creation.operation)
+        #expect(await engine.autoFill(.status) == .status(AutoFillStatus(vault: .unlocked, account: FakeAccount.demo.email)))
+        _ = try made(await engine.autoFill(.registerPasskey(creation)))
+        #expect(await engine.autoFill(.registerPasskey(creation)) == .failure(.userNotVerified))
+        let login = try #require(await engine.state.vault.items.first { !$0.passkeys.isEmpty })
+        var assertion = PasskeyAssertionRequest(rpID: creation.rpID, clientDataHash: hash, itemID: login.id,
+                                                userVerification: .required, isUserVerified: true)
+        assertion.unlockProof = try await unlock(creation.operation)
+        #expect(await engine.autoFill(.passkeyAssertion(assertion)) == .failure(.userNotVerified))
+        assertion.unlockProof = try await unlock(.assertion(rpID: creation.rpID, clientDataHash: Data("other".utf8)))
+        #expect(await engine.autoFill(.passkeyAssertion(assertion)) == .failure(.userNotVerified))
+        assertion.unlockProof = try await unlock(.assertion(rpID: creation.rpID, clientDataHash: hash))
+        await engine.lock()
+        try await engine.unlock(pin: "4812")
+        #expect(await engine.autoFill(.passkeyAssertion(assertion)) == .failure(.userNotVerified))
+    }
+
     @Test func aPasskeyIsMadeInANewLoginAndSignsForItsWebsite() async throws {
         let (engine, handles) = try await makeUnlockedEngine()
 

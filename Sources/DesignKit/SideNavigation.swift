@@ -14,6 +14,7 @@ public struct NavItem<Trailing: View>: View {
     private let onToggle: () -> Void
     private let action: () -> Void
     private let trailing: Trailing
+    @Environment(\.reservesSidebarDisclosureSpace) private var reservesDisclosureSpace
     @Environment(\.colorScheme) private var appearance
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var isHovered = false
@@ -38,7 +39,7 @@ public struct NavItem<Trailing: View>: View {
     private var indentation: CGFloat {
         if depth == 0 {
             if preview { return 0 }
-            return chevron == nil ? 11 : 22
+            return chevron != nil || reservesDisclosureSpace ? 22 : 11
         }
         return 22 + CGFloat(depth) * 15
     }
@@ -98,8 +99,14 @@ public struct NavItem<Trailing: View>: View {
         .frame(height: 30)
         .foregroundStyle(Color.primary)
         .background(RoundedRectangle(cornerRadius: 9).fill(background))
+        // Keep the marker at the row edge, independent of the disclosure button's hit area.
         .overlay(alignment: .leading) {
-            if isActive { Capsule().fill(.theme(.sidebarSelection)).frame(width: 2, height: 13) }
+            if isActive {
+                Capsule().fill(.theme(.sidebarSelection)).frame(width: 2, height: 13)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .leading) {
             if let chevron, !preview || depth != 0 {
                 disclosure(chevron).offset(x: indentation - 20)
             }
@@ -138,6 +145,9 @@ private extension EnvironmentValues {
 }
 
 public extension EnvironmentValues {
+    /// Align leaf icons with expandable siblings without moving the row's selection background.
+    @Entry var reservesSidebarDisclosureSpace = false
+
     /// Whether the side navigation is the narrow rail. `SideNavigation` sets it for its items.
     @Entry var isSideNavigationCollapsed = false
 }

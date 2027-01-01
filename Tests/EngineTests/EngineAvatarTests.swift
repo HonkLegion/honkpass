@@ -17,6 +17,21 @@ private actor TestAvatars: AccountAvatarPort {
 }
 
 @Suite struct EngineAvatarTests {
+    @Test func unreadablePreferencesNeverContactImageServices() async throws {
+        var (ports, handles) = EnginePorts.fake()
+        let avatars = TestAvatars()
+        ports.avatars = avatars
+        await handles.store.makeUnreadable(settings: true)
+        let engine = Engine(ports: ports)
+        await engine.start()
+        let account = FakeAccount.demo
+        try await engine.logIn(server: account.server, email: account.email, masterPassword: account.masterPassword)
+        #expect(await engine.accountAvatar() == nil)
+        #expect(await engine.websiteIcon(host: "mail.example") == nil)
+        #expect(await avatars.requests == 0)
+        #expect(await handles.server.iconRequests.isEmpty)
+    }
+
     @Test func avatarIsOptionalCachedAndNeverPartOfLogin() async throws {
         var (ports, _) = EnginePorts.fake()
         let avatars = TestAvatars()

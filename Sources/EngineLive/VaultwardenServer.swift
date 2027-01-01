@@ -7,7 +7,7 @@ public struct VaultwardenServer: ServerPort {
 
     public init() {}
 
-    /// Whether PassVault connects to this server URL: HTTPS, or plain HTTP on this Mac and the local network.
+    /// The same URL policy applies to the dialog and all network requests.
     public static func accepts(_ server: URL) -> Bool {
         HTTPClient.isAcceptable(server)
     }

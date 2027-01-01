@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Ni chanfuwyd cyfatebiaeth yn y gronfa ddata o ollyngiadau." },
+  "hpBreachCheckFailed": { "m": "Ni ellid cwblhau’r gwiriad am gyfrineiriau sydd wedi gollwng." },
+  "hpTemporarySettings": { "m": "Nid yw’r gosodiadau a gadwyd ar gael. Mae diogelwch dros dro ar waith. Datglowch eto i roi cynnig arall arni." },
+  "hpServerOffline": { "m": "Mae cysoni wedi’i oedi. Gwiriwch y cyfeiriad HTTPS cyn mewngofnodi eto." },
   "hpFillPermissionTitle": { "m": "Llenwi mewn apiau eraill" },
   "hpFillPermissionHint": { "m": "Gall macOS rybuddio bod diogelwch y system ac apiau yn cael ei osgoi. Dim ond ar eich cais y mae HonkPass yn defnyddio’r caniatâd hwn i ganfod a llenwi’r maes gweithredol. Mae chwilio, copïo ac awtolenwi macOS yn gweithio hebddo." },
   "hpSSHOnce": { "m": "Caniatáu unwaith" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Ni ellir newid y ffeil yn ddiogel. Gwiriwch hi a rhowch gynnig arall arni." },
   "hpDefaultSSHAgent": { "m": "Defnyddio HonkPass fel yr asiant SSH rhagosodedig" },
   "hpDefaultSSHAgentHint": { "m": "Yn berthnasol i apiau sy’n dechrau ar ôl y newid ac yn defnyddio’r asiant SSH rhagosodedig." },
+  "hpEnforceDefaultSSHAgent": { "m": "Cadw HonkPass fel yr asiant SSH rhagosodedig" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Tra bo HonkPass yn rhedeg, bydd yn adfer ei gyfeiriad hyd yn oed os bydd asiant arall yn ei newid. Ailgychwynnwch yr apiau sydd ar agor i roi’r newid ar waith." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Llenwi manylion mewngofnodi" },
   "hpOtherVaultAccounts": { "m": "Cyfrifon eraill yn y gladdgell" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Cynigir awtolenwi pan fydd y cyfeiriad yn cyfateb i’r rheol hon." },
   "hpVaultSyncInterval": { "m": "Cyfnod rhwng cysoniadau yn y cefndir" },
   "hpGravatarHint": { "m": "Mae HonkPass yn anfon stwnsh SHA-256 o’ch cyfeiriad e-bost at Gravatar i nôl eich llun proffil." },
-  "hpMenuBarLeftClick": { "m": "Agor y brif ffenestr drwy glicio i'r chwith ar eicon y bar dewislen" },
+  "hpStartInMenuBar": { "m": "Cychwyn yn y bar dewislen yn unig" },
+  "hpMenuBarLeftClick": { "m": "Dangos neu guddio’r brif ffenestr drwy glicio i’r chwith" },
   "hpBetaUpdates": { "m": "Derbyn diweddariadau beta" },
   "hpUpdateMode": { "m": "Diweddariadau" },
   "hpUpdateManual": { "m": "Â llaw" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Cynllun newydd y gromgell" },
+  "hpNewVaultLayoutHint": { "m": "Mae’r mathau o eitemau a’r ffefrynnau o dan y maes chwilio. Gallwch binio ffolderi i’r bar ochr." },
+  "hpShowFolderTree": { "m": "Dangos y goeden ffolderi gyfan" },
+  "hpPinFolder": { "m": "Pinio ffolder" },
+  "hpUnpinFolder": { "m": "Dadbinio ffolder" },
+  "hpPinned": { "m": "Wedi pinio" },
   "honkpassQuickName": {
     "m": "Enw defnyddiwr"
   },

@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Sızmış məlumatlar bazasında uyğunluq tapılmadı." },
+  "hpBreachCheckFailed": { "m": "Parol sızması yoxlamasını tamamlamaq mümkün olmadı." },
+  "hpTemporarySettings": { "m": "Saxlanmış parametrlər əlçatan deyil. Müvəqqəti mühafizə aktivdir. Yenidən cəhd etmək üçün kilidi yenidən açın." },
+  "hpServerOffline": { "m": "Sinxronlaşdırma dayandırılıb. Yenidən daxil olmamışdan əvvəl HTTPS ünvanını yoxlayın." },
   "hpFillPermissionTitle": { "m": "Digər tətbiqlərdə doldurma" },
   "hpFillPermissionHint": { "m": "macOS sistem və tətbiq mühafizəsindən yan keçmə barədə xəbərdarlıq edə bilər. HonkPass bu icazədən yalnız istəyinizlə aktiv sahəni tapmaq və doldurmaq üçün istifadə edir. Axtarış, köçürmə və macOS-un avtomatik doldurma funksiyası bu icazə olmadan da işləyir." },
   "hpSSHOnce": { "m": "Bir dəfə icazə ver" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Faylı təhlükəsiz dəyişmək olmur. Yoxlayın və yenidən cəhd edin." },
   "hpDefaultSSHAgent": { "m": "HonkPass-ı standart SSH agenti kimi istifadə et" },
   "hpDefaultSSHAgentHint": { "m": "Standart SSH agentindən istifadə edən yeni başladılmış tətbiqlərə aiddir." },
+  "hpEnforceDefaultSSHAgent": { "m": "HonkPass-ı standart SSH agenti kimi saxla" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "HonkPass işləyərkən başqa agent ünvanı dəyişsə belə, öz ünvanını bərpa edir. Dəyişikliyin qüvvəyə minməsi üçün açıq tətbiqləri yenidən başladın." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Giriş məlumatlarını doldur" },
   "hpOtherVaultAccounts": { "m": "Saxlancdakı digər hesablar" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Ünvan bu qaydaya uyğun gəldikdə avtomatik doldurma təklif olunur." },
   "hpVaultSyncInterval": { "m": "Arxa planda sinxronizasiya intervalı" },
   "hpGravatarHint": { "m": "HonkPass profil şəklinizi tapmaq üçün e-poçt ünvanınızın SHA-256 heşini Gravatar xidmətinə göndərir." },
-  "hpMenuBarLeftClick": { "m": "Menyu sətrindəki ikona sol kliklə əsas pəncərəni aç" },
+  "hpStartInMenuBar": { "m": "Yalnız menyu sətrində başlat" },
+  "hpMenuBarLeftClick": { "m": "Sol kliklə əsas pəncərəni göstər və ya gizlət" },
   "hpBetaUpdates": { "m": "Beta yeniləmələrini al" },
   "hpUpdateMode": { "m": "Yeniləmələr" },
   "hpUpdateManual": { "m": "Əl ilə" },
@@ -125,6 +132,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Seyfin yeni tərtibatı" },
+  "hpNewVaultLayoutHint": { "m": "Element növləri və sevimlilər axtarış sahəsinin altında görünür. Qovluqları yan panelə bərkidə bilərsiniz." },
+  "hpShowFolderTree": { "m": "Bütün qovluq ağacını göstər" },
+  "hpPinFolder": { "m": "Qovluğu bərkid" },
+  "hpUnpinFolder": { "m": "Qovluğun bərkidilməsini ləğv et" },
+  "hpPinned": { "m": "Bərkidilmiş" },
   "honkpassQuickName": {
     "m": "İstifadəçi adı"
   },

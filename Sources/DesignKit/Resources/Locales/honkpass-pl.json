@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Brak pasującego wpisu w bazie wycieków." },
+  "hpBreachCheckFailed": { "m": "Nie udało się dokończyć sprawdzania wycieków hasła." },
+  "hpTemporarySettings": { "m": "Zapisane ustawienia są niedostępne. Działają tymczasowe zabezpieczenia. Odblokuj ponownie, aby spróbować jeszcze raz." },
+  "hpServerOffline": { "m": "Synchronizacja wstrzymana. Przed kolejnym logowaniem sprawdź adres HTTPS." },
   "hpFillPermissionTitle": { "m": "Wypełnianie w innych aplikacjach" },
   "hpFillPermissionHint": { "m": "macOS może ostrzec o obejściu ochrony systemu i aplikacji. HonkPass używa tego uprawnienia tylko na żądanie, aby znaleźć i wypełnić aktywne pole. Wyszukiwanie, kopiowanie i autouzupełnianie systemowe działają bez niego." },
   "hpSSHOnce": { "m": "Zezwól raz" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Nie można bezpiecznie zmienić pliku. Sprawdź go i spróbuj ponownie." },
   "hpDefaultSSHAgent": { "m": "Używaj HonkPass jako domyślnego agenta SSH" },
   "hpDefaultSSHAgentHint": { "m": "Dotyczy nowo uruchomionych aplikacji, które używają domyślnego agenta SSH." },
+  "hpEnforceDefaultSSHAgent": { "m": "Zachowaj HonkPass jako domyślnego agenta SSH" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Podczas działania HonkPass przywraca swój adres, nawet jeśli zmieni go inny agent. Aby zastosować zmianę, uruchom ponownie otwarte aplikacje." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Wypełnij dane logowania" },
   "hpOtherVaultAccounts": { "m": "Inne konta w sejfie" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass proponuje autouzupełnianie, gdy adres spełnia tę regułę." },
   "hpVaultSyncInterval": { "m": "Odstęp między synchronizacjami w tle" },
   "hpGravatarHint": { "m": "HonkPass wysyła do serwisu Gravatar skrót SHA-256 Twojego adresu e-mail, aby pobrać zdjęcie profilowe." },
-  "hpMenuBarLeftClick": { "m": "Otwieraj okno główne lewym przyciskiem myszy na ikonie na pasku menu" },
+  "hpStartInMenuBar": { "m": "Uruchamiaj tylko na pasku menu" },
+  "hpMenuBarLeftClick": { "m": "Pokazuj lub ukrywaj okno główne kliknięciem lewego przycisku myszy" },
   "hpBetaUpdates": { "m": "Otrzymuj aktualizacje beta" },
   "hpUpdateMode": { "m": "Aktualizacje" },
   "hpUpdateManual": { "m": "Ręcznie" },
@@ -149,6 +156,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nowy układ sejfu" },
+  "hpNewVaultLayoutHint": { "m": "Rodzaje elementów i ulubione znajdziesz pod polem wyszukiwania. Foldery możesz przypiąć do panelu bocznego." },
+  "hpShowFolderTree": { "m": "Pokaż całe drzewo folderów" },
+  "hpPinFolder": { "m": "Przypnij folder" },
+  "hpUnpinFolder": { "m": "Odepnij folder" },
+  "hpPinned": { "m": "Przypięte" },
   "honkpassQuickName": {
     "m": "Nazwa użytkownika"
   },

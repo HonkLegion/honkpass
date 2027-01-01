@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Datu noplūžu datubāzē sakritība netika atrasta." },
+  "hpBreachCheckFailed": { "m": "Neizdevās pabeigt paroles noplūdes pārbaudi." },
+  "hpTemporarySettings": { "m": "Saglabātie iestatījumi nav pieejami. Ir ieslēgta pagaidu aizsardzība. Lai mēģinātu vēlreiz, atbloķējiet krātuvi vēlreiz." },
+  "hpServerOffline": { "m": "Sinhronizācija ir apturēta. Pirms atkārtotas pierakstīšanās pārbaudiet HTTPS adresi." },
   "hpFillPermissionTitle": { "m": "Aizpildīšana citās lietotnēs" },
   "hpFillPermissionHint": { "m": "macOS var brīdināt par sistēmas un lietotņu aizsardzības apiešanu. HonkPass izmanto šo atļauju, lai atrastu un aizpildītu aktīvo lauku tikai pēc jūsu pieprasījuma. Meklēšana, kopēšana un macOS automātiskā aizpilde darbojas arī bez tās." },
   "hpSSHOnce": { "m": "Atļaut vienreiz" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Failu nevar droši mainīt. Pārbaudiet to un mēģiniet vēlreiz." },
   "hpDefaultSSHAgent": { "m": "Izmantot HonkPass kā noklusējuma SSH aģentu" },
   "hpDefaultSSHAgentHint": { "m": "Attiecas uz tikko palaistām lietotnēm, kas izmanto noklusējuma SSH aģentu." },
+  "hpEnforceDefaultSSHAgent": { "m": "Paturēt HonkPass kā noklusējuma SSH aģentu" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Kamēr HonkPass darbojas, tas atjauno savu adresi pat tad, ja to maina cits aģents. Lai izmaiņas stātos spēkā, restartējiet atvērtās lietotnes." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Aizpildīt pieteikšanās datus" },
   "hpOtherVaultAccounts": { "m": "Citi konti glabātavā" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Automātiskā aizpilde tiek piedāvāta, ja adrese atbilst šim noteikumam." },
   "hpVaultSyncInterval": { "m": "Fona sinhronizācijas intervāls" },
   "hpGravatarHint": { "m": "HonkPass nosūta pakalpojumam Gravatar jūsu e-pasta adreses SHA-256 jaucējvērtību, lai iegūtu jūsu profila attēlu." },
-  "hpMenuBarLeftClick": { "m": "Atvērt galveno logu ar kreiso klikšķi uz izvēļņu joslas ikonas" },
+  "hpStartInMenuBar": { "m": "Palaist tikai izvēļņu joslā" },
+  "hpMenuBarLeftClick": { "m": "Rādīt vai paslēpt galveno logu ar kreiso klikšķi" },
   "hpBetaUpdates": { "m": "Saņemt beta atjauninājumus" },
   "hpUpdateMode": { "m": "Atjauninājumi" },
   "hpUpdateManual": { "m": "Manuāli" },
@@ -149,6 +156,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Jauns glabātavas izkārtojums" },
+  "hpNewVaultLayoutHint": { "m": "Ierakstu veidi un izlase atrodas zem meklēšanas lauka. Mapes varat piespraust sānjoslai." },
+  "hpShowFolderTree": { "m": "Rādīt visu mapju koku" },
+  "hpPinFolder": { "m": "Piespraust mapi" },
+  "hpUnpinFolder": { "m": "Atspraust mapi" },
+  "hpPinned": { "m": "Piespraustās" },
   "honkpassQuickName": {
     "m": "Lietotājvārds"
   },

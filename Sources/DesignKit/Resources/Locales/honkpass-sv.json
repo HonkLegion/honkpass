@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Ingen träff i databasen över dataläckor." },
+  "hpBreachCheckFailed": { "m": "Kontrollen av läckta lösenord kunde inte slutföras." },
+  "hpTemporarySettings": { "m": "Sparade inställningar är inte tillgängliga. Tillfälligt skydd är aktivt. Lås upp igen för att försöka på nytt." },
+  "hpServerOffline": { "m": "Synkroniseringen är pausad. Kontrollera HTTPS-adressen innan du loggar in igen." },
   "hpFillPermissionTitle": { "m": "Fylla i andra appar" },
   "hpFillPermissionHint": { "m": "macOS kan varna för att system- och appskyddet kringgås. HonkPass använder behörigheten för att hitta och fylla i det aktiva fältet bara när du ber om det. Sökning, kopiering och autofyll i macOS fungerar utan den." },
   "hpSSHOnce": { "m": "Tillåt en gång" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Filen kan inte ändras säkert. Kontrollera den och försök igen." },
   "hpDefaultSSHAgent": { "m": "Använd HonkPass som standardagent för SSH" },
   "hpDefaultSSHAgentHint": { "m": "Gäller nystartade appar som använder standardagenten för SSH." },
+  "hpEnforceDefaultSSHAgent": { "m": "Behåll HonkPass som standardagent för SSH" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Så länge HonkPass körs återställer appen sin adress även om en annan agent ändrar den. Starta om öppna appar så att ändringen träder i kraft." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Fyll i inloggning" },
   "hpOtherVaultAccounts": { "m": "Andra konton i valvet" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Autofyll föreslås när adressen matchar den här regeln." },
   "hpVaultSyncInterval": { "m": "Intervall för bakgrundssynkronisering" },
   "hpGravatarHint": { "m": "HonkPass skickar en SHA-256-hash av din e-postadress till Gravatar för att hämta din profilbild." },
-  "hpMenuBarLeftClick": { "m": "Öppna huvudfönstret med ett vänsterklick på menyradssymbolen" },
+  "hpStartInMenuBar": { "m": "Starta endast i menyraden" },
+  "hpMenuBarLeftClick": { "m": "Visa eller dölj huvudfönstret med ett vänsterklick" },
   "hpBetaUpdates": { "m": "Ta emot betauppdateringar" },
   "hpUpdateMode": { "m": "Uppdateringar" },
   "hpUpdateManual": { "m": "Manuellt" },
@@ -146,6 +153,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Ny layout för valvet" },
+  "hpNewVaultLayoutHint": { "m": "Objekttyper och favoriter finns under sökfältet. Du kan fästa mappar i sidofältet." },
+  "hpShowFolderTree": { "m": "Visa hela mappträdet" },
+  "hpPinFolder": { "m": "Fäst mapp" },
+  "hpUnpinFolder": { "m": "Lossa mapp" },
+  "hpPinned": { "m": "Fästa" },
   "honkpassQuickName": {
     "m": "Användarnamn"
   },

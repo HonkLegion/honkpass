@@ -363,12 +363,12 @@ struct ItemActions {
                 if count > 0 {
                     navigation.toasts.show(.warning, message: BWText["passwordExposed", String(count)])
                 } else {
-                    navigation.toasts.show(.success, message: BWText["passwordSafe"])
+                    navigation.toasts.show(.success, message: BWText["hpBreachNoMatch"])
                 }
             } catch EngineError.invalidState {
                 // The vault has locked meanwhile.
             } catch {
-                navigation.toasts.show(.error, message: BWText["errorOccurred"])
+                navigation.toasts.show(.error, message: BWText["hpBreachCheckFailed"])
             }
         }
     }

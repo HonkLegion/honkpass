@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Não foram encontradas correspondências na base de dados de fugas de dados." },
+  "hpBreachCheckFailed": { "m": "Não foi possível concluir a verificação de fugas da palavra-passe." },
+  "hpTemporarySettings": { "m": "As definições guardadas não estão disponíveis. Estão ativas proteções temporárias. Desbloqueie novamente para tentar de novo." },
+  "hpServerOffline": { "m": "Sincronização em pausa. Verifique o endereço HTTPS antes de voltar a iniciar sessão." },
   "hpFillPermissionTitle": { "m": "Preenchimento noutras aplicações" },
   "hpFillPermissionHint": { "m": "O macOS pode avisar que a proteção do sistema e das aplicações foi contornada. O HonkPass usa esta permissão apenas a pedido para encontrar e preencher o campo ativo. A pesquisa, a cópia e o preenchimento automático do macOS funcionam sem ela." },
   "hpSSHOnce": { "m": "Permitir uma vez" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Não é possível alterar o ficheiro em segurança. Verifique-o e tente novamente." },
   "hpDefaultSSHAgent": { "m": "Utilizar o HonkPass como agente SSH predefinido" },
   "hpDefaultSSHAgentHint": { "m": "Aplica-se às aplicações iniciadas posteriormente que utilizem o agente SSH predefinido." },
+  "hpEnforceDefaultSSHAgent": { "m": "Manter o HonkPass como agente SSH predefinido" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Enquanto estiver em execução, o HonkPass repõe o seu endereço mesmo que outro agente o altere. Reinicie as aplicações abertas para aplicar a alteração." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Preencher credenciais" },
   "hpOtherVaultAccounts": { "m": "Outras contas no cofre" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "O HonkPass sugere o preenchimento automático quando o endereço corresponde a esta regra." },
   "hpVaultSyncInterval": { "m": "Intervalo de sincronização em segundo plano" },
   "hpGravatarHint": { "m": "O HonkPass envia ao Gravatar um hash SHA-256 do seu endereço de e-mail para obter a sua imagem de perfil." },
-  "hpMenuBarLeftClick": { "m": "Abrir a janela principal com um clique esquerdo no ícone da barra de menus" },
+  "hpStartInMenuBar": { "m": "Iniciar apenas na barra de menus" },
+  "hpMenuBarLeftClick": { "m": "Mostrar ou ocultar a janela principal com um clique esquerdo" },
   "hpBetaUpdates": { "m": "Receber atualizações beta" },
   "hpUpdateMode": { "m": "Atualizações" },
   "hpUpdateManual": { "m": "Manualmente" },
@@ -125,6 +132,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nova disposição do cofre" },
+  "hpNewVaultLayoutHint": { "m": "Os tipos de itens e os favoritos aparecem abaixo do campo de pesquisa. Pode afixar pastas na barra lateral." },
+  "hpShowFolderTree": { "m": "Mostrar toda a árvore de pastas" },
+  "hpPinFolder": { "m": "Afixar pasta" },
+  "hpUnpinFolder": { "m": "Desafixar pasta" },
+  "hpPinned": { "m": "Afixadas" },
   "honkpassQuickName": {
     "m": "Nome de utilizador"
   },

@@ -1,8 +1,10 @@
 import AppKit
+import CryptoKit
 import DesignKit
 import Foundation
 import EngineLive
 import Observation
+import VaultModel
 
 /// What the user has set for the app on this Mac, for every account: how it looks and how its
 /// windows behave. The settings the engine acts on are `EngineSettings`.
@@ -151,6 +153,12 @@ final class AppPreferences {
     }
     @ObservationIgnored var onRunsInBackgroundChanged: (() -> Void)?
 
+    var startsInMenuBar: Bool {
+        didSet { defaults?.set(startsInMenuBar, forKey: Key.startsInMenuBar) }
+    }
+
+    var shouldStartInMenuBar: Bool { runsInBackground && startsInMenuBar }
+
     var opensWindowOnLeftClick: Bool {
         didSet { defaults?.set(opensWindowOnLeftClick, forKey: Key.opensWindowOnLeftClick) }
     }
@@ -184,6 +192,44 @@ final class AppPreferences {
         didSet { defaults?.set(sideNavigationWidth, forKey: Key.sideNavigationWidth) }
     }
 
+    var usesNewVaultLayout: Bool {
+        didSet { defaults?.set(usesNewVaultLayout, forKey: Key.usesNewVaultLayout) }
+    }
+
+    /// Keep the tree preference when switching back to the original layout.
+    var showsFolderTree: Bool {
+        didSet { defaults?.set(showsFolderTree, forKey: Key.showsFolderTree) }
+    }
+
+    /// Store only folder IDs under an opaque account scope. A server may share
+    /// its host with a second instance mounted at a different base path.
+    private var pinnedFolders: [String: [String]] {
+        didSet { defaults?.set(pinnedFolders, forKey: Key.pinnedFolders) }
+    }
+
+    private func folderScope(for account: Account) -> String {
+        let server = account.serverURL
+        let scheme = server.scheme?.lowercased() ?? ""
+        let host = server.host()?.lowercased() ?? ""
+        let port = server.port ?? (scheme == "https" ? 443 : 80)
+        var path = server.path(percentEncoded: true)
+        while path.last == "/" { path.removeLast() }
+        let scope = [scheme, host, String(port), path, account.id].joined(separator: "\u{0}")
+        return Data(SHA256.hash(data: Data(scope.utf8))).base64EncodedString()
+    }
+
+    func pinnedFolderIDs(for account: Account) -> Set<String> {
+        Set(pinnedFolders[folderScope(for: account)] ?? [])
+    }
+
+    func togglePinnedFolder(_ id: String, for account: Account) {
+        guard !id.isEmpty else { return }
+        let scope = folderScope(for: account)
+        var ids = Set(pinnedFolders[scope] ?? [])
+        if !ids.insert(id).inserted { ids.remove(id) }
+        pinnedFolders[scope] = ids.isEmpty ? nil : ids.sorted()
+    }
+
     /// nil in test and picture runs, which must leave no trace in the user's preferences.
     @ObservationIgnored private let defaults: UserDefaults?
     /// A picture run fixes the appearance on the command line; the theme then changes nothing.
@@ -196,12 +242,16 @@ final class AppPreferences {
         static let isAlwaysOnTop = "PassVault.alwaysOnTop"
         static let hidesGeneratorNudge = "PassVault.hidesGeneratorNudge"
         static let sideNavigationWidth = "PassVault.sideNavigationWidth"
+        static let usesNewVaultLayout = "HonkPass.usesNewVaultLayout"
+        static let showsFolderTree = "HonkPass.showsFolderTree"
+        static let pinnedFolders = "HonkPass.pinnedFolders"
         static let quickAccessShortcut = "PassVault.quickAccessShortcut"
         static let isQuickAccessShortcutOn = "PassVault.isQuickAccessShortcutOn"
         static let isFillShortcutOn = "PassVault.isFillShortcutOn"
         static let allowsScreenshots = "PassVault.allowsScreenshots"
         static let fillShortcut = "PassVault.fillShortcut"
         static let runsInBackground = "PassVault.runsInBackground"
+        static let startsInMenuBar = "HonkPass.startsInMenuBar"
         static let opensWindowOnLeftClick = "HonkPass.opensWindowOnLeftClick"
         static let showsQuickCopyActions = "PassVault.showsQuickCopyActions"
     }
@@ -219,6 +269,9 @@ final class AppPreferences {
         isAlwaysOnTop = defaults?.bool(forKey: Key.isAlwaysOnTop) ?? false
         hidesGeneratorNudge = defaults?.bool(forKey: Key.hidesGeneratorNudge) ?? false
         sideNavigationWidth = defaults?.object(forKey: Key.sideNavigationWidth) as? Double
+        usesNewVaultLayout = defaults?.bool(forKey: Key.usesNewVaultLayout) ?? false
+        showsFolderTree = defaults?.bool(forKey: Key.showsFolderTree) ?? false
+        pinnedFolders = defaults?.dictionary(forKey: Key.pinnedFolders) as? [String: [String]] ?? [:]
         // A stored shortcut that cannot be read, or is none, is the usual one again.
         let stored = defaults?.data(forKey: Key.quickAccessShortcut).flatMap { try? JSONDecoder().decode(BWKeyShortcut.self, from: $0) }
         quickAccessShortcut = stored.flatMap { $0.isValid ? $0 : nil } ?? .quickAccess
@@ -228,6 +281,7 @@ final class AppPreferences {
         allowsScreenshots = (defaults?.object(forKey: Key.allowsScreenshots) as? Bool) ?? true
         // The defaults of the reference: in the background, and one copy button ("combined").
         runsInBackground = (defaults?.object(forKey: Key.runsInBackground) as? Bool) ?? true
+        startsInMenuBar = defaults?.bool(forKey: Key.startsInMenuBar) ?? false
         opensWindowOnLeftClick = defaults?.bool(forKey: Key.opensWindowOnLeftClick) ?? false
         showsQuickCopyActions = defaults?.bool(forKey: Key.showsQuickCopyActions) ?? false
         let storedFill = defaults?.data(forKey: Key.fillShortcut).flatMap { try? JSONDecoder().decode(BWKeyShortcut.self, from: $0) }

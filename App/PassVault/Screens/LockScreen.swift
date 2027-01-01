@@ -128,6 +128,9 @@ struct LockScreen: View {
                 askForTouchIDAtStart()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            if note.object is MainWindow { askForTouchIDAtStart() }
+        }
         // The first lock screen after a start is over: a later lock does not ask by itself.
         .onDisappear { model.hasAskedForTouchIDAtStart = true }
     }
@@ -191,7 +194,7 @@ struct LockScreen: View {
     /// system comes by itself, once after a start, and only for a window the user looks at.
     private func askForTouchIDAtStart() {
         guard !model.hasAskedForTouchIDAtStart, model.state.settings.asksForBiometricsOnStart, option == .touchID,
-              NSApp.isActive else { return }
+              NSApp.isActive, NSApp.keyWindow is MainWindow else { return }
         model.hasAskedForTouchIDAtStart = true
         unlockWithTouchID()
     }
@@ -275,7 +278,26 @@ struct LockScreen: View {
     }
 }
 
-/// The items of the menu of accounts, and what they do.
+/// Both account footers use the engine's cached photo and fall back to initials.
+struct AccountAvatar<Content: View>: View {
+    let model: AppModel
+    let account: Account
+    @ViewBuilder let content: (NSImage?) -> Content
+    @State private var photo: (account: Account, image: NSImage)?
+
+    var body: some View {
+        let enabled = model.state.settings.usesGravatar && model.state.session == .unlocked(account)
+        let requested = enabled ? account : nil
+        content(photo?.account == requested ? photo?.image : nil)
+            .task(id: requested) {
+                photo = nil
+                guard let requested, let data = await model.accountAvatar(), !Task.isCancelled,
+                      let image = NSImage(data: data) else { return }
+                photo = (requested, image)
+            }
+    }
+}
+
 /// The account at the bottom of the side navigation: the avatar, in the open navigation with
 /// the address and the server, in a border. It opens the menu of the accounts, which the
 /// reference opens from the avatar of the header (PLAN.md, "Differences from the reference").
@@ -285,20 +307,15 @@ struct AccountNavButton: View {
     /// Set, it opens the menu. For a picture of it.
     var opensMenu = false
     @Binding var isMenuOpen: Bool
-    @State private var avatar: NSImage?
 
     var body: some View {
-        NavAccountButton(name: model.state.accountName, email: account.email, id: account.id, image: avatar) { isMenuOpen = true }
-            .bwMenu(isOpen: $isMenuOpen) { AccountSwitcher.items(model: model, hasAccount: true) }
-            .onChange(of: opensMenu, initial: true) {
-                if opensMenu { isMenuOpen = true }
-            }
-            .task(id: model.state.settings.usesGravatar ? account.id : "") {
-                avatar = nil
-                let data = await model.accountAvatar()
-                guard !Task.isCancelled else { return }
-                avatar = data.flatMap(NSImage.init(data:))
-            }
+        AccountAvatar(model: model, account: account) { image in
+            NavAccountButton(name: model.state.accountName, email: account.email, id: account.id, image: image) { isMenuOpen = true }
+        }
+        .bwMenu(isOpen: $isMenuOpen) { AccountSwitcher.items(model: model, hasAccount: true) }
+        .onChange(of: opensMenu, initial: true) {
+            if opensMenu { isMenuOpen = true }
+        }
     }
 }
 

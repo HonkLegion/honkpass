@@ -84,12 +84,6 @@
 	<string>$(HONKPASS_SOURCE_SHA256)</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<!-- A self-hosted server on this Mac or the local network may use plain HTTP, as in Bitwarden. -->
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>SUFeedURL</key>

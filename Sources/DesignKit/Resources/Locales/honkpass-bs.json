@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Nema podudaranja u bazi procurjelih podataka." },
+  "hpBreachCheckFailed": { "m": "Nije moguće dovršiti provjeru curenja lozinke." },
+  "hpTemporarySettings": { "m": "Sačuvane postavke nisu dostupne. Privremena zaštita je aktivna. Ponovo otključajte za novi pokušaj." },
+  "hpServerOffline": { "m": "Sinhronizacija je pauzirana. Provjerite HTTPS adresu prije ponovne prijave." },
   "hpFillPermissionTitle": { "m": "Popunjavanje u drugim aplikacijama" },
   "hpFillPermissionHint": { "m": "macOS može upozoriti na zaobilaženje zaštite sistema i aplikacija. HonkPass koristi ovu dozvolu samo na vaš zahtjev da pronađe i popuni aktivno polje. Pretraga, kopiranje i automatsko popunjavanje u sistemu macOS rade i bez nje." },
   "hpSSHOnce": { "m": "Dozvoli jednom" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Datoteku nije moguće sigurno izmijeniti. Provjerite je i pokušajte ponovo." },
   "hpDefaultSSHAgent": { "m": "Koristi HonkPass kao zadani SSH agent" },
   "hpDefaultSSHAgentHint": { "m": "Primjenjuje se na novopokrenute aplikacije koje koriste zadani SSH agent." },
+  "hpEnforceDefaultSSHAgent": { "m": "Zadrži HonkPass kao zadani SSH agent" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Dok radi, HonkPass vraća svoju adresu čak i ako je drugi agent promijeni. Ponovo pokrenite otvorene aplikacije da bi promjena stupila na snagu." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Popuni podatke za prijavu" },
   "hpOtherVaultAccounts": { "m": "Ostali računi u trezoru" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Automatsko popunjavanje se nudi kada adresa odgovara ovom pravilu." },
   "hpVaultSyncInterval": { "m": "Interval sinhronizacije u pozadini" },
   "hpGravatarHint": { "m": "HonkPass šalje servisu Gravatar SHA-256 sažetak vaše adrese e-pošte kako bi pronašao vašu profilnu sliku." },
-  "hpMenuBarLeftClick": { "m": "Otvori glavni prozor lijevim klikom na ikonu u traci menija" },
+  "hpStartInMenuBar": { "m": "Pokreni samo u traci menija" },
+  "hpMenuBarLeftClick": { "m": "Prikaži ili sakrij glavni prozor lijevim klikom" },
   "hpBetaUpdates": { "m": "Primaj beta ažuriranja" },
   "hpUpdateMode": { "m": "Ažuriranja" },
   "hpUpdateManual": { "m": "Ručno" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Novi raspored trezora" },
+  "hpNewVaultLayoutHint": { "m": "Vrste stavki i omiljene stavke pronaći ćete ispod polja za pretragu. Foldere možete zakačiti na bočnu traku." },
+  "hpShowFolderTree": { "m": "Prikaži cijelo stablo foldera" },
+  "hpPinFolder": { "m": "Zakači folder" },
+  "hpUnpinFolder": { "m": "Otkači folder" },
+  "hpPinned": { "m": "Zakačeni" },
   "honkpassQuickName": {
     "m": "Korisničko ime"
   },

@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Non se atoparon coincidencias na base de datos de filtracións." },
+  "hpBreachCheckFailed": { "m": "Non se puido completar a comprobación de filtracións do contrasinal." },
+  "hpTemporarySettings": { "m": "Os axustes gardados non están dispoñibles. As proteccións temporais están activas. Desbloquea de novo para volver tentalo." },
+  "hpServerOffline": { "m": "Sincronización en pausa. Verifica o enderezo HTTPS antes de volver iniciar sesión." },
   "hpFillPermissionTitle": { "m": "Encher noutras aplicacións" },
   "hpFillPermissionHint": { "m": "macOS pode avisar de que se omite a protección do sistema e das aplicacións. HonkPass usa este permiso para localizar e encher o campo activo só cando o solicitas. A busca, a copia e o enchido automático de macOS funcionan sen el." },
   "hpSSHOnce": { "m": "Permitir unha vez" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Non se pode modificar o ficheiro con seguridade. Revíseo e ténteo de novo." },
   "hpDefaultSSHAgent": { "m": "Usar HonkPass como axente SSH predeterminado" },
   "hpDefaultSSHAgentHint": { "m": "Aplícase ás aplicacións iniciadas despois do cambio que usan o axente SSH predeterminado." },
+  "hpEnforceDefaultSSHAgent": { "m": "Manter HonkPass como axente SSH predeterminado" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Mentres está en execución, HonkPass restablece o seu enderezo aínda que outro axente o cambie. Reinicia as aplicacións abertas para aplicar o cambio." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Encher os datos de acceso" },
   "hpOtherVaultAccounts": { "m": "Outras contas da caixa forte" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass ofrece o enchido automático cando o enderezo cumpre esta regra." },
   "hpVaultSyncInterval": { "m": "Intervalo de sincronización en segundo plano" },
   "hpGravatarHint": { "m": "HonkPass envía a Gravatar un resumo SHA-256 do teu enderezo de correo para obter a túa imaxe de perfil." },
-  "hpMenuBarLeftClick": { "m": "Abrir a xanela principal cun clic esquerdo na icona da barra de menús" },
+  "hpStartInMenuBar": { "m": "Iniciar só na barra de menús" },
+  "hpMenuBarLeftClick": { "m": "Amosar ou agochar a xanela principal cun clic esquerdo" },
   "hpBetaUpdates": { "m": "Recibir actualizacións beta" },
   "hpUpdateMode": { "m": "Actualizacións" },
   "hpUpdateManual": { "m": "Manualmente" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Novo deseño do cofre" },
+  "hpNewVaultLayoutHint": { "m": "Os tipos de elementos e os favoritos aparecen debaixo do campo de busca. Podes fixar cartafoles na barra lateral." },
+  "hpShowFolderTree": { "m": "Amosar toda a árbore de cartafoles" },
+  "hpPinFolder": { "m": "Fixar cartafol" },
+  "hpUnpinFolder": { "m": "Desfixar cartafol" },
+  "hpPinned": { "m": "Fixados" },
   "honkpassQuickName": {
     "m": "Nome de usuario"
   },

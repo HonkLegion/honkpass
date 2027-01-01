@@ -20,12 +20,15 @@ public struct PwnedPasswords: PasswordLeaksPort {
         // The service then pads its answer, so that its size says nothing about the range.
         request.setValue("true", forHTTPHeaderField: "Add-Padding")
         request.setValue(ClientIdentity.userAgent, forHTTPHeaderField: "User-Agent")
-        let (data, status) = try await http.send(request)
-        // An error page must not read as "no ending matches".
-        guard (200..<300).contains(status), data.count <= 4_194_304, let answer = String(data: data, encoding: .utf8) else {
-            throw EngineError.server("The leaked password service answered with HTTP \(status).")
+        let (data, status) = try await http.send(request, maximumBytes: 4_194_304)
+        return try Self.count(of: hash.ending, data: data, status: status)
+    }
+
+    static func count(of ending: String, data: Data, status: Int) throws -> Int {
+        guard status == 200, let answer = String(data: data, encoding: .utf8) else {
+            throw EngineError.server("The leaked password check could not be completed.")
         }
-        return Self.count(of: hash.ending, in: answer)
+        return try count(of: ending, in: answer)
     }
 
     /// The SHA-1 of the password in upper-case hexadecimal: its first five characters and the rest.
@@ -35,11 +38,26 @@ public struct PwnedPasswords: PasswordLeaksPort {
     }
 
     /// The answer has one line "ENDING:COUNT" for each known hash of the range.
-    static func count(of ending: String, in answer: String) -> Int {
-        for line in answer.split(whereSeparator: \.isNewline) {
-            let parts = line.split(separator: ":", maxSplits: 1)
-            if parts.count == 2, parts[0] == ending { return Int(parts[1].trimmingCharacters(in: .whitespaces)) ?? 0 }
+    static func count(of ending: String, in answer: String) throws -> Int {
+        let invalid = EngineError.server("The leaked password service returned an invalid range.")
+        var lines = answer.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r\n" }
+        if lines.last?.isEmpty == true { lines.removeLast() }
+        guard !lines.isEmpty else { throw invalid }
+        var seen = Set<Substring>()
+        var matches = 0
+        var hasRecord = false
+        // Validate the entire range, including padding and any records following a match.
+        for line in lines {
+            let parts = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2, parts[0].utf8.count == 35,
+                  parts[0].utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) }),
+                  parts[1].utf8.allSatisfy({ (48...57).contains($0) }), let count = Int(parts[1]),
+                  seen.insert(parts[0]).inserted else { throw invalid }
+            if count > 0 { hasRecord = true }
+            if parts[0] == ending { matches = count }
         }
-        return 0
+        // Zeroes are padding. They cannot establish that the service sent a real range.
+        guard hasRecord else { throw invalid }
+        return matches
     }
 }

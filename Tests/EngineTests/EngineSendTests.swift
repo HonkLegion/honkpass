@@ -25,6 +25,9 @@ import VaultModel
         #expect(link == "https://vault.example/#/send/fake-access-\(id)/fake-key-\(id)")
         try await engine.copySendLink(of: id)
         #expect(await handles.clipboard.text == link)
+        #expect(await handles.clipboard.wasSensitive)
+        await engine.clearPendingClipboard()
+        #expect(await handles.clipboard.text == nil)
 
         // A change keeps the password the form does not name.
         var draft = SendDraft(send)
@@ -45,6 +48,35 @@ import VaultModel
         #expect(await engine.state.vault.sends.isEmpty)
         await #expect(throws: EngineError.notFound) { try await engine.deleteSend(id: id) }
         await #expect(throws: EngineError.notFound) { _ = try await engine.send(id: id) }
+    }
+
+    @Test(arguments: [false, true])
+    func sendLinksRespectClipboardClearingAndNewerCopies(restricted: Bool) async throws {
+        let clock = ManualClock()
+        let (engine, handles) = try await makeUnlockedEngine(clock: clock)
+        let id = try await engine.saveSend(SendDraft(type: .text, name: "Example", text: "shared", deletionDate: day,
+                                                    recipients: restricted ? ["guest@example.test"] : nil))
+        var settings = await engine.state.settings
+        settings.clipboardClearing = .after(seconds: 10)
+        try await engine.setSettings(settings)
+        try await engine.copySendLink(of: id)
+        try #require(await handles.clipboard.wasSensitive)
+        await clock.waitForSleeper()
+        clock.advance(by: .seconds(10))
+        for _ in 0..<500 where await handles.clipboard.text != nil { await Task.yield() }
+        #expect(await handles.clipboard.text == nil)
+
+        try await engine.copySendLink(of: id)
+        await handles.clipboard.copy("newer", isSensitive: false)
+        await engine.clearPendingClipboard()
+        #expect(await handles.clipboard.text == "newer")
+        settings.clipboardClearing = .never
+        try await engine.setSettings(settings)
+        try await engine.copySendLink(of: id)
+        await engine.clearPendingClipboard()
+        #expect(await handles.clipboard.wasSensitive)
+        let link = try await engine.sendLink(of: id)
+        #expect(await handles.clipboard.text == link)
     }
 
     @Test func aFileSendTakesItsFileOnceAndKeepsIt() async throws {

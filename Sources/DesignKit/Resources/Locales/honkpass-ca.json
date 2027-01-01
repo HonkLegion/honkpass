@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "No s’ha trobat cap coincidència a la base de dades de filtracions." },
+  "hpBreachCheckFailed": { "m": "No s’ha pogut completar la comprovació de filtracions de la contrasenya." },
+  "hpTemporarySettings": { "m": "La configuració desada no està disponible. Les proteccions temporals estan actives. Torna a desbloquejar per tornar-ho a provar." },
+  "hpServerOffline": { "m": "Sincronització en pausa. Verifica l’adreça HTTPS abans de tornar a iniciar sessió." },
   "hpFillPermissionTitle": { "m": "Emplenament en altres apps" },
   "hpFillPermissionHint": { "m": "El macOS pot avisar que s’omet la protecció del sistema i de les apps. El HonkPass usa aquest permís per trobar i emplenar el camp actiu només quan ho demanes. La cerca, la còpia i l’emplenament automàtic del macOS funcionen sense el permís." },
   "hpSSHOnce": { "m": "Permet una vegada" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "No es pot modificar el fitxer de manera segura. Reviseu-lo i torneu-ho a provar." },
   "hpDefaultSSHAgent": { "m": "Fes servir el HonkPass com a agent SSH per defecte" },
   "hpDefaultSSHAgentHint": { "m": "S’aplica a les aplicacions que s’acaben d’iniciar i fan servir l’agent SSH per defecte." },
+  "hpEnforceDefaultSSHAgent": { "m": "Mantén el HonkPass com a agent SSH per defecte" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Mentre està en marxa, el HonkPass restableix la seva adreça encara que un altre agent la canviï. Torna a obrir les aplicacions perquè s’apliqui el canvi." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Emplena les credencials" },
   "hpOtherVaultAccounts": { "m": "Altres comptes de la caixa forta" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "S’ofereix l’emplenament automàtic quan l’adreça compleix aquesta regla." },
   "hpVaultSyncInterval": { "m": "Interval de sincronització en segon pla" },
   "hpGravatarHint": { "m": "El HonkPass envia a Gravatar una empremta SHA-256 de la vostra adreça electrònica per obtenir la imatge de perfil." },
-  "hpMenuBarLeftClick": { "m": "Obre la finestra principal amb un clic esquerre a la icona de la barra de menús" },
+  "hpStartInMenuBar": { "m": "Inicia només a la barra de menús" },
+  "hpMenuBarLeftClick": { "m": "Mostra o amaga la finestra principal amb un clic esquerre" },
   "hpBetaUpdates": { "m": "Rep actualitzacions beta" },
   "hpUpdateMode": { "m": "Actualitzacions" },
   "hpUpdateManual": { "m": "Manualment" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nova disposició de la caixa forta" },
+  "hpNewVaultLayoutHint": { "m": "Els tipus d’elements i els preferits apareixen sota el camp de cerca. Pots fixar carpetes a la barra lateral." },
+  "hpShowFolderTree": { "m": "Mostra tot l’arbre de carpetes" },
+  "hpPinFolder": { "m": "Fixa la carpeta" },
+  "hpUnpinFolder": { "m": "Desfixa la carpeta" },
+  "hpPinned": { "m": "Fixades" },
   "honkpassQuickName": {
     "m": "Nom d'usuari"
   },

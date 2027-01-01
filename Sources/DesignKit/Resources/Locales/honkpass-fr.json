@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Aucune correspondance dans la base des fuites de données." },
+  "hpBreachCheckFailed": { "m": "Impossible de terminer la vérification des fuites de mot de passe." },
+  "hpTemporarySettings": { "m": "Les réglages enregistrés sont indisponibles. Des protections temporaires sont actives. Déverrouillez à nouveau pour réessayer." },
+  "hpServerOffline": { "m": "Synchronisation en pause. Vérifiez l’adresse HTTPS avant de vous reconnecter." },
   "hpFillPermissionTitle": { "m": "Remplissage dans les autres apps" },
   "hpFillPermissionHint": { "m": "macOS peut signaler un contournement de la protection du système et des apps. HonkPass utilise cette autorisation pour trouver et remplir le champ actif à votre demande. La recherche, la copie et le remplissage automatique de macOS fonctionnent sans elle." },
   "hpSSHOnce": { "m": "Autoriser une fois" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Impossible de modifier le fichier en toute sécurité. Vérifiez-le et réessayez." },
   "hpDefaultSSHAgent": { "m": "Utiliser HonkPass comme agent SSH par défaut" },
   "hpDefaultSSHAgentHint": { "m": "S’applique aux applications qui utilisent l’agent SSH par défaut après leur lancement." },
+  "hpEnforceDefaultSSHAgent": { "m": "Garder HonkPass comme agent SSH par défaut" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Tant que HonkPass est actif, il rétablit son adresse même si un autre agent la modifie. Relancez les applications ouvertes pour appliquer le changement." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Remplir les identifiants" },
   "hpOtherVaultAccounts": { "m": "Autres comptes du coffre" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass propose le remplissage automatique lorsque l’adresse correspond à cette règle." },
   "hpVaultSyncInterval": { "m": "Intervalle de synchronisation en arrière-plan" },
   "hpGravatarHint": { "m": "HonkPass envoie à Gravatar une empreinte SHA-256 de votre adresse e-mail pour récupérer votre photo de profil." },
-  "hpMenuBarLeftClick": { "m": "Ouvrir la fenêtre principale d’un clic gauche sur l’icône de la barre des menus" },
+  "hpStartInMenuBar": { "m": "Démarrer uniquement dans la barre des menus" },
+  "hpMenuBarLeftClick": { "m": "Afficher ou masquer la fenêtre principale d’un clic gauche" },
   "hpBetaUpdates": { "m": "Recevoir les mises à jour bêta" },
   "hpUpdateMode": { "m": "Mises à jour" },
   "hpUpdateManual": { "m": "Manuellement" },
@@ -146,6 +153,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nouvelle disposition du coffre" },
+  "hpNewVaultLayoutHint": { "m": "Les types d’éléments et les favoris se trouvent sous le champ de recherche. Vous pouvez épingler des dossiers à la barre latérale." },
+  "hpShowFolderTree": { "m": "Afficher toute l’arborescence des dossiers" },
+  "hpPinFolder": { "m": "Épingler le dossier" },
+  "hpUnpinFolder": { "m": "Désépingler le dossier" },
+  "hpPinned": { "m": "Épinglés" },
   "honkpassQuickName": {
     "m": "Nom d’utilisateur"
   },

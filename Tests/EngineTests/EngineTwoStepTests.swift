@@ -7,6 +7,27 @@ import VaultModel
 @Suite struct EngineTwoStepTests {
     let account = FakeAccount.demoWithTwoStep
 
+    @Test func insecureServerNeverStartsAnAuthenticationFlow() async throws {
+        let (ports, handles) = EnginePorts.fake(account)
+        let engine = Engine(ports: ports)
+        await engine.start()
+        // The next actual prelogin will consume this failure.
+        await handles.server.failNext(.serverUnreachable)
+        let insecure = try #require(URL(string: "http://192.168.10.1"))
+        await #expect(throws: EngineError.self) {
+            try await engine.logIn(server: insecure, email: account.email, masterPassword: account.masterPassword)
+        }
+        await #expect(throws: EngineError.invalidState) {
+            try await engine.submitTwoStepCode("123456", method: .authenticator, rememberDevice: false)
+        }
+        await #expect(throws: EngineError.invalidState) { try await engine.sendTwoStepEmail() }
+        #expect(await handles.server.logInProofs.isEmpty)
+        #expect(await handles.server.twoStepEmailCount == 0)
+        await #expect(throws: EngineError.serverUnreachable) {
+            try await engine.logIn(server: account.server, email: account.email, masterPassword: account.masterPassword)
+        }
+    }
+
     @Test func initialSyncKeepsChallengeUntilUnlockedStateIsPublished() async throws {
         let (engine, handles) = try await makeWaitingEngine()
         let stream = await engine.states()

@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Ez da bat-etortzerik aurkitu datu-ihesen datu-basean." },
+  "hpBreachCheckFailed": { "m": "Ezin izan da pasahitzaren ihesen egiaztapena osatu." },
+  "hpTemporarySettings": { "m": "Gordetako ezarpenak ez daude erabilgarri. Behin-behineko babesa aktibo dago. Desblokeatu berriro beste saiakera bat egiteko." },
+  "hpServerOffline": { "m": "Sinkronizazioa etenda dago. Egiaztatu HTTPS helbidea saioa berriro hasi aurretik." },
   "hpFillPermissionTitle": { "m": "Beste aplikazio batzuetan betetzea" },
   "hpFillPermissionHint": { "m": "macOSek sistemaren eta aplikazioen babesa saihesten dela ohartaraz dezake. HonkPassek zuk eskatzean soilik erabiltzen du baimen hau eremu aktiboa aurkitu eta betetzeko. Bilaketak, kopiatzeak eta macOSen betetze automatikoak baimenik gabe ere funtzionatzen dute." },
   "hpSSHOnce": { "m": "Baimendu behin" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Ezin da fitxategia segurtasunez aldatu. Egiaztatu eta saiatu berriro." },
   "hpDefaultSSHAgent": { "m": "Erabili HonkPass SSH agente lehenetsi gisa" },
   "hpDefaultSSHAgentHint": { "m": "SSH agente lehenetsia erabiltzen duten abiarazi berri diren aplikazioei aplikatzen zaie." },
+  "hpEnforceDefaultSSHAgent": { "m": "Mantendu HonkPass SSH agente lehenetsi gisa" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Martxan dagoen bitartean, HonkPass-ek bere helbidea leheneratzen du, beste agente batek aldatzen badu ere. Aldaketa aplikatzeko, berrabiarazi irekita dauden aplikazioak." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Bete saioa hasteko datuak" },
   "hpOtherVaultAccounts": { "m": "Kutxa gotorreko beste kontuak" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Helbidea arau honekin bat datorrenean eskaintzen da betetze automatikoa." },
   "hpVaultSyncInterval": { "m": "Atzeko planoko sinkronizazioaren tartea" },
   "hpGravatarHint": { "m": "HonkPass-ek zure helbide elektronikoaren SHA-256 laburpena bidaltzen dio Gravatarri zure profileko irudia lortzeko." },
-  "hpMenuBarLeftClick": { "m": "Ireki leiho nagusia menu-barrako ikonoan ezkerreko botoiarekin klik eginez" },
+  "hpStartInMenuBar": { "m": "Abiarazi menu-barran soilik" },
+  "hpMenuBarLeftClick": { "m": "Erakutsi edo ezkutatu leiho nagusia ezkerreko botoiarekin klik eginez" },
   "hpBetaUpdates": { "m": "Jaso beta eguneratzeak" },
   "hpUpdateMode": { "m": "Eguneratzeak" },
   "hpUpdateManual": { "m": "Eskuz" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Kutxa gotorraren diseinu berria" },
+  "hpNewVaultLayoutHint": { "m": "Elementu motak eta gogokoak bilaketa-eremuaren azpian daude. Karpetak alboko barran aingura ditzakezu." },
+  "hpShowFolderTree": { "m": "Erakutsi karpeta-zuhaitz osoa" },
+  "hpPinFolder": { "m": "Ainguratu karpeta" },
+  "hpUnpinFolder": { "m": "Kendu karpetaren aingura" },
+  "hpPinned": { "m": "Ainguratuak" },
   "honkpassQuickName": {
     "m": "Erabiltzaile izena"
   },

@@ -293,6 +293,7 @@ App/PassVault/LegalInformation.swift
 App/PassVault/LogInFlow.swift
 App/PassVault/MainMenu.swift
 App/PassVault/MainWindowController.swift
+App/PassVault/NavigationSamples.swift
 App/PassVault/PassVault.entitlements
 App/PassVault/QuickAccess.swift
 App/PassVault/RootView.swift
@@ -325,6 +326,7 @@ App/PassVault/Screens/SetPinDialog.swift
 App/PassVault/Screens/SettingsDialog.swift
 App/PassVault/Screens/ShortcutDialog.swift
 App/PassVault/Screens/TwoStepScreen.swift
+App/PassVault/Screens/VaultBrowser.swift
 App/PassVault/Screens/VaultScreen.swift
 App/PassVault/Screens/WebsiteIcon.swift
 App/PassVault/Screens/WindowTopBar.swift
@@ -598,6 +600,7 @@ Tests/EngineLiveTests/GeneratorTests.swift
 Tests/EngineLiveTests/GravatarTests.swift
 Tests/EngineLiveTests/IdleWatchTests.swift
 Tests/EngineLiveTests/LocalServerTests.swift
+Tests/EngineLiveTests/MacClipboardTests.swift
 Tests/EngineLiveTests/OpenSSHConfigurationTests.swift
 Tests/EngineLiveTests/OrganizationServerTests.swift
 Tests/EngineLiveTests/PwnedPasswordsTests.swift

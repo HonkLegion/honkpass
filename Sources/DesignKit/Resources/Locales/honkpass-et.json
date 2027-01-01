@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Andmelekkete andmebaasist vastet ei leitud." },
+  "hpBreachCheckFailed": { "m": "Parooli lekkekontrolli ei saanud lõpule viia." },
+  "hpTemporarySettings": { "m": "Salvestatud sätted pole saadaval. Ajutine kaitse on aktiivne. Uuesti proovimiseks ava hoidla lukk uuesti." },
+  "hpServerOffline": { "m": "Sünkroonimine on peatatud. Kontrolli enne järgmist sisselogimist HTTPS-aadressi." },
   "hpFillPermissionTitle": { "m": "Täitmine teistes rakendustes" },
   "hpFillPermissionHint": { "m": "macOS võib hoiatada süsteemi ja rakenduste kaitsest möödumise eest. HonkPass kasutab luba aktiivse välja leidmiseks ja täitmiseks ainult sinu soovil. Otsing, kopeerimine ja macOS-i automaattäitmine toimivad ka ilma loata." },
   "hpSSHOnce": { "m": "Luba üks kord" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Faili ei saa turvaliselt muuta. Kontrolli seda ja proovi uuesti." },
   "hpDefaultSSHAgent": { "m": "Kasuta HonkPassi vaikimisi SSH-agendina" },
   "hpDefaultSSHAgentHint": { "m": "Kehtib äsja käivitatud rakendustele, mis kasutavad vaikimisi SSH-agenti." },
+  "hpEnforceDefaultSSHAgent": { "m": "Hoia HonkPass vaikimisi SSH-agendina" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Töötamise ajal taastab HonkPass oma aadressi isegi siis, kui mõni teine agent seda muudab. Muudatuse rakendamiseks taaskäivita avatud rakendused." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Täida sisselogimisandmed" },
   "hpOtherVaultAccounts": { "m": "Muud kontod hoidlas" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass pakub automaattäitmist, kui aadress vastab sellele reeglile." },
   "hpVaultSyncInterval": { "m": "Taustal sünkroonimise intervall" },
   "hpGravatarHint": { "m": "HonkPass saadab Gravatarile sinu e-posti aadressi SHA-256 räsi, et leida sinu profiilipilt." },
-  "hpMenuBarLeftClick": { "m": "Ava peaaken vasakklõpsuga menüüriba ikoonil" },
+  "hpStartInMenuBar": { "m": "Käivita ainult menüüribal" },
+  "hpMenuBarLeftClick": { "m": "Kuva või peida peaaken vasakklõpsuga" },
   "hpBetaUpdates": { "m": "Võta vastu beetavärskendusi" },
   "hpUpdateMode": { "m": "Uuendused" },
   "hpUpdateManual": { "m": "Käsitsi" },
@@ -146,6 +153,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Hoidla uus paigutus" },
+  "hpNewVaultLayoutHint": { "m": "Kirjete tüübid ja lemmikud leiad otsinguvälja alt. Saad kaustu külgribale kinnitada." },
+  "hpShowFolderTree": { "m": "Näita kogu kaustapuud" },
+  "hpPinFolder": { "m": "Kinnita kaust" },
+  "hpUnpinFolder": { "m": "Vabasta kaust" },
+  "hpPinned": { "m": "Kinnitatud" },
   "honkpassQuickName": {
     "m": "Kasutajanimi"
   },

@@ -78,8 +78,9 @@ public enum EngineNotice: String, Sendable, Codable, Equatable {
     case sessionExpired
     /// The stored account could not be read. The engine starts logged out and leaves the files alone.
     case storedAccountUnreadable
-    /// The stored settings or the stored PIN could not be read. The defaults are in force and
-    /// the PIN is off until it is set again.
+    /// The local copy stays available. A new server address requires user confirmation.
+    case serverRequiresHTTPS
+    /// Temporary protective settings apply until a successful read.
     case storedSettingsUnreadable
     /// The place for the account on this Mac could not be opened. The account is kept in memory
     /// only and a restart forgets the log-in.

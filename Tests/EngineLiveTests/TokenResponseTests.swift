@@ -165,12 +165,28 @@ import Testing
         #expect(!KeyDerivation.argon2id(iterations: 6, memory: .max, parallelism: 4).isSupported(forNetworkLogin: false))
     }
 
-    @Test func plainHTTPIsAcceptedForLocalServersOnly() {
-        let accepted = ["https://vault.example.com", "https://vault.example.com/base", "http://localhost:8642",
-                        "http://127.0.0.1:8642", "http://192.168.1.10", "http://[::1]", "http://[fd00::1]", "http://nas.local", "http://vaultwarden"]
-        let refused = ["http://vault.example.com", "ftp://vault.example.com", "https://user:secret@vault.example.com",
-                       "https://vault.example.com/?x=1", "vault.example.com", "http://[2001:db8::1]", "http://3221225985", "http://0xc0000201"]
-        for url in accepted { #expect(HTTPClient.isAcceptable(URL(string: url)!), "\(url)") }
-        for url in refused { #expect(!HTTPClient.isAcceptable(URL(string: url)!), "\(url)") }
+    @Test func serverSelectionAndAuthenticatedRequestsUseTheSameTransportPolicy() throws {
+        var accepted = ["https://vault.example.com", "https://vault.example.com/base", "https://nas.local:8443"]
+        var refused = ["http://vault.example.com", "ftp://vault.example.com", "https://user:secret@vault.example.com",
+                       "https://vault.example.com/?x=1", "https://vault.example.com/#test", "vault.example.com",
+                       "http://[2001:db8::1]", "http://3221225985", "http://0xc0000201", "http://192.168.1.10",
+                       "http://10.1.1.1", "http://172.16.0.1", "http://[fd00::1]", "http://[fe80::1]",
+                       "http://nas.local", "http://vaultwarden", "http://localhost.example", "http://127.0.0.2"]
+        let loopback = ["http://localhost:8642", "http://127.0.0.1:8642", "http://[::1]"]
+        #if DEBUG
+        accepted += loopback
+        #else
+        refused += loopback
+        #endif
+        for value in accepted {
+            let url = try #require(URL(string: value))
+            #expect(VaultwardenServer.accepts(url))
+            _ = try HTTPClient.request("GET", url, "api/sync", accessToken: "synthetic")
+        }
+        for value in refused {
+            let url = try #require(URL(string: value))
+            #expect(!VaultwardenServer.accepts(url))
+            #expect(throws: EngineError.self) { _ = try HTTPClient.request("GET", url, "api/sync", accessToken: "synthetic") }
+        }
     }
 }

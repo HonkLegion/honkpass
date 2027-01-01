@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Ingen treff i databasen over datalekkasjar." },
+  "hpBreachCheckFailed": { "m": "Kontrollen av lekne passord kunne ikkje fullførast." },
+  "hpTemporarySettings": { "m": "Lagra innstillingar er utilgjengelege. Mellombels vern er aktivt. Lås opp att for å prøve på nytt." },
+  "hpServerOffline": { "m": "Synkroniseringa er sett på pause. Kontroller HTTPS-adressa før du loggar på att." },
   "hpFillPermissionTitle": { "m": "Utfylling i andre appar" },
   "hpFillPermissionHint": { "m": "macOS kan varsle om at system- og appvernet blir omgått. HonkPass brukar berre løyvet til å finne og fylle ut det aktive feltet når du ber om det. Søk, kopiering og automatisk utfylling i macOS fungerer utan løyvet." },
   "hpSSHOnce": { "m": "Tillat éin gong" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Kan ikkje endra fila trygt. Kontroller henne og prøv igjen." },
   "hpDefaultSSHAgent": { "m": "Bruk HonkPass som standard SSH-agent" },
   "hpDefaultSSHAgentHint": { "m": "Gjeld for nystarta appar som bruker standard SSH-agent." },
+  "hpEnforceDefaultSSHAgent": { "m": "Hald på HonkPass som standard SSH-agent" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Så lenge HonkPass køyrer, gjenopprettar han adressa si sjølv om ein annan agent endrar henne. Start opne appar på nytt for at endringa skal tre i kraft." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Fyll ut innlogging" },
   "hpOtherVaultAccounts": { "m": "Andre kontoar i kvelvet" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "Autoutfylling blir føreslått når adressa samsvarar med denne regelen." },
   "hpVaultSyncInterval": { "m": "Intervall for synkronisering i bakgrunnen" },
   "hpGravatarHint": { "m": "HonkPass sender ein SHA-256-hash av e-postadressa di til Gravatar for å hente profilbiletet ditt." },
-  "hpMenuBarLeftClick": { "m": "Opne hovudvindauget med eit venstreklikk på symbolet i menylinja" },
+  "hpStartInMenuBar": { "m": "Start berre i menylinja" },
+  "hpMenuBarLeftClick": { "m": "Vis eller gøym hovudvindauget med eit venstreklikk" },
   "hpBetaUpdates": { "m": "Ta imot betaoppdateringar" },
   "hpUpdateMode": { "m": "Oppdateringar" },
   "hpUpdateManual": { "m": "Manuelt" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nytt oppsett for kvelvet" },
+  "hpNewVaultLayoutHint": { "m": "Elementtypar og favorittar finn du under søkjefeltet. Du kan feste mapper i sidepanelet." },
+  "hpShowFolderTree": { "m": "Vis heile mappetreet" },
+  "hpPinFolder": { "m": "Fest mappe" },
+  "hpUnpinFolder": { "m": "Løysne mappe" },
+  "hpPinned": { "m": "Festa" },
   "honkpassQuickName": {
     "m": "Brukarnamn"
   },

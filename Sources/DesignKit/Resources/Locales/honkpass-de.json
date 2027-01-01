@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Kein Treffer in der Datenbank bekannter Datenlecks." },
+  "hpBreachCheckFailed": { "m": "Die Prüfung auf Passwortlecks konnte nicht abgeschlossen werden." },
+  "hpTemporarySettings": { "m": "Gespeicherte Einstellungen sind nicht verfügbar. Vorübergehende Schutzmaßnahmen sind aktiv. Zum erneuten Laden nochmals entsperren." },
+  "hpServerOffline": { "m": "Synchronisierung pausiert. Prüfen Sie vor der nächsten Anmeldung die HTTPS-Adresse." },
   "hpFillPermissionTitle": { "m": "Ausfüllen in anderen Apps" },
   "hpFillPermissionHint": { "m": "macOS kann auf das Umgehen des System- und App-Schutzes hinweisen. HonkPass nutzt diese Berechtigung nur auf Wunsch, um das aktive Feld zu finden und auszufüllen. Suchen, Kopieren und das automatische Ausfüllen von macOS funktionieren auch ohne sie." },
   "hpSSHOnce": { "m": "Einmal erlauben" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Die Datei lässt sich nicht sicher ändern. Prüfen Sie sie und versuchen Sie es erneut." },
   "hpDefaultSSHAgent": { "m": "HonkPass als Standard-SSH-Agent verwenden" },
   "hpDefaultSSHAgentHint": { "m": "Gilt für neu gestartete Apps, die den Standard-SSH-Agenten verwenden." },
+  "hpEnforceDefaultSSHAgent": { "m": "HonkPass als Standard-SSH-Agent beibehalten" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Solange HonkPass läuft, stellt es seine Adresse wieder her, auch wenn ein anderer Agent sie ändert. Starte geöffnete Apps neu, damit die Änderung wirksam wird." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Anmeldedaten ausfüllen" },
   "hpOtherVaultAccounts": { "m": "Weitere Konten im Tresor" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass bietet das automatische Ausfüllen an, wenn die Adresse dieser Regel entspricht." },
   "hpVaultSyncInterval": { "m": "Intervall für die Hintergrundsynchronisierung" },
   "hpGravatarHint": { "m": "HonkPass sendet einen SHA-256-Hash deiner E-Mail-Adresse an Gravatar, um dein Profilbild abzurufen." },
-  "hpMenuBarLeftClick": { "m": "Hauptfenster per Linksklick auf das Menüleistensymbol öffnen" },
+  "hpStartInMenuBar": { "m": "Nur in der Menüleiste starten" },
+  "hpMenuBarLeftClick": { "m": "Hauptfenster per Linksklick ein- oder ausblenden" },
   "hpBetaUpdates": { "m": "Beta-Updates erhalten" },
   "hpUpdateMode": { "m": "Updates" },
   "hpUpdateManual": { "m": "Manuell" },
@@ -149,6 +156,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Neues Tresorlayout" },
+  "hpNewVaultLayoutHint": { "m": "Eintragstypen und Favoriten finden Sie unter dem Suchfeld. Sie können Ordner an die Seitenleiste anheften." },
+  "hpShowFolderTree": { "m": "Vollständigen Ordnerbaum anzeigen" },
+  "hpPinFolder": { "m": "Ordner anheften" },
+  "hpUnpinFolder": { "m": "Ordner lösen" },
+  "hpPinned": { "m": "Angeheftet" },
   "honkpassQuickName": {
     "m": "Benutzername"
   },

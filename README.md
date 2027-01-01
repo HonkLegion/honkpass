@@ -21,9 +21,18 @@ HonkPass is an independent, unofficial client. It is not affiliated with Bitward
 - Signed application updates through Sparkle.
 
 With background mode enabled, closing the main window hides the Dock icon and keeps HonkPass in the menu bar.
-In Settings → General, you can have a left click on the menu bar icon open the main window.
-By default it opens the menu. Right-click and Control-click always open the menu.
+Settings → General offers two optional shortcuts when background mode is enabled. Both are off by default.
+You can start HonkPass in the menu bar without opening a window or showing a Dock icon.
+This works independently of Open at Login. You can also use a left click on the menu bar icon to show
+or hide the main window without closing an editor. By default a left click opens the menu.
+Right-click and Control-click always open the menu.
 Quick Access opens in the center of the screen and closes when it loses focus.
+
+In Settings → Appearance, turn on **New vault layout** to move item types and favorites below search.
+The Send section above Tools gives direct access to All, Text, and File.
+Open **My folders** to pin folders to the sidebar, or turn on **Show the full folder tree** in Appearance.
+Both switches take effect immediately. The original layout is the default.
+HonkPass remembers the layout on this Mac and stores folder pins separately for each account and server.
 
 For account pictures, HonkPass sends a SHA-256 hash of the account email address to Gravatar. You can turn off Gravatar in Settings.
 
@@ -143,6 +152,11 @@ An explicit OpenSSH `IdentityAgent` setting or a shell override takes precedence
 When the agent stops, HonkPass restores the previous value unless another app changed it.
 If macOS assigns its SSH agent a new launchd address, HonkPass keeps your selection
 and restores the new address when it stops.
+Enable **Keep HonkPass as the default SSH agent** to reclaim the address even if
+another agent takes over. This option is off by default. While the HonkPass socket is
+listening, it checks on wake, when HonkPass becomes active and every 30 seconds.
+It saves the latest displaced address and restores it on shutdown if HonkPass still owns the setting.
+Restart clients that started with the wrong address. This option does not change shell or OpenSSH configuration.
 Turn off the default option to keep HonkPass from selecting itself when the agent starts again.
 
 For a persistent OpenSSH rule, select Configure automatically in Settings > SSH.
@@ -191,6 +205,9 @@ HonkPass locks the vault during the update and retains the stored accounts and p
 
 Use synthetic data and the local Vaultwarden server for development.
 The server runs at `http://localhost:8642` and uses the synthetic accounts in `support/vaultwarden/`.
+Debug builds allow HTTP only on localhost, 127.0.0.1 and ::1. Release builds require HTTPS for every
+Vaultwarden server. Previously saved HTTP accounts remain available offline. Confirm the HTTPS
+address with the server administrator before signing in again. HonkPass never rewrites a saved server URL.
 Docker must run before you start the server.
 
 ```fish

@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "V zbirki razkritih podatkov ni zadetkov." },
+  "hpBreachCheckFailed": { "m": "Preverjanja razkritja gesla ni bilo mogoče dokončati." },
+  "hpTemporarySettings": { "m": "Shranjene nastavitve niso na voljo. Začasna zaščita je aktivna. Za ponovni poskus znova odklenite trezor." },
+  "hpServerOffline": { "m": "Sinhronizacija je začasno ustavljena. Pred ponovno prijavo preverite naslov HTTPS." },
   "hpFillPermissionTitle": { "m": "Izpolnjevanje v drugih aplikacijah" },
   "hpFillPermissionHint": { "m": "macOS lahko opozori na obhod zaščite sistema in aplikacij. HonkPass uporablja to dovoljenje le na vašo zahtevo, da poišče in izpolni aktivno polje. Iskanje, kopiranje in samodejno izpolnjevanje v macOS delujejo tudi brez njega." },
   "hpSSHOnce": { "m": "Dovoli enkrat" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Datoteke ni mogoče varno spremeniti. Preverite jo in poskusite znova." },
   "hpDefaultSSHAgent": { "m": "Uporabi HonkPass kot privzetega agenta SSH" },
   "hpDefaultSSHAgentHint": { "m": "Velja za na novo zagnane aplikacije, ki uporabljajo privzetega agenta SSH." },
+  "hpEnforceDefaultSSHAgent": { "m": "Ohrani HonkPass kot privzetega agenta SSH" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Med delovanjem HonkPass obnovi svoj naslov, tudi če ga spremeni drug agent. Da sprememba začne veljati, znova zaženite odprte aplikacije." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Izpolni podatke za prijavo" },
   "hpOtherVaultAccounts": { "m": "Drugi računi v trezorju" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass ponudi samodejno izpolnjevanje, ko naslov ustreza temu pravilu." },
   "hpVaultSyncInterval": { "m": "Interval sinhronizacije v ozadju" },
   "hpGravatarHint": { "m": "HonkPass pošlje storitvi Gravatar zgoščeno vrednost SHA-256 vašega e-poštnega naslova, da poišče vašo profilno sliko." },
-  "hpMenuBarLeftClick": { "m": "Odpri glavno okno z levim klikom na ikono v menijski vrstici" },
+  "hpStartInMenuBar": { "m": "Zaženi samo v menijski vrstici" },
+  "hpMenuBarLeftClick": { "m": "Prikaži ali skrij glavno okno z levim klikom" },
   "hpBetaUpdates": { "m": "Prejemaj posodobitve beta" },
   "hpUpdateMode": { "m": "Posodobitve" },
   "hpUpdateManual": { "m": "Ročno" },
@@ -152,6 +159,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nova postavitev trezorja" },
+  "hpNewVaultLayoutHint": { "m": "Vrste vnosov in priljubljene vnose najdete pod iskalnim poljem. Mape lahko pripnete v stransko vrstico." },
+  "hpShowFolderTree": { "m": "Prikaži celotno drevo map" },
+  "hpPinFolder": { "m": "Pripni mapo" },
+  "hpUnpinFolder": { "m": "Odpni mapo" },
+  "hpPinned": { "m": "Pripete" },
   "honkpassQuickName": {
     "m": "Uporabniško ime"
   },

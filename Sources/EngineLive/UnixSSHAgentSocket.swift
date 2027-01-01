@@ -78,7 +78,9 @@ public final class UnixSSHAgentSocket: SSHAgentPort {
         Thread.detachNewThread { [weak self] in
             self?.accept(on: listener, generation: generation, requests: requests)
         }
-        await defaultAgent?.socketDidStart()
+        await defaultAgent?.socketDidStart { [weak self] in
+            self?.ownsSocket(generation) == true
+        }
     }
 
     public func stop() async {
@@ -108,6 +110,16 @@ public final class UnixSSHAgentSocket: SSHAgentPort {
 
     private func isCurrent(_ generation: Int) -> Bool {
         state.withLock { $0.generation == generation }
+    }
+
+    /// A listener can outlive its directory entry. Never advertise a replacement socket.
+    private func ownsSocket(_ generation: Int) -> Bool {
+        var found = stat()
+        guard lstat(path, &found) == 0, found.st_mode & S_IFMT == S_IFSOCK else { return false }
+        return state.withLock { running in
+            running.generation == generation && running.listener >= 0
+                && running.file?.device == found.st_dev && running.file?.inode == found.st_ino
+        }
     }
 
     // MARK: Clients

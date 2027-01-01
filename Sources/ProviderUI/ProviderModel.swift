@@ -138,9 +138,16 @@ public final class ProviderModel {
     public private(set) var targets: [AutoFillLogin] = []
     /// The login whose passkey would be replaced: the user is asked first.
     public private(set) var overwriting: AutoFillLogin?
-    /// The user typed the PIN of the vault for this request, or opened the vault with Touch
-    /// ID from here, which verifies them as the question of the system would.
-    private var hasUnlockedHere = false
+    /// Only the direct answer to our PIN or Touch ID request can authorize this operation.
+    private var unlockProof: UUID?
+    private var passkeyOperation: PasskeyOperation? {
+        switch request {
+        case .choosePasskey(let question), .passkey(_, let question):
+            .assertion(rpID: question.rpID, clientDataHash: question.clientDataHash)
+        case .newPasskey(let registration): registration.operation
+        case .chooseLogin, .login: nil
+        }
+    }
     /// What the question of the system says the app wants to do when it asks for Touch ID.
     private let touchIDReason: String
     /// Touch ID was asked for from this window. The window asks by itself only once, and not
@@ -226,10 +233,10 @@ public final class ProviderModel {
         switch status.vault {
         case .unlocked: await proceed()
         case .locked:
-            hasUnlockedHere = false
+            unlockProof = nil
             screen = .locked(account: status.account, withPin: status.canUnlockWithPin, withTouchID: status.canUnlockWithTouchID)
         case .loggedOut:
-            hasUnlockedHere = false
+            unlockProof = nil
             screen = .loggedOut
         }
     }
@@ -257,7 +264,7 @@ public final class ProviderModel {
                                                                          allowedCredentialIDs: question.allowedCredentialIDs)) else { return }
             passkeys = found
             if found.count == 1, !found[0].asksForMasterPassword,
-               question.userVerification == .required || hasUnlockedHere {
+               question.userVerification == .required || unlockProof != nil {
                 // Required verification or unlocking here collects consent. Otherwise the
                 // user must select the passkey, even when there is only one.
                 await sign(with: found[0].itemID, username: found[0].username, question, wasChosenHere: false)
@@ -271,7 +278,7 @@ public final class ProviderModel {
                 return
             }
             targets = found
-            if found.isEmpty, request.userVerification == .required || hasUnlockedHere {
+            if found.isEmpty, request.userVerification == .required || unlockProof != nil {
                 await register(request, into: nil)
             } else {
                 // Creating a credential still needs consent when verification is optional.
@@ -286,7 +293,7 @@ public final class ProviderModel {
     /// Selection gives consent, but never claims that the user was verified.
     /// nil means that the user cancelled the system prompt.
     private func isUserVerified(_ wanted: PasskeyUserVerification, for purpose: Verification) async -> Bool? {
-        if hasUnlockedHere { return true }
+        if unlockProof != nil { return true }
         guard wanted == .required else { return false }
         return await actions.verifyUser(purpose)
     }
@@ -298,9 +305,11 @@ public final class ProviderModel {
         }
         guard !isFinished else { return }
         guard isVerified || question.userVerification != .required else { return finish(.failed) }
-        let request = PasskeyAssertionRequest(rpID: question.rpID, clientDataHash: question.clientDataHash,
+        var request = PasskeyAssertionRequest(rpID: question.rpID, clientDataHash: question.clientDataHash,
                                               allowedCredentialIDs: question.allowedCredentialIDs, itemID: itemID,
                                               userVerification: question.userVerification, isUserVerified: isVerified)
+        request.unlockProof = unlockProof
+        unlockProof = nil
         switch await asking.ask(.passkeyAssertion(request)) {
         case .passkeyAssertion(let assertion):
             finish(.assertion(assertion))
@@ -322,6 +331,8 @@ public final class ProviderModel {
         var request = request
         request.itemID = login?.itemID
         request.isUserVerified = isVerified
+        request.unlockProof = unlockProof
+        unlockProof = nil
         switch await asking.ask(.registerPasskey(request)) {
         case .passkeyRegistration(let registration):
             finish(.registration(registration))
@@ -407,7 +418,7 @@ public final class ProviderModel {
         let typed = pin
         Task {
             defer { isBusy = false }
-            switch await asking.ask(.unlock(pin: typed)) {
+            switch await asking.ask(.unlock(pin: typed, passkey: passkeyOperation)) {
             case .failure(.wrongPin):
                 problem = .wrongPin
             case .failure(.pinUnavailable):
@@ -419,7 +430,7 @@ public final class ProviderModel {
             case let answer:
                 if case .status(let status) = answer, status.vault == .unlocked {
                     pin = ""
-                    hasUnlockedHere = true
+                    unlockProof = status.unlockProof
                 }
                 await settle(answer)
             }
@@ -437,14 +448,14 @@ public final class ProviderModel {
         userActions += 1
         Task {
             defer { isBusy = false }
-            switch await asking.ask(.unlockWithTouchID(reason: touchIDReason)) {
+            switch await asking.ask(.unlockWithTouchID(reason: touchIDReason, passkey: passkeyOperation)) {
             case .failure(.touchIDFailed):
                 // The key is gone or opens nothing any more: the next look says what is left.
                 let answer = await asking.ask(.status)
                 await settle(answer)
                 if case .locked = screen { problem = .touchIDFailed }
             case let answer:
-                if case .status(let status) = answer, status.vault == .unlocked { hasUnlockedHere = true }
+                if case .status(let status) = answer, status.vault == .unlocked { unlockProof = status.unlockProof }
                 await settle(answer)
             }
         }

@@ -49,11 +49,13 @@ private struct LaunchctlSSHAgentEnvironment: SSHAgentEnvironment {
 public actor DefaultSSHAgent {
     public struct Status: Equatable, Sendable {
         public let isSelected: Bool
+        public let isEnforced: Bool
         public let isListening: Bool
         public let hasError: Bool
 
-        public init(isSelected: Bool = false, isListening: Bool = false, hasError: Bool = false) {
+        public init(isSelected: Bool = false, isEnforced: Bool = false, isListening: Bool = false, hasError: Bool = false) {
             self.isSelected = isSelected
+            self.isEnforced = isEnforced
             self.isListening = isListening
             self.hasError = hasError
         }
@@ -62,13 +64,17 @@ public actor DefaultSSHAgent {
     struct Selection: Codable, Equatable, Sendable {
         var previous: String?
         var ownsValue: Bool
+        /// Older installations have no such key. Only an explicit true enables enforcement.
+        var enforce: Bool?
 
-        /// A new login session may give Apple's agent a different launchd directory.
-        /// Match both full paths so a custom agent still wins over our preference.
-        func isAppleRotation(to current: String?) -> Bool {
-            guard let previous, let current, previous != current else { return false }
+        /// macOS can restore the same agent or give it a different launchd directory.
+        /// launchd can clear the address before restoring Apple's socket.
+        func isAppleAgentReturning(at current: String?) -> Bool {
+            guard let current else { return false }
             let listener = #/\/(?:private\/)?(?:var\/run|tmp)\/com\.apple\.launchd\.[A-Za-z0-9]+\/Listeners/#
-            return previous.wholeMatch(of: listener) != nil && current.wholeMatch(of: listener) != nil
+            guard current.wholeMatch(of: listener) != nil else { return false }
+            guard let previous, !previous.isEmpty else { return true }
+            return previous.wholeMatch(of: listener) != nil
         }
     }
 
@@ -78,7 +84,10 @@ public actor DefaultSSHAgent {
     private let save: @Sendable (Selection?) -> Void
     private let onChange: @Sendable (Status) -> Void
     private var selection: Selection?
-    private var isListening = false
+    private let checkInterval: Duration
+    private var monitor: Task<Void, Never>?
+    private var listenerIsCurrent: (@Sendable () -> Bool)?
+    private var isListening: Bool { listenerIsCurrent?() == true }
     private var isQuitting = false
     public private(set) var status = Status()
 
@@ -92,19 +101,23 @@ public actor DefaultSSHAgent {
     }
 
     init(path: String, environment: any SSHAgentEnvironment, selection: Selection? = nil,
+         checkInterval: Duration = .seconds(30),
          save: @escaping @Sendable (Selection?) -> Void = { _ in },
          onChange: @escaping @Sendable (Status) -> Void = { _ in }) {
         self.path = path
         self.environment = environment
         self.selection = selection
+        self.checkInterval = checkInterval
         self.save = save
         self.onChange = onChange
-        status = Status(isSelected: selection != nil)
+        status = Status(isSelected: selection != nil, isEnforced: selection?.enforce == true)
     }
+
+    deinit { monitor?.cancel() }
 
     /// Recover after an unclean exit, before the engine starts the socket.
     public func prepareForLaunch() {
-        update { try release(keepSelection: true) }
+        update(notify: true) { try release(keepSelection: true) }
     }
 
     public func setAsDefault(_ enabled: Bool) {
@@ -118,41 +131,57 @@ public actor DefaultSSHAgent {
                     try claim(previous: previous)
                 }
             } else {
+                // Even if launchctl fails to restore the previous address, stop reclaiming it.
+                if var selected = selection, selected.enforce == true {
+                    selected.enforce = nil
+                    store(selected)
+                }
                 try release(keepSelection: false)
             }
         }
     }
 
-    public func refresh() {
-        guard isListening, let selection else { return }
+    public func setEnforced(_ enabled: Bool) {
+        guard var selected = selection, !isQuitting else { return }
         update {
-            let current = try environment.socketPath()
-            guard current != path else { return }
-            if selection.isAppleRotation(to: current) {
-                try claim(previous: current)
-            } else {
-                store(nil)
-            }
+            if enabled && !isListening { throw Failure.socketUnavailable }
+            selected.enforce = enabled ? true : nil
+            store(selected)
+            if enabled { try reconcile() }
         }
     }
 
-    func socketDidStart() {
+    public func refresh() {
+        guard listenerIsCurrent != nil, selection != nil else { return }
+        update { try reconcile() }
+    }
+
+    public func refreshIfEnforced() {
+        guard selection?.enforce == true, !Task.isCancelled else { return }
+        refresh()
+    }
+
+    func socketDidStart(isCurrent: @escaping @Sendable () -> Bool = { true }) {
         guard !isQuitting else { return }
-        isListening = true
-        update {
-            guard let selection else { return }
-            let current = try environment.socketPath()
-            if current == path { return }
-            guard current == selection.previous || current == nil || selection.isAppleRotation(to: current) else {
-                store(nil)
-                return
-            }
-            try claim(previous: current)
+        listenerIsCurrent = isCurrent
+        update { try reconcile(starting: true) }
+    }
+
+    private func reconcile(starting: Bool = false) throws {
+        guard let selection else { return }
+        guard isListening else { throw Failure.socketUnavailable }
+        let current = try environment.socketPath()
+        guard current != path else { return }
+        guard selection.enforce == true || current?.isEmpty != false || selection.isAppleAgentReturning(at: current)
+                || (starting && current == selection.previous) else {
+            store(nil)
+            return
         }
+        try claim(previous: current)
     }
 
     func socketWillStop() {
-        isListening = false
+        listenerIsCurrent = nil
         update { try release(keepSelection: true) }
     }
 
@@ -162,9 +191,10 @@ public actor DefaultSSHAgent {
     }
 
     private func claim(previous: String?) throws {
+        guard isListening else { throw Failure.socketUnavailable }
         let oldSelection = selection
         // Keep the restore value even if the app stops between the write and the reply.
-        store(Selection(previous: previous, ownsValue: true))
+        store(Selection(previous: previous, ownsValue: true, enforce: selection?.enforce))
         do {
             try environment.setSocketPath(path)
         } catch {
@@ -181,9 +211,9 @@ public actor DefaultSSHAgent {
             let current = try environment.socketPath()
             if current == path {
                 try environment.setSocketPath(selection.previous)
-            } else if selection.isAppleRotation(to: current) {
+            } else if selection.enforce == true || selection.isAppleAgentReturning(at: current) {
                 selection.previous = current
-            } else if current != nil, current != selection.previous {
+            } else if current?.isEmpty == false, current != selection.previous {
                 store(nil)
                 return
             }
@@ -197,10 +227,33 @@ public actor DefaultSSHAgent {
         selection = value
     }
 
-    private func update(_ operation: () throws -> Void) {
-        let hasError = (try? operation()) == nil
-        status = Status(isSelected: selection != nil, isListening: isListening, hasError: hasError)
-        onChange(status)
+    private func update(notify: Bool = false, _ operation: () throws -> Void) {
+        let failed = (try? operation()) == nil
+        // The socket may have been replaced while launchctl was reading or writing.
+        // Check once more before going idle and never leave our stale address behind.
+        let listening = isListening
+        let lostSocket = listenerIsCurrent != nil && !listening
+        if lostSocket && selection?.ownsValue == true {
+            try? release(keepSelection: true)
+        }
+        let next = Status(isSelected: selection != nil, isEnforced: selection?.enforce == true,
+                          isListening: listening, hasError: failed || lostSocket)
+        if notify || next != status {
+            status = next
+            onChange(next)
+        }
+        if !next.isEnforced || !next.isListening {
+            monitor?.cancel()
+            monitor = nil
+        } else if monitor == nil {
+            monitor = Task { [weak self, checkInterval] in
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: checkInterval) } catch { return }
+                    guard let self else { return }
+                    await self.refreshIfEnforced()
+                }
+            }
+        }
     }
 
     private enum Failure: Error {

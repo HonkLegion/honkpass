@@ -5,6 +5,13 @@ import SwiftUI
 /// The window of the app. A key that no view took comes here: Escape then closes the dialog,
 /// menu or list on top, as in the reference, where a dialog closes wherever the keyboard is.
 final class MainWindow: NSWindow {
+    weak var passwordOffer: NSView?
+
+    func isInsidePasswordOffer(_ point: NSPoint) -> Bool {
+        guard let offer = passwordOffer, offer.window === self, !offer.isHiddenOrHasHiddenAncestor else { return false }
+        return offer.visibleRect.contains(offer.convert(point, from: nil))
+    }
+
     override func keyDown(with event: NSEvent) {
         // 53 is Escape.
         if event.keyCode == 53, BWEscapeLayers.closeTop() { return }
@@ -121,6 +128,8 @@ final class MainWindowController {
     private func releaseFocusOnClicks() {
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak window] event in
             guard let window, event.window === window, let content = window.contentView else { return event }
+            // Losing focus on mouse-down removes the suggestion before its button receives mouse-up.
+            if (window as? MainWindow)?.isInsidePasswordOffer(event.locationInWindow) == true { return event }
             let point = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
             let hit = content.hitTest(point)
             if !(hit is NSText || hit is NSTextField) { window.makeFirstResponder(nil) }
@@ -144,13 +153,15 @@ final class MainWindowController {
     }
 
     func showFromStatusMenu() {
-        // Finish status menu tracking before macOS returns focus to the previous app.
-        DispatchQueue.main.async { [self] in
-            if NSApp.isHidden { NSApp.unhide(nil) }
-            show()
-            let target = window.attachedSheet ?? window
-            target.orderFrontRegardless()
-            target.makeKey()
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        show()
+        let target = window.attachedSheet ?? window
+        target.orderFrontRegardless()
+        target.makeKey()
+        // Changing the Dock policy can finish after the status button action.
+        DispatchQueue.main.async { [weak window] in
+            guard window?.isVisible == true, !NSApp.isHidden, !NSApp.isActive else { return }
+            NSApp.activate(ignoringOtherApps: true)
         }
     }
 }

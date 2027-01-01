@@ -32,6 +32,7 @@ public actor Engine {
     }
     /// Changes when a lock or logout interrupts the command in progress.
     private var epoch = 0
+    private var passkeyUnlock: (proof: UUID, account: Account, epoch: Int, operation: PasskeyOperation)?
     /// Metadata issued by the active-field port, never supplied by a client for remembering an app.
     private var capturedFillTarget: (target: FillTarget, epoch: Int)?
     /// Session persistence that does not occupy the vault command slot.
@@ -46,6 +47,7 @@ public actor Engine {
         }
     }
     private var unfinishedLogout: String?
+    private var settingsUnavailable = false
     private var timerGeneration = 0
     private var inactivityTimer: Task<Void, Never>?
     private var syncTimer: Task<Void, Never>?
@@ -145,6 +147,12 @@ public actor Engine {
     private func update(_ change: (inout EngineState) -> Void) {
         var next = current
         change(&next)
+        if next.session.account != current.session.account {
+            next.notices.removeAll { $0 == .serverRequiresHTTPS }
+            if let server = next.session.account?.serverURL, !VaultServerURL.accepts(server) {
+                next.notices.append(.serverRequiresHTTPS)
+            }
+        }
         // A locked session must not publish an approval left over from the unlocked vault.
         if current.session.isUnlocked, !next.session.isUnlocked { next.sshApproval = nil }
         guard next != current else { return }
@@ -192,24 +200,25 @@ public actor Engine {
             // says how it can be opened.
             if case .locked = current.session { await refreshBiometrics() }
             return .status(autoFillStatus)
-        case .unlockWithTouchID(let reason):
+        case .unlockWithTouchID(let reason, let operation):
+            let token = epoch
             do {
                 try await unlockWithBiometrics(reason: reason)
-                return .status(autoFillStatus)
+                return successfulUnlock(for: operation, token: token)
             } catch EngineError.biometrics(.cancelled), EngineError.cancelled, EngineError.busy {
-                // The user closed the question, the vault was opened another way meanwhile, or
-                // another window asks already: the state of the vault is the answer.
-                return .status(autoFillStatus)
+                // Older providers treat an unlocked status here as proof of Touch ID.
+                return current.session.isUnlocked ? .failure(.touchIDFailed) : .status(autoFillStatus)
             } catch {
-                return current.session.isUnlocked ? .status(autoFillStatus) : .failure(.touchIDFailed)
+                return .failure(.touchIDFailed)
             }
         case .storeIdentities:
             if current.session.isUnlocked { store(identities: current.vault.autoFillIdentities) }
             return .status(autoFillStatus)
-        case .unlock(let pin):
+        case .unlock(let pin, let operation):
+            let token = epoch
             do {
                 try await unlock(pin: pin)
-                return .status(autoFillStatus)
+                return successfulUnlock(for: operation, token: token)
             } catch EngineError.wrongPin {
                 return .failure(.wrongPin)
             } catch {
@@ -283,23 +292,47 @@ public actor Engine {
         }
     }
 
+    private func successfulUnlock(for operation: PasskeyOperation?, token: Int) -> AutoFillResponse {
+        guard token == epoch, case .unlocked(let account) = current.session else { return .failure(.locked) }
+        var status = autoFillStatus
+        if let operation {
+            let proof = UUID()
+            passkeyUnlock = (proof, account, token, operation)
+            status.unlockProof = proof
+        }
+        return .status(status)
+    }
+
+    /// The provider can also verify with a separate system prompt. Only verification
+    /// derived from opening the vault carries a receipt and depends on that session.
+    private func acceptsUnlock(_ proof: UUID?, for operation: PasskeyOperation, account: Account) -> Bool {
+        guard let proof else { return true }
+        guard let unlock = passkeyUnlock, proof == unlock.proof else { return false }
+        passkeyUnlock = nil
+        return unlock.account == account && unlock.epoch == epoch && unlock.operation == operation
+    }
+
     /// The logins a passkey can be used from or saved to: not deleted, not archived, readable.
     private var passkeyLogins: [VaultItemSummary] {
         current.vault.items.filter { $0.type == .login && !$0.isInTrash && !$0.isArchived && !$0.isUndecryptable }
     }
 
     private func passkeyAssertion(_ request: PasskeyAssertionRequest) async -> AutoFillResponse {
+        let token = epoch
         await whenIdle()
+        guard epoch == token else { return .failure(.locked) }
         if let refusal = autoFillRefusal { return .failure(refusal) }
         guard case .unlocked(let account) = current.session, let crypto,
               let item = passkeyLogins.first(where: { $0.id == request.itemID }),
               item.passkeys.contains(where: { $0.rpID == request.rpID }) else { return .failure(.notFound) }
         guard !item.asksForMasterPassword else { return .failure(.masterPasswordRequired) }
-        guard request.userVerification != .required || request.isUserVerified else { return .failure(.userNotVerified) }
+        let operation = PasskeyOperation.assertion(rpID: request.rpID, clientDataHash: request.clientDataHash)
+        guard acceptsUnlock(request.unlockProof, for: operation, account: account),
+              request.userVerification != .required || request.isUserVerified else { return .failure(.userNotVerified) }
         do {
             let signed = try await crypto.passkeyAssertion(request)
             // A lock while the SDK signed must not let the signature out.
-            guard current.session.isUnlocked else { return .failure(.locked) }
+            guard token == epoch, current.session == .unlocked(account) else { return .failure(.locked) }
             if let save = signed.save {
                 // The login changed with its use. The signature is good with or without the write.
                 _ = try? await write(account: account) { accessToken in
@@ -307,6 +340,7 @@ public actor Engine {
                                                 accessToken: accessToken)
                 }
             }
+            guard token == epoch, current.session == .unlocked(account) else { return .failure(.locked) }
             return .passkeyAssertion(signed.assertion)
         } catch EngineError.notFound {
             return .failure(.notFound)
@@ -316,23 +350,27 @@ public actor Engine {
     }
 
     private func registerPasskey(_ request: PasskeyRegistrationRequest) async -> AutoFillResponse {
+        let token = epoch
         await whenIdle()
+        guard epoch == token else { return .failure(.locked) }
         if let refusal = autoFillRefusal { return .failure(refusal) }
         guard case .unlocked(let account) = current.session, stored != nil, let crypto else { return .failure(.unavailable) }
         if let itemID = request.itemID {
             guard let item = passkeyLogins.first(where: { $0.id == itemID }) else { return .failure(.notFound) }
             guard !item.asksForMasterPassword else { return .failure(.masterPasswordRequired) }
         }
-        guard request.userVerification != .required || request.isUserVerified else { return .failure(.userNotVerified) }
+        guard acceptsUnlock(request.unlockProof, for: request.operation, account: account),
+              request.userVerification != .required || request.isUserVerified else { return .failure(.userNotVerified) }
         do {
             // The new login has the name of the relying party, as in the reference (`createCipher`).
             let made = try await crypto.makePasskey(request, newLoginName: request.rpID)
-            guard current.session.isUnlocked else { return .failure(.locked) }
+            guard token == epoch, current.session == .unlocked(account) else { return .failure(.locked) }
             // The website gets the passkey only when the server has it.
             _ = try await write(account: account) { accessToken in
                 try await ports.server.save(request: made.save.request, itemID: made.save.itemID, server: account.serverURL,
                                             accessToken: accessToken)
             }
+            guard token == epoch, current.session == .unlocked(account) else { return .failure(.locked) }
             return .passkeyRegistration(made.registration)
         } catch EngineError.passkeyExists {
             return .failure(.passkeyExists)
@@ -423,23 +461,16 @@ public actor Engine {
             stored = try? await ports.store.load()
             if stored != nil { others.removeFirst() }
         }
-        var settings = EngineSettings.default
+        var preferences: AccountPreferences? = AccountPreferences()
         if let record = stored, record.hasSessionCredentials {
             let id = record.account.id
-            do {
-                settings = try await ports.store.loadSettings(accountID: id) ?? .default
-                storedPin = try await ports.store.loadPin(accountID: id)
-            } catch {
-                found.append(.storedSettingsUnreadable)
-            }
-            pinEnvelope = storedPin?.envelope
+            preferences = await savedPreferences(of: id)
             biometricKeyKept = await ports.biometrics.hasKey(accountID: id)
         }
         biometricsAvailable = await ports.biometrics.isAvailable()
         update { state in
             state.activity = nil
-            state.settings = settings
-            state.pin = pinState
+            apply(preferences, to: &state)
             state.biometrics = biometricState
             state.otherAccounts = others
             if let stored { state.session = .locked(stored.account) }
@@ -503,8 +534,7 @@ public actor Engine {
             state.session = .loggedOut
             state.vault = .empty
             state.activity = nil
-            state.settings = .default
-            state.pin = .none
+            apply(AccountPreferences(), to: &state)
             state.biometrics = biometricState
             // "Most recently active first" (default-account-switcher.service.ts).
             state.otherAccounts.insert(account, at: 0)
@@ -520,19 +550,15 @@ public actor Engine {
                 throw EngineError.storage("The account that was put aside is not readable.")
             }
             let trusted = record.hasSessionCredentials
-            let settings = trusted ? await savedSettings(of: id) : .default
-            let pin = trusted ? try? await ports.store.loadPin(accountID: id) : nil
+            let preferences = trusted ? await savedPreferences(of: id) : AccountPreferences()
             let hasBiometricKey = trusted ? await ports.biometrics.hasKey(accountID: id) : false
             // A log-in that began meanwhile has the session; the account waits on.
             guard case .loggedOut = current.session, stored == nil else { throw EngineError.cancelled }
             stored = record
-            storedPin = pin
-            pinEnvelope = pin?.envelope
             biometricKeyKept = hasBiometricKey
             update { state in
                 state.session = .locked(record.account)
-                state.settings = settings
-                state.pin = pinState
+                apply(preferences, to: &state)
                 state.biometrics = biometricState
                 state.twoStep = nil
                 state.otherAccounts.removeAll { $0.id == id }
@@ -551,13 +577,32 @@ public actor Engine {
         return PinState(isSet: true, asksForMasterPasswordAfterRestart: storedPin.envelope == nil, canUnlock: pinEnvelope != nil)
     }
 
-    /// The settings of an account that has just logged in. Unreadable ones are reported.
-    private func savedSettings(of accountID: String) async -> EngineSettings {
+    private struct AccountPreferences {
+        var settings: EngineSettings = .default
+        var pin: StoredPin?
+    }
+
+    /// A missing record is normal. A failed read must never authorize a write of the defaults.
+    private func savedPreferences(of accountID: String) async -> AccountPreferences? {
         do {
-            return try await ports.store.loadSettings(accountID: accountID) ?? .default
+            let settings = try await ports.store.loadSettings(accountID: accountID) ?? .default
+            let pin = try await ports.store.loadPin(accountID: accountID)
+            return AccountPreferences(settings: settings, pin: pin)
         } catch {
-            note(.storedSettingsUnreadable)
-            return .default
+            return nil
+        }
+    }
+
+    /// Publish the new account and its privacy policy in the same state change.
+    private func apply(_ preferences: AccountPreferences?, to state: inout EngineState) {
+        if settingsUnavailable { state.notices.removeAll { $0 == .storedSettingsUnreadable } }
+        settingsUnavailable = preferences == nil
+        state.settings = preferences?.settings ?? .protective
+        storedPin = preferences?.pin
+        pinEnvelope = storedPin?.envelope
+        state.pin = pinState
+        if settingsUnavailable, !state.notices.contains(.storedSettingsUnreadable) {
+            state.notices.append(.storedSettingsUnreadable)
         }
     }
 
@@ -575,6 +620,7 @@ public actor Engine {
     /// and `submitTwoStepCode` finishes the log-in. A token of an earlier "remember me" is tried first.
     public func logIn(server: URL, email: String, masterPassword: String) async throws {
         guard case .loggedOut = current.session else { throw EngineError.invalidState }
+        guard VaultServerURL.accepts(server) else { throw EngineError.server("A valid HTTPS server URL is required.") }
         // A new attempt replaces one that waits for its second step.
         forgetPendingLogin()
         let token = try begin(.loggingIn)
@@ -709,24 +755,20 @@ public actor Engine {
         if let existing {
             try await ports.store.removeParked(accountID: existing.id)
         }
-        let settings = await savedSettings(of: grant.userID)
-        let pin = try? await ports.store.loadPin(accountID: grant.userID)
+        let preferences = await savedPreferences(of: grant.userID)
         let hasBiometricKey = await ports.biometrics.hasKey(accountID: grant.userID)
         try check(token)
 
         contents.lastSync = syncDate
         stored = record
         crypto = unlocked
-        storedPin = pin
-        pinEnvelope = pin?.envelope
         biometricKeyKept = hasBiometricKey
         forgetPendingLogin(publish: false)
         update { state in
             state.twoStep = nil
             state.session = .unlocked(record.account)
             state.vault = contents
-            state.settings = settings
-            state.pin = pinState
+            apply(preferences, to: &state)
             state.biometrics = biometricState
             state.otherAccounts.removeAll { $0.id.caseInsensitiveCompare(grant.userID) == .orderedSame }
         }
@@ -773,21 +815,10 @@ public actor Engine {
                 try authenticationPhase(.loadingVault, token: token)
                 contents = try await unlocked.decryptVault(syncPayload: payload)
             }
-            // A PIN that waited for the master password works again from now on.
-            var envelope = pinEnvelope
-            if envelope == nil, let storedPin {
-                try authenticationPhase(.preparingPin, token: token)
-                envelope = try? await unlocked.enrollPin(encryptedPin: storedPin.encryptedPin).envelope
-            }
-            try check(token)
-            await forgetWrongPins(accountID: account.id)
-            try check(token)
-            finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, envelope: envelope)
+            try await finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, token: token)
         } catch {
             throw EngineError(error)
         }
-        // The stored copy is on screen at once; the server's version follows when it answers.
-        Task { [weak self] in try? await self?.sync() }
     }
 
     /// Opens the locked vault with the PIN, from the stored copy. A wrong PIN is counted; at the
@@ -833,14 +864,10 @@ public actor Engine {
                 try authenticationPhase(.loadingVault, token: token)
                 contents = try await unlocked.decryptVault(syncPayload: payload)
             }
-            try check(token)
-            await forgetWrongPins(accountID: account.id)
-            try check(token)
-            finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, envelope: envelope)
+            try await finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, token: token)
         } catch {
             throw EngineError(error)
         }
-        Task { [weak self] in try? await self?.sync() }
     }
 
     /// A successful unlock starts the count of wrong PINs again. It runs before the unlock is
@@ -853,7 +880,23 @@ public actor Engine {
     }
 
     private func finishUnlock(_ unlocked: any UnlockedCrypto, contents: VaultContents, account: Account, lastSync: Date?,
-                              envelope: String?) {
+                              token: Int) async throws {
+        try check(token)
+        if settingsUnavailable {
+            let recovered = await savedPreferences(of: account.id)
+            try check(token)
+            update { apply(recovered, to: &$0) }
+        }
+        // A PIN that waits for the master password must be ready on the first successful
+        // unlock, including when the account preferences have just become readable.
+        var envelope = pinEnvelope
+        if envelope == nil, let storedPin {
+            try authenticationPhase(.preparingPin, token: token)
+            envelope = try? await unlocked.enrollPin(encryptedPin: storedPin.encryptedPin).envelope
+        }
+        try check(token)
+        await forgetWrongPins(accountID: account.id)
+        try check(token)
         var contents = contents
         contents.lastSync = lastSync
         crypto = unlocked
@@ -864,6 +907,22 @@ public actor Engine {
             state.pin = pinState
         }
         restartInactivityTimer()
+        if !settingsUnavailable, VaultServerURL.accepts(account.serverURL) {
+            Task { [weak self] in await self?.syncAfterUnlock(token) }
+        }
+    }
+
+    private func syncAfterUnlock(_ token: Int) async {
+        await whenIdle()
+        guard epoch == token else { return }
+        try? await sync()
+    }
+
+    private func requireReadablePreferences() throws {
+        guard !settingsUnavailable else {
+            note(.storedSettingsUnreadable)
+            throw EngineError.storage("Settings could not be read. Unlock again to retry.")
+        }
     }
 
     /// Sets the PIN of the unlocked account, or replaces it. With `asksForMasterPasswordAfterRestart`
@@ -871,6 +930,7 @@ public actor Engine {
     public func setPin(_ pin: String, asksForMasterPasswordAfterRestart: Bool) async throws {
         try beginSessionChange()
         defer { sessionChanges -= 1 }
+        try requireReadablePreferences()
         guard stored?.hasSessionCredentials == true, case .unlocked(let account) = current.session,
               let crypto else { throw EngineError.invalidState }
         guard pin.count >= Engine.minimumPinLength else { throw EngineError.wrongPin }
@@ -896,6 +956,7 @@ public actor Engine {
     public func removePin() async throws {
         try beginSessionChange()
         defer { sessionChanges -= 1 }
+        try requireReadablePreferences()
         guard stored?.hasSessionCredentials == true, let account = current.session.account else { throw EngineError.invalidState }
         do {
             try await ports.store.savePin(nil, accountID: account.id)
@@ -999,20 +1060,10 @@ public actor Engine {
                 try authenticationPhase(.loadingVault, token: token)
                 contents = try await unlocked.decryptVault(syncPayload: payload)
             }
-            // A PIN that waited for the master password works again, as after any unlock.
-            var envelope = pinEnvelope
-            if envelope == nil, let storedPin {
-                try authenticationPhase(.preparingPin, token: token)
-                envelope = try? await unlocked.enrollPin(encryptedPin: storedPin.encryptedPin).envelope
-            }
-            try check(token)
-            await forgetWrongPins(accountID: account.id)
-            try check(token)
-            finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, envelope: envelope)
+            try await finishUnlock(unlocked, contents: contents, account: account, lastSync: stored.lastSync, token: token)
         } catch {
             throw EngineError(error)
         }
-        Task { [weak self] in try? await self?.sync() }
     }
 
     /// Fetches the vault from the server again. It renews the access token when needed.
@@ -1068,7 +1119,7 @@ public actor Engine {
                                                    _ request: (String) async throws -> Answer) async throws -> Answer {
         try check(token)
         guard var record = stored, record.account == account, current.session == .unlocked(account) else { throw EngineError.cancelled }
-        guard record.hasSessionCredentials else { throw EngineError.serverUnreachable }
+        guard record.hasSessionCredentials, VaultServerURL.accepts(account.serverURL) else { throw EngineError.serverUnreachable }
         if record.accessToken.isEmpty || now() >= record.accessTokenExpiry.addingTimeInterval(-60) {
             record = try await renewTokens(record, token: token)
         }
@@ -1609,7 +1660,8 @@ public actor Engine {
     public func websiteIcon(host: String) async -> Data? {
         guard current.settings.showsWebsiteIcons, let stored, !stored.accessToken.isEmpty || stored.refreshToken != nil else { return nil }
         if let known = websiteIcons[host] { return known }
-        guard let server = current.session.account?.serverURL, current.session.isUnlocked else { return nil }
+        guard let server = current.session.account?.serverURL, current.session.isUnlocked,
+              VaultServerURL.accepts(server) else { return nil }
         let token = epoch
         let icon = try? await ports.server.websiteIcon(server: server, host: host)
         guard token == epoch, current.settings.showsWebsiteIcons else { return nil }
@@ -2175,17 +2227,19 @@ public actor Engine {
     /// the Send, which the server never gets.
     public func sendLink(of id: String) async throws -> String {
         guard case .unlocked(let account) = current.session else { throw EngineError.invalidState }
+        let token = epoch
+        guard VaultServerURL.accepts(account.serverURL) else { throw EngineError.serverUnreachable }
         guard let link = try await send(id: id).link(server: account.serverURL) else { throw EngineError.notFound }
+        try check(token)
         return link
     }
 
-    /// Puts the link of a Send on the clipboard. The user passes it on, so it stays there.
+    /// The fragment contains the decryption key, including for password-protected Sends.
     public func copySendLink(of id: String) async throws {
+        let token = epoch
         let link = try await sendLink(of: id)
-        guard current.session.isUnlocked else { throw EngineError.cancelled }
-        clipboardTimer?.cancel()
-        pendingClipboardValue = nil
-        await ports.clipboard.copy(link, isSensitive: false)
+        try check(token)
+        await place(link, isSensitive: true)
     }
 
     /// Saves the form of a Send: a new Send for a draft without an identifier, else the change
@@ -2412,7 +2466,7 @@ public actor Engine {
             state.session = .loggedOut
             state.vault = .empty
             state.activity = nil
-            state.settings = .default
+            apply(AccountPreferences(), to: &state)
         }
         if hadAccount, let next = current.otherAccounts.first { try await activateAccount(next.id) }
     }
@@ -2441,6 +2495,7 @@ public actor Engine {
         try beginSessionChange()
         defer { sessionChanges -= 1 }
         guard stored?.hasSessionCredentials == true, let account = current.session.account else { throw EngineError.invalidState }
+        try requireReadablePreferences()
         guard settings != current.settings else { return }
         do {
             try await ports.store.saveSettings(settings, accountID: account.id)
@@ -2499,6 +2554,7 @@ public actor Engine {
 
     private func interrupt() {
         epoch += 1
+        passkeyUnlock = nil
         capturedFillTarget = nil
         update { $0.authenticationPhase = nil }
         accountAvatars = [:]
@@ -2514,7 +2570,7 @@ public actor Engine {
     // MARK: Timeouts
 
     private func handle(_ event: SystemEvent) async {
-        if current.lockPolicy.timesOut(on: event) { await applyTimeoutAction() }
+        if settingsUnavailable || current.lockPolicy.timesOut(on: event) { await applyTimeoutAction() }
     }
 
     private func applyTimeoutAction() async {
@@ -2528,7 +2584,8 @@ public actor Engine {
         syncTimer?.cancel()
         syncTimer = nil
         let interval = current.settings.syncInterval
-        guard current.session.isUnlocked, stored?.hasSessionCredentials == true, interval != .disabled else { return }
+        guard case .unlocked(let account) = current.session, VaultServerURL.accepts(account.serverURL),
+              stored?.hasSessionCredentials == true, interval != .disabled else { return }
         let clock = self.clock
         syncTimer = Task { [weak self] in
             while !Task.isCancelled {

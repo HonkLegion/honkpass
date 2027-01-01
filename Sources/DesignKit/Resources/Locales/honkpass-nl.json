@@ -1,4 +1,8 @@
 {
+  "hpBreachNoMatch": { "m": "Geen overeenkomst gevonden in de database met datalekken." },
+  "hpBreachCheckFailed": { "m": "De controle op gelekte wachtwoorden kon niet worden voltooid." },
+  "hpTemporarySettings": { "m": "Opgeslagen instellingen zijn niet beschikbaar. Tijdelijke beveiliging is actief. Ontgrendel opnieuw om het nogmaals te proberen." },
+  "hpServerOffline": { "m": "Synchronisatie gepauzeerd. Controleer het HTTPS-adres voordat je opnieuw inlogt." },
   "hpFillPermissionTitle": { "m": "Invullen in andere apps" },
   "hpFillPermissionHint": { "m": "macOS kan melden dat de beveiliging van het systeem en apps wordt omzeild. HonkPass gebruikt deze toestemming alleen op verzoek om het actieve veld te vinden en in te vullen. Zoeken, kopiëren en automatisch invullen via macOS werken ook zonder toestemming." },
   "hpSSHOnce": { "m": "Eenmalig toestaan" },
@@ -13,6 +17,8 @@
   "hpSSHUnsafe": { "m": "Het bestand kan niet veilig worden gewijzigd. Controleer het en probeer opnieuw." },
   "hpDefaultSSHAgent": { "m": "HonkPass als standaard SSH-agent gebruiken" },
   "hpDefaultSSHAgentHint": { "m": "Geldt voor nieuw gestarte apps die de standaard SSH-agent gebruiken." },
+  "hpEnforceDefaultSSHAgent": { "m": "HonkPass als standaard SSH-agent behouden" },
+  "hpEnforceDefaultSSHAgentHint": { "m": "Zolang HonkPass actief is, herstelt het zijn adres ook als een andere agent dit wijzigt. Start geopende apps opnieuw om de wijziging toe te passen." },
   "hpSSHKeyHybrid": { "m": "ML-DSA-44 + Ed25519" },
   "hpFillLogin": { "m": "Inloggegevens invullen" },
   "hpOtherVaultAccounts": { "m": "Andere accounts in de kluis" },
@@ -20,7 +26,8 @@
   "hpWebsiteMatchSummary": { "m": "HonkPass biedt automatisch invullen aan als het adres aan deze regel voldoet." },
   "hpVaultSyncInterval": { "m": "Interval voor synchronisatie op de achtergrond" },
   "hpGravatarHint": { "m": "HonkPass stuurt een SHA-256-hash van je e-mailadres naar Gravatar om je profielfoto op te halen." },
-  "hpMenuBarLeftClick": { "m": "Open het hoofdvenster met een linkermuisklik op het menubalksymbool" },
+  "hpStartInMenuBar": { "m": "Alleen in de menubalk starten" },
+  "hpMenuBarLeftClick": { "m": "Toon of verberg het hoofdvenster met een linkermuisklik" },
   "hpBetaUpdates": { "m": "Bèta-updates ontvangen" },
   "hpUpdateMode": { "m": "Updates" },
   "hpUpdateManual": { "m": "Handmatig" },
@@ -146,6 +153,12 @@
       "count": "$1"
     }
   },
+  "hpNewVaultLayout": { "m": "Nieuwe kluisindeling" },
+  "hpNewVaultLayoutHint": { "m": "Categorieën en favorieten staan onder het zoekveld. Je kunt mappen vastmaken aan de zijbalk." },
+  "hpShowFolderTree": { "m": "Volledige mappenstructuur tonen" },
+  "hpPinFolder": { "m": "Map vastmaken" },
+  "hpUnpinFolder": { "m": "Map losmaken" },
+  "hpPinned": { "m": "Vastgemaakt" },
   "honkpassQuickName": {
     "m": "Gebruikersnaam"
   },

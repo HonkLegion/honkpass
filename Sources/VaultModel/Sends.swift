@@ -83,7 +83,7 @@ public struct VaultSend: Sendable, Codable, Equatable, Identifiable {
     /// The link that opens the Send in the web vault of its server (`getSendUrl` of the
     /// reference for a server of one's own: the web vault with "/#/send/").
     public func link(server: URL) -> String? {
-        guard let linkPath else { return nil }
+        guard VaultServerURL.accepts(server), let linkPath else { return nil }
         var address = server.absoluteString
         while address.hasSuffix("/") { address.removeLast() }
         return address + "/#/send/" + linkPath
